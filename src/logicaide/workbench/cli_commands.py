@@ -254,8 +254,51 @@ def _register_issues_commands(telemetry_group: click.Group) -> None:
     _register_issues_update(issues)
 
 
+def _register_workbench_server_command(main_group: click.Group) -> None:
+    @main_group.command(name="workbench", help="Launch the local LogicAIDE calibration workbench web server.")
+    @click.option("--host", default="127.0.0.1", show_default=True, help="Bind address for local HTTP server.")
+    @click.option("--port", type=int, default=8765, show_default=True, help="TCP port for local HTTP server.")
+    @click.option("--no-open", is_flag=True, default=False, help="Do not automatically open a browser window.")
+    @click.option("--db", "db_path", type=click.Path(path_type=Path), default=DEFAULT_CATALOG_DB, show_default=True)
+    @click.option("--lake-dir", type=click.Path(path_type=Path), default=DEFAULT_LAKE_DIR, show_default=True)
+    @click.option("--staging-dir", type=click.Path(path_type=Path), default=DEFAULT_STAGING_ROOT, show_default=True)
+    @click.option("--heritage-db", "heritage_db_path", type=click.Path(path_type=Path), default=DEFAULT_INDEX_DB, show_default=True)
+    @click.option("--wiki-dir", type=click.Path(path_type=Path), default=Path("wiki"), show_default=True)
+    @click.option("--turbo-catalog", "turbo_catalog_path", type=click.Path(path_type=Path), default=Path("profiles/turbo/catalog.json"), show_default=True)
+    @click.option("--rom-catalog", "rom_catalog_path", type=click.Path(path_type=Path), default=DEFAULT_CATALOG_PATH, show_default=True)
+    @click.option("--allow-remote-bind", is_flag=True, default=False, help="Allow binding non-loopback interfaces (unsafe on shared LANs).")
+    def workbench(
+        host: str, port: int, no_open: bool, db_path: Path, lake_dir: Path, staging_dir: Path,
+        heritage_db_path: Path, wiki_dir: Path, turbo_catalog_path: Path, rom_catalog_path: Path,
+        allow_remote_bind: bool,
+    ) -> None:
+        """Start the local LogicAIDE calibration workbench web server."""
+        try:
+            from logicaide.workbench.server import WorkbenchConfig, run_workbench_server
+        except ImportError as exc:
+            raise click.ClickException(f"Workbench server module unavailable: {exc}") from exc
+        config = WorkbenchConfig(
+            host=host,
+            port=port,
+            open_browser=not no_open,
+            db_path=db_path,
+            lake_dir=lake_dir,
+            staging_dir=staging_dir,
+            heritage_db_path=heritage_db_path,
+            wiki_dir=wiki_dir,
+            turbo_catalog_path=turbo_catalog_path,
+            rom_catalog_path=rom_catalog_path,
+            allow_remote_bind=allow_remote_bind,
+        )
+        try:
+            run_workbench_server(config)
+        except (ValueError, OSError) as exc:
+            raise click.ClickException(str(exc)) from exc
+
+
 def register_workbench_commands(main_group: click.Group, telemetry_group: click.Group) -> None:
-    """Register `brief`, `readiness`, and `telemetry issues` commands on the CLI."""
+    """Register `brief`, `readiness`, `workbench`, and `telemetry issues` commands on the CLI."""
     _register_brief_commands(main_group)
     _register_readiness_command(main_group)
+    _register_workbench_server_command(main_group)
     _register_issues_commands(telemetry_group)

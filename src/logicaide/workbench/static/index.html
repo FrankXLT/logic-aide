@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="white" data-density="d2" data-effective-nav="n2">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>LogicAIDE — Calibration &amp; Telemetry Workbench</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/tokens_and_shell.css">
+  <link rel="stylesheet" href="/static/views.css">
+  <script defer src="/static/svg_layout.js"></script>
+  <script defer src="/static/views_telemetry.js"></script>
+  <script defer src="/static/views_sim_heritage.js"></script>
+  <script defer src="/static/views_drivetrain.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to workbench</a>
+  <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="va-shell-topbar">
+    <div class="va-topbar-left">
+      <button id="btn-rail-toggle" type="button" class="va-rail-toggle" aria-expanded="true" aria-controls="side-rail" aria-label="Toggle navigation rail">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <span class="va-shell-brand">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="2" y="3" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M4.5 11h2.5l1.6-4.5 2.4 7 1.8-4.5h2.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>LogicAIDE</span>
+      </span>
+      <span id="topbar-view-name" class="va-topbar-sub">WF-02 · Drive &amp; SCI</span>
+      <label class="sr-only" for="sel-car">Vehicle</label>
+      <select id="sel-car" class="va-topbar-btn">
+        <option value="">No vehicles</option>
+      </select>
+    </div>
+
+    <div class="va-topbar-right">
+      <span id="ecu-family-readout" class="va-topbar-sub">—</span>
+      <button id="btn-readiness" type="button" class="va-pill" data-variant="status" data-state="warn" aria-label="Workbench readiness diagnostics">Status</button>
+      <button id="btn-theme-toggle" type="button" class="va-topbar-btn" aria-pressed="false" aria-label="Switch to Garage Dark theme">
+        <svg class="theme-icon-sun" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+        <svg class="theme-icon-moon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M12.6 10.4A5.4 5.4 0 0 1 5.6 3.4a5.5 5.5 0 1 0 7 7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+        </svg>
+        <span id="theme-toggle-label">Garage Dark</span>
+      </button>
+      <button id="btn-copy-brief" type="button" class="va-topbar-btn">Copy Agent Brief</button>
+    </div>
+  </header>
+
+  <div id="drawer-backdrop" class="va-drawer-backdrop" aria-hidden="true"></div>
+
+  <div class="va-stage" data-width="workbench">
+    <div id="shell-body" class="va-shell-body">
+      <aside id="side-rail" class="va-side-rail" aria-label="Workbench navigation">
+        <div class="va-rail-scroll">
+          <div class="va-rail-section-label">Workflows</div>
+          <div id="rail-tablist" role="tablist" aria-orientation="vertical" aria-label="LogicAIDE workflows">
+            <button id="tab-wf02" type="button" role="tab" class="va-nav-item is-active" data-tab="wf02" aria-controls="panel-wf02" aria-selected="true" aria-current="page" tabindex="0">
+              <span class="va-tree-label">WF-02 · Drive &amp; SCI</span>
+            </button>
+            <button id="tab-wf03" type="button" role="tab" class="va-nav-item" data-tab="wf03" aria-controls="panel-wf03" aria-selected="false" tabindex="-1">
+              <span class="va-tree-label">WF-03 · Lake &amp; 16x16</span>
+            </button>
+            <button id="tab-wf04" type="button" role="tab" class="va-nav-item" data-tab="wf04" aria-controls="panel-wf04" aria-selected="false" tabindex="-1">
+              <span class="va-tree-label">WF-04 · Sim &amp; Staging Pen</span>
+            </button>
+            <button id="tab-wf05" type="button" role="tab" class="va-nav-item" data-tab="wf05" aria-controls="panel-wf05" aria-selected="false" tabindex="-1">
+              <span class="va-tree-label">WF-05 · Living Wiki &amp; Pins</span>
+            </button>
+            <button id="tab-wf07" type="button" role="tab" class="va-nav-item" data-tab="wf07" aria-controls="panel-wf07" aria-selected="false" tabindex="-1">
+              <span class="va-tree-label">WF-07 · Heritage RAG &amp; Leads</span>
+            </button>
+            <button id="tab-wf06" type="button" role="tab" class="va-nav-item" data-tab="wf06" aria-controls="panel-wf06" aria-selected="false" tabindex="-1">
+              <span class="va-tree-label">WF-06 · Drivetrain &amp; TurboCalc</span>
+            </button>
+          </div>
+
+          <div class="va-rail-section-label">Sessions</div>
+          <div id="rail-session-list" class="va-tree-group" role="region" aria-label="Telemetry sessions"></div>
+        </div>
+
+        <footer class="va-rail-footer">
+          <div class="va-swatch-row" role="group" aria-label="Color theme">
+            <button type="button" class="va-swatch-btn is-active" data-theme-value="white" aria-label="Sunlight High-Contrast theme" aria-pressed="true"></button>
+            <button type="button" class="va-swatch-btn" data-theme-value="dark" aria-label="Garage Dark theme" aria-pressed="false"></button>
+          </div>
+          <div class="va-density-toggle" role="group" aria-label="Density">
+            <button type="button" class="va-density-btn" data-density-stop="d3" aria-pressed="false">Compact</button>
+            <button type="button" class="va-density-btn is-active" data-density-stop="d2" aria-pressed="true">Comfortable</button>
+          </div>
+        </footer>
+      </aside>
+
+      <main id="main-content" class="va-main" tabindex="-1">
+        <section id="panel-wf02" role="tabpanel" aria-labelledby="tab-wf02">
+          <div class="va-empty-state">
+            <h1 class="va-empty-title">WF-02 · Drive &amp; SCI Monitor</h1>
+            <p class="va-empty-copy">Loading telemetry workspace…</p>
+          </div>
+        </section>
+        <section id="panel-wf03" role="tabpanel" aria-labelledby="tab-wf03" hidden>
+          <div class="va-empty-state">
+            <h2 class="va-empty-title">WF-03 · Telemetry Lake &amp; 16x16 Replay</h2>
+            <p class="va-empty-copy">Select this workflow to inspect 16x16 PEFTBL and Spark load cells.</p>
+          </div>
+        </section>
+        <section id="panel-wf04" role="tabpanel" aria-labelledby="tab-wf04" hidden>
+          <div class="va-empty-state">
+            <h2 class="va-empty-title">WF-04 · 68HC11 Twin &amp; Staging Pen</h2>
+            <p class="va-empty-copy">Select this workflow to run 0-LSB parity replays and inspect staged candidate builds.</p>
+          </div>
+        </section>
+        <section id="panel-wf05" role="tabpanel" aria-labelledby="tab-wf05" hidden>
+          <div class="va-empty-state">
+            <h2 class="va-empty-title">WF-05 · Living Wiki &amp; 60-Way Pinout</h2>
+            <p class="va-empty-copy">Select this workflow to browse the cleanroom engineering wiki and verified pinout schematics.</p>
+          </div>
+        </section>
+        <section id="panel-wf07" role="tabpanel" aria-labelledby="tab-wf07" hidden>
+          <div class="va-empty-state">
+            <h2 class="va-empty-title">WF-07 · Heritage RAG &amp; Discovery Leads</h2>
+            <p class="va-empty-copy">Select this workflow to search provenance-tagged heritage notes and discovery leads.</p>
+          </div>
+        </section>
+        <section id="panel-wf06" role="tabpanel" aria-labelledby="tab-wf06" hidden>
+          <div class="va-empty-state">
+            <h2 class="va-empty-title">WF-06 · Drivetrain &amp; Compressor Map</h2>
+            <p class="va-empty-copy">Select this workflow to configure drivetrain components and evaluate compressor operating points.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <nav class="va-shell-bottomdock" aria-label="Quick workflow navigation">
+    <button type="button" data-dock-tab="wf02" aria-current="page" class="is-active">WF-02 SCI</button>
+    <button type="button" data-dock-tab="wf03">WF-03 16x16</button>
+    <button type="button" data-dock-tab="wf04">WF-04 Sim</button>
+    <button type="button" data-dock-tab="wf06">WF-06 Turbo</button>
+  </nav>
+
+  <dialog id="modal-sheet" class="va-modal-sheet" closedby="any" aria-labelledby="modal-title">
+    <header class="va-modal-hdr">
+      <h2 id="modal-title" class="va-modal-title">Details</h2>
+      <button id="modal-close" type="button" class="va-btn-ghost" aria-label="Close dialog">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span>Close</span>
+      </button>
+    </header>
+    <div id="modal-body" class="va-modal-body"></div>
+    <footer id="modal-actions" class="va-modal-actions"></footer>
+  </dialog>
+
+  <div id="toast-region" class="va-undo-toast hidden" role="status" aria-live="polite">
+    <span id="toast-msg" class="va-undo-msg"></span>
+    <div class="va-undo-actions">
+      <button id="toast-close" type="button" class="va-btn-ghost" aria-label="Dismiss notification">Dismiss</button>
+    </div>
+  </div>
+</body>
+</html>
