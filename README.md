@@ -1,74 +1,109 @@
 # LogicAIDE — Logic Module + Agentic IDE
 
-**LogicAIDE** is an offline-first telemetry workbench, splayed Motorola `68HC11` ROM engineering environment, modular Mopar drivetrain & turbocharger thermodynamics suite, and cleanroom Chrysler heritage RAG system for **1988–1993 Turbo Chrysler SMEC and SBEC** engine controllers.
-
-Designed for **Daytona Shelby**, **Shelby CSX**, **Turbo Shadow**, **Spirit R/T**, **Omni GLH / GLHS**, and **Turbo Minivans** (`2.2L`, `2.5L`, and `2.4L` builds), LogicAIDE turns chaotic road pulls and opaque 32 KB binaries into reproducible, verified calibration candidates—without ever letting an AI touch live vehicle hardware.
+**LogicAIDE** is an offline-first tuning workbench, `68HC11` ROM simulator, Mopar drivetrain/turbo planner, and verified Chrysler heritage library for **1988–1993 Turbo Chrysler SMEC and SBEC** engine controllers (**Daytona Shelby**, **Shelby CSX**, **Turbo Shadow**, **Spirit R/T**, **Omni GLH / GLHS**, and **Turbo Minivans** across `2.2L`, `2.5L`, and `2.4L` builds).
 
 ---
 
-## Core Capabilities
+## The Problem It Solves
 
-- **Live 62.5k SCI Telemetry & Dead-Cell Probe (`telemetry/`)**: Reads Chrysler's `62.5 kbaud` bidirectional SCI diagnostic stream, quarantines stale/stuck sensors on startup, merges phone IMU logs, chunks drives into 30-second Zstd-compressed Parquet files, and aggregates a multi-car SQLite/Parquet **Load-Cell Data Lake** (`250 RPM x 10 kPa MAP x TPS Regime x Charge-Temp`).
-- **Splayed 68HC11 ROM & Python Behavioral Twin (`rom/`, `emulator/`)**: Decompiles and splays monolithic `32 KB` (`$8000`–`$FFFF`) ROMs into modular `.asm` files indexed by `rom_manifest.json` and `ctags`. Algorithm changes are prototyped in readable Python (`rom/models/*_twin.py`), proven bit-exact against `m68hc11` emulation, and stress-tested across `scipy.stats.qmc` Sobol/LHS and `Optuna` Monte Carlo sweeps under the **11 ms** main-loop cycle ceiling.
-- **Modular Mopar Drivetrain & Compressor Thermodynamics (`profiles/`)**: Models `2.2L` / `2.5L` / `2.4L` blocks (`4.00 in` / `101.6 mm` shared bore spacing) across a 3-tier head matrix (`BOLT_ON_NATIVE` `8V #445/#782`, `1991–1993` Lotus `16V` Turbo III, `1988–1991` Maserati `16V` TC; `HYBRID_MACHINING_REQUIRED` Neon `ECC`/`EDZ` `16V` swaps; `INCOMPATIBLE` hard blocks), `A525`/`A555`/`A568`/`NV-T350`/`A413` transaxles, Draft 2020-12 vehicle build schemas (`profiles/schema/vehicle_build.schema.json`), and 4-point digitized compressor maps (`turbo_spec.json`).
-- **Chrysler Heritage Hybrid RAG (`knowledge/`)**: Curates cleanroom 3-tier provenance digests indexed via SQLite `FTS5` + `sqlite-vec` for rapid lookup of SMEC/SBEC hardware quirks, Bosch/Mopar injectors, and diagnostic tables without committing copyrighted factory scans.
-- **Strict Human-Only Hardware Deadbolt (`SECURITY.md`, `staging/candidates/`)**: AI agents are strictly read-only toward serial ports and ROM programmers. Approved candidates land in `staging/candidates/<build_id>/` with SHA-256 checksums, `$FFC0`–`$FFFF` vector validation, Monte Carlo trace diffs, and a copyable manual flash command for the human tuner.
+Tuning a 30+ year old Turbo Chrysler usually means juggling scrolling road logs, opaque `32 KB` binaries, mismatched `60-way` wiring harnesses, and half-remembered forum threads—where one wrong hex byte, unverified RAM address, or miswired Pin 11 can hurt an engine or laptop.
+
+LogicAIDE puts everything into one deterministic, offline workbench: road-pull logs become a standardized `250 RPM × 10 kPa MAP` Load-Cell Grid, ROM edits are proven in a readable Python **Behavioral Twin** and virtual `68HC11` simulator before touching silicon, and wiring/turbo/injector facts come strictly from tiered, citation-checked heritage sources.
 
 ---
 
-## System Architecture
+## Human Bench vs. Attached Coding Agent
+
+LogicAIDE is **IDE- and agent-neutral**—every capability runs deterministically from `uv run logicaide` or the local Calm Cockpit browser UI (`uv run logicaide workbench`), with optional offline **FastMCP** servers for **Claude Code**, **Antigravity**, **Cursor**, **Codex CLI**, or **VS Code Copilot**.
+
+| Role | What You / It Actually Do |
+| :--- | :--- |
+| **Human Bench & Passenger Seat** | Plug in the read-only `62.5k` SCI serial cable, log road pulls, hit `Spacebar` / touch **Bookmark Issue** when a pull stumbles, inspect charts & compressor maps in the browser workbench, check wiring with a multimeter, and manually burn approved chips on the bench. |
+| **Attached Coding Agent (Optional)** | Receives a clean, GPS-free **Agent Brief** (or queries the 3 offline MCP servers: `ecu-telemetry`, `hc11-emulator`, `chrysler-heritage`), inspects twin math and verified Chrysler heritage citations, runs Sobol/Optuna simulation sweeps, and stages a candidate build with proofs. |
+
+---
+
+## The Hardware Deadbolt
+
+> **AI agents and automated scripts are strictly read-only toward real vehicles and stock baselines.**
+> - No automated tool ever flashes an ECU, accesses physical serial ports for writing (`/dev/ttyUSB*`, `COM*`), or runs chip programmers (`ostrich2`, `flash_ecu`, `minipro`, etc.).
+> - Stock binaries in [`rom/inputs/`](rom/inputs/README.md) and [`rom/stock_baselines/`](rom/stock_baselines/README.md) are immutable.
+> - Every software-verified ROM lands solely in `staging/candidates/<build_id>/` with SHA-256 proofs, `$FFC0`–`$FFFF` vector checks, `< 11 ms` loop timing, and a copyable manual flash command for the human owner.
+
+Read [`SECURITY.md`](SECURITY.md) before connecting any FTDI/SCI adapter or powering a 60-way SMEC/SBEC bench harness (especially the **12V/21V Pin 11 SMEC-vs-SBEC continuity check**).
+
+---
+
+## How the Pieces Flow
 
 ```mermaid
-flowchart TB
-    Car["1988-1993 Turbo Chrysler (SMEC / SBEC 62.5k SCI)"] -->|"Read-Only Telemetry"| Poller["Telemetry Poller & Dead-Cell Probe"]
-    Poller -->|"30s Zstd Parquet + SQLite"| Lake["Multi-Car Load-Cell Data Lake"]
-    Lake -->|"Stimulus Slices (GPS-Stripped)"| Twin["Python Behavioral Twin & m68hc11 Simulator"]
-    Profiles["Drivetrain & Turbo Compressor Profiles"] --> Twin
-    Heritage["Heritage Hybrid RAG (FTS5 + sqlite-vec)"] --> Twin
-    Twin -->|"Sobol / Optuna + 11 ms Gate"| Pen["Staging Pen (staging/candidates/)"]
-    Pen -->|"Human Review & Manual Flash"| Car
+flowchart LR
+    Car["1988-1993 Turbo Chrysler (Read-Only 62.5k SCI)"] -->|"Log & Quarantine Bad Sensors"| Lake["Load-Cell Data Lake (SQLite + Parquet)"]
+    Lake -->|"GPS-Stripped Brief & Slice"| Twin["Behavioral Twin & 68HC11 Simulator"]
+    Specs["Drivetrain & Turbo Profiles + Heritage Wiki"] --> Twin
+    Twin -->|"Parity + <11ms + Safety Gate"| Pen["Staging Pen (staging/candidates/)"]
+    Pen -->|"Human Review & Manual Bench Flash"| Car
 ```
 
 ---
 
-## CLI-First + FastMCP + Agent-Neutral Design
+## Six-Layer Reading Map
 
-LogicAIDE is **IDE- and agent-neutral** (compatible with Claude Code, Antigravity, Cursor, Codex CLI, and VS Code Copilot). Every core capability runs deterministically via the `uv run logicaide` CLI and shares the same underlying library with three optional **FastMCP** servers:
+Start at the top for plain-language orientation, then go deeper only where your task needs detail:
 
-| Domain | CLI Entrypoint | FastMCP Server |
+| Layer | Document | What You Will Learn |
+| :---: | :--- | :--- |
+| **1** | **Concepts** — [`docs/CONCEPTS.md`](docs/CONCEPTS.md) | Everyday definitions of Logic Module, High-Speed SCI, Load-Cell Grid, Behavioral Twin, Agent Brief, Staging Pen, and Living Heritage Wiki. |
+| **2** | **Use Cases** — [`docs/USE_CASES.md`](docs/USE_CASES.md) | Six garage and bench scenarios (knock isolation, agent handoff, pre-burn verification, block/head/turbo sizing, 60-way wiring, heritage curation). |
+| **3** | **Workflows** — [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) | End-to-end tuner bench & maintainer CLI workflows (`WF-01`–`WF-07`), Hardware Deadbolt rules, `Copy Agent Brief` contexts, and empty/error states. |
+| **4** | **Architecture** — [`ARCHITECTURE.md`](ARCHITECTURE.md) | Physical-world bridge, SQLite/Parquet stores, three offline MCP servers, five trust enclaves, and invariant checklist. |
+| **5** | **Specifications** — `docs/specs/` | Five detailed engineering chapters: `DATA_MODEL_AND_MCP`, `VEHICLE_AND_TURBO_SPEC`, `ROM_TWIN_AND_SAFETY_SPEC`, `HERITAGE_RAG_AND_WIKI_SPEC`, and `UI_AND_VISUAL_CONTRACT`. |
+| **6** | **Living Heritage Wiki** — [`wiki/`](wiki/Home.md) | `29` validated Markdown pages across `6` Chrysler Turbo portals (`ecu-families`, `rom-and-sci`, `turbo-and-airflow`, `drivetrain-and-swaps`, `wiring-and-diagnostics`, `hardware-bench`). |
+
+---
+
+## Quickstart & Safety Pointers
+
+1. **Read the safety rules first**: Review [`SECURITY.md`](SECURITY.md) before touching any bench harness or serial adapter.
+2. **Place your stock ROM locally**: Copy your user-supplied `32 KB` `.bin` into [`rom/inputs/`](rom/inputs/README.md) (gitignored).
+3. **Check workspace readiness & launch the Calm Cockpit**:
+   ```bash
+   uv run logicaide readiness --auto-rebuild
+   uv run logicaide workbench
+   ```
+4. **Run the sequential test suite** (prevents SQLite, `m68hc11`, and `pyserial` `loop://` races):
+   ```bash
+   uv run pytest -n 0
+   ```
+5. **Explore offline showcase & project contracts**:
+   - Offline showcase UI: [`docs/showcase/index.html`](docs/showcase/index.html)
+   - Build roadmap & vehicle schema guide: [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md), [`docs/specs/VEHICLE_AND_TURBO_SPEC.md`](docs/specs/VEHICLE_AND_TURBO_SPEC.md)
+   - Agent & visual contracts: [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), [`.quiet-ui.md`](.quiet-ui.md), [`CONTRIBUTING.md`](CONTRIBUTING.md)
+
+### CLI & Offline FastMCP Parity
+
+| Domain | CLI Entrypoint | Offline FastMCP Server (`.mcp.json`) |
 | :--- | :--- | :--- |
 | Vehicle Profiles | `uv run logicaide profile compile ...` | *(CLI & SQLite Catalog)* |
-| Telemetry & Lake | `uv run logicaide telemetry ...` | `ecu-telemetry` (`mcp_servers/`) |
-| 68HC11 Twin & Sim | `uv run logicaide sim ...` | `hc11-emulator` (`mcp_servers/`) |
-| Heritage Hybrid RAG | `uv run logicaide heritage ...` | `chrysler-heritage` (`mcp_servers/`) |
+| Telemetry & Lake | `uv run logicaide telemetry ...` | `ecu-telemetry` (`6` tools, [`mcp_servers/ecu_telemetry.py`](mcp_servers/ecu_telemetry.py)) |
+| 68HC11 Twin & Sim | `uv run logicaide sim ...` | `hc11-emulator` (`6` tools, [`mcp_servers/hc11_emulator.py`](mcp_servers/hc11_emulator.py)) |
+| Heritage RAG & Wiki | `uv run logicaide heritage ...` | `chrysler-heritage` (`7` tools, [`mcp_servers/chrysler_heritage.py`](mcp_servers/chrysler_heritage.py)) |
 
 ---
 
-## Quickstart & Documentation
-
-1. **Read the safety rules first**: Review [SECURITY.md](SECURITY.md) before connecting any FTDI/SCI adapter or powering a 60-way SMEC/SBEC bench harness (especially the **12V/21V Pin 11 SMEC-vs-SBEC continuity check**).
-2. **Check the Phase 0 vs. Milestones 1–5 Build Order**: Review [CLAUDE.md](CLAUDE.md) and [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md) (`Phase 0` specs/schemas/showcase complete; build Python Milestones `M1`–`M5` sequentially and test with `uv run pytest -n 0`).
-3. **Place your stock ROM locally**: Copy your user-supplied `32 KB` `.bin` into [`rom/inputs/`](rom/inputs/README.md) (gitignored) and verify its SHA-256 baseline.
-4. **Explore workflows, schemas, and showcase UI**:
-   - End-to-end user & agent workflows (`WF-01`–`WF-06`): [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md)
-   - Draft 2020-12 vehicle profile schema & examples: [`docs/VEHICLE_PROFILE_SCHEMA.md`](docs/VEHICLE_PROFILE_SCHEMA.md)
-   - Offline Quiet UI engineering showcase: [`docs/showcase/index.html`](docs/showcase/index.html)
-   - Six-layer architecture & trust boundaries: [ARCHITECTURE.md](ARCHITECTURE.md)
-   - Agent contract & visual rules: [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [.quiet-ui.md](.quiet-ui.md)
-
----
-
-## Repository Map
+## Repository Folder Map
 
 | Path | Purpose |
 | :--- | :--- |
-| `rom/` & `rom/inputs/` | Splayed 68HC11 `.asm`, `rom_manifest.json`, Python Behavioral Twins, immutable baselines |
-| `telemetry/` | 62.5k SCI poller (`loop://` tested), dead-cell quarantine, 30s Zstd Parquet chunker, IMU merge |
-| `emulator/` | `m68hc11` `$8000`–`$FFFF` harness, `$1000`–`$103F` hooks, Sobol & Optuna sweeps |
-| `profiles/` | Draft 2020-12 `schema/vehicle_build.schema.json`, `examples/`, 3-tier Mopar matrix & `turbo_spec.json` |
-| `knowledge/` | Cleanroom 3-tier provenance digests (`FTS5` + `sqlite-vec` RAG index) |
-| `issues/` | `tuning_issues` & `optimization_campaigns` linking logs to ROM candidates |
-| `mcp_servers/` | FastMCP wrappers sharing core Python modules with `uv run logicaide` |
-| `ui/` | Quiet UI `v9.5.0` workbench (Garage Dark & Sunlight High-Contrast) |
-| `staging/candidates/` | Human-gated candidate `.bin` artifacts, `REPORT.md`, and manual flash commands |
-| `tests/` & `tests/fixtures/` | Unit, SHA-256 round-trip, bit-exact twin parity, visual contract, & GPS-stripped slices |
+| `src/logicaide/` | Core Python package & `logicaide` CLI (`catalog/`, `heritage/`, `profiles/`, `rom/`, `sim/`, `telemetry/`, `workbench/`) |
+| `mcp_servers/` | Three offline `--stdio` FastMCP server wrappers (`ecu-telemetry`, `hc11-emulator`, `chrysler-heritage`) |
+| `rom/` | Partitioned ROM manifests (`manifests/` — 4 families), `402`-variable SCI cross-ref (`sci/`), splayed `.asm` (`src/`), Behavioral Twins (`models/`), immutable `inputs/` & `stock_baselines/` |
+| `profiles/` | Draft 2020-12 schema (`schema/`), example builds (`examples/`), `95` BATOFF injector presets & flowbench/BOM presets (`presets/`), `158`-entry compressor catalog (`turbo/`) |
+| `knowledge/` | Cleanroom 3-tier heritage digests (`tier1_oem/`, `tier2_verified/`, `tier3_community/`) & Wave discovery leads (`discovery_leads*.yaml`) |
+| `wiki/` | `29` validated Markdown pages across `6` Chrysler Turbo portals (`Home.md`, `_Sidebar.md`, `_Footer.md`, plus 6 category folders) |
+| `staging/candidates/` | Human-gated candidate `.bin` builds, `REPORT.md` safety audits, and manual bench flash checklists |
+| `docs/` | Concepts, use cases, workflows, roadmap, offline showcase (`showcase/`), and detailed specs (`specs/`) |
+| `scripts/` | Helper scripts for heritage curation, TurboCalc import, private log ingestion, and ROM manifest seeding |
+| `tests/` | `24` sequential `pytest` suites (`test_*.py`) and GPS-stripped `fixtures/` |
+| `data/` | Gitignored local runtime data (`drives/` Parquet chunks, `heritage_index.sqlite`, `heritage_raw/`) |
+| `telemetry/`, `emulator/`, `issues/`, `ui/` | Architectural domain README pointers (active Python modules live under `src/logicaide/`) |

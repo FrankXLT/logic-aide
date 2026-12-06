@@ -21,7 +21,7 @@ LogicAIDE operates on real 1988–1993 Turbo Chrysler engine controllers (`SMEC`
 > Before applying `+12V` / `+21V` programming/bootstrap power or connecting a bench harness to the Chrysler 60-way connector:
 > 1. **Explicitly identify the ECU hardware generation (`SMEC` vs `SBEC`)** visually and by part number.
 > 2. **Verify Pin 11 harness continuity with a multimeter**: On **SMEC** harnesses, 60-way **Pin 11 is unpopulated/open**; on **SBEC** harnesses, **Pin 11 can be tied to sensor/logic/power ground** (alongside Pin 12). Applying `+12V`/`+21V` to Pin 11 on an SBEC harness without lifting/isolating Pin 11 causes an immediate **direct ground short**, risking melted harness wiring, blown fuses, or destroyed ECU traces.
-> 3. **Verify year/calibration assignments for Pins 2, 3, 25, and 45** (`Pin 2`/`Pin 3` swap `CTS` vs. `Knock`, and early 1988–89 Turbo SMECs omit Pin 25 or assign Pin 45 to `C20` A/C clutch) against `docs/HARDWARE_AND_SCI_PROTOCOL.md` and the exact model-year FSM before probing. Never let an AI agent instruct applying `+12V`/`+21V` without first prompting for board ID and Pin 11 continuity verification.
+> 3. **Verify year/calibration assignments for Pins 2, 3, 25, and 45** (`Pin 2`/`Pin 3` swap `CTS` vs. `Knock`, and early 1988–89 Turbo SMECs omit Pin 25 or assign Pin 45 to `C20` A/C clutch) against `docs/specs/ROM_TWIN_AND_SAFETY_SPEC.md` and the exact model-year FSM before probing. Never let an AI agent instruct applying `+12V`/`+21V` without first prompting for board ID and Pin 11 continuity verification.
 
 ---
 

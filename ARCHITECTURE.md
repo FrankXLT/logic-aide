@@ -1,39 +1,93 @@
-# LogicAIDE System Architecture
+# LogicAIDE System Architecture (`ARCHITECTURE.md`)
 
-LogicAIDE is structured as a **six-layer deterministic engineering pipeline** with hard trust boundaries between live vehicle hardware, simulated ROM execution, cleanroom knowledge, and human sign-off.
+LogicAIDE is a **physical-world engineering bridge** structured as a **six-layer deterministic pipeline** across **five hard trust enclaves**. It connects real 1988–1993 Turbo Chrysler hardware (`SMEC` and `SBEC`) to offline simulation, curated heritage knowledge, and AI-assisted analysis—while keeping physical flashing strictly behind a human-only **Hardware Deadbolt**.
+
+---
+
+## Physical-World Bridge
+
+Every live session crosses five physical and software components:
+
+1. **Car 60-Way Harness + Read-Only Serial Cable**: Connects the vehicle's `62.5 kbaud` (`62.5k`) SCI diagnostic bus through an electrically isolated serial interface in **strictly read-only** mode (`7812.5`-baud echoed handshake stepping to `62,500`-baud polling). Automated code is barred from opening write/flash ports or sending bootstrap/override opcodes.
+2. **SQLite + Parquet Stores (`data/`)**: Persists 30-second Zstd-compressed Parquet drive chunks (`data/drives/`), DuckDB-queried `load_cell_rollups`, SQLite `vehicles` / `vehicle_profile_revisions` / `tuning_issues` / `optimization_campaigns`, and the local `data/heritage_index.sqlite` knowledge index.
+3. **Local Browser Workbench (`src/logicaide/workbench/`)**: Serves the offline Quiet UI `v9.5.0` Calm Cockpit (`uv run logicaide workbench`) with Readiness audits, `16x16` load-cell diffs, drivetrain/compressor overlays, and 1-click GPS/PII-free **Agent Briefs**.
+4. **Three Offline MCP Servers (`mcp_servers/`, `.mcp.json`)**: Exposes `ecu-telemetry` (`6` tools), `hc11-emulator` (`6` tools), and `chrysler-heritage` (`7` tools) over `--stdio` JSON-RPC, sharing 100% of their underlying modules with the `uv run logicaide` CLI.
+5. **Manual Bench Chip Programmer (Human-Only)**: Completely air-gapped from AI agents and automated scripts. Candidates stop in `staging/candidates/<build_id>/`; only the human operator verifies 60-way Pin 11 continuity and board ID before burning or installing a chip (`ostrich2`, `minipro`, etc.).
+
+```mermaid
+flowchart TB
+    subgraph E1["Enclave 1: Hardware & Baselines (Human-Only)"]
+        Car["Car 60-Way Harness + Isolated Serial Cable"]
+        Programmer["Manual Bench Chip Programmer"]
+        Baselines["rom/inputs/ & rom/stock_baselines/ (Immutable)"]
+    end
+
+    subgraph E2["Enclave 2: Telemetry & Data Lake"]
+        Poller["62.5k SCI Read-Only Poller & Dead-Cell Probe"]
+        Lake["SQLite + 30s Zstd Parquet Store (data/drives/)"]
+    end
+
+    subgraph E3["Enclave 3: Simulation & Twin"]
+        Twin["Splayed 68HC11 .asm + Python Behavioral Twin"]
+        Sim["m68hc11 Harness + Sobol/Optuna Sweeps (< 11 ms)"]
+    end
+
+    subgraph E4["Enclave 4: Cleanroom Knowledge"]
+        Wiki["knowledge/ + 29-Page Living Heritage Wiki (wiki/)"]
+    end
+
+    subgraph E5["Enclave 5: Staging Pen & Workbench"]
+        UI["Local Browser Workbench + 3 Offline MCP Servers"]
+        Pen["staging/candidates/ (REPORT.md + Checksum + Flash CLI)"]
+    end
+
+    Car -->|"Read-Only SCI"| Poller
+    Poller -->|"30s Parquet + Rollups"| Lake
+    Baselines -->|"SHA-256 Read-Only"| Twin
+    Lake -->|"GPS-Stripped Slices"| Sim
+    Wiki -->|"Verified Citations"| UI
+    Twin <-->|"Bit-Exact Parity"| Sim
+    Sim -->|"Safety Gate Pass"| Pen
+    Lake --> UI
+    Sim --> UI
+    Pen -->|"Human Audit + Continuity Check"| Programmer
+```
 
 ---
 
 ## Six-Layer Pipeline
 
-### Layer 1 — Live 62.5k SCI Telemetry & Dead-Cell Probe (`telemetry/`)
-- Polls the 1988–1993 Chrysler `62.5 kbaud` bidirectional SCI bus (read-only capture mode during road logging).
-- Runs a **startup Dead-Cell Probe** that monitors raw ADC channels (`MAP`, `TPS`, `ECT`, `ACT`, `O2`, `Battery`) for flatline, rail-stuck, or out-of-range faults and quarantines suspect channels before analysis.
+### Layer 1 — Live 62.5k SCI Telemetry & Dead-Cell Probe (`src/logicaide/telemetry/`)
+- Polls the 1988–1993 Chrysler `62.5 kbaud` bidirectional SCI bus (read-only capture mode during road logging; `pyserial` `loop://` offline verification).
+- Runs a **startup Dead-Cell Probe** that monitors raw ADC channels (`MAP`, `TPS`, `ECT`, `ACT`, `O2`, `Battery`) for flatline, rail-stuck, or out-of-range faults and quarantines suspect channels (`null != 0`) before analysis.
 - Merges synchronized smartphone IMU telemetry (longitudinal/lateral acceleration) and writes **30-second Zstd-compressed Parquet chunks** under `data/drives/` (gitignored).
 - Supports zero-look-away `Spacebar` / touch bookmarks that emit `VEHICLE_SCI` anomaly markers directly into the session log.
 
-### Layer 2 — Multi-Car SQLite / Parquet Load-Cell Data Lake (`telemetry/`, `issues/`)
+### Layer 2 — Multi-Car SQLite / Parquet Load-Cell Data Lake (`src/logicaide/telemetry/`, `src/logicaide/catalog/`)
 - Indexes Parquet chunks across multiple Turbo Chrysler chassis (`Daytona Shelby`, `Shelby CSX`, `Turbo Shadow`, `Spirit R/T`, `Omni GLH/GLHS`, turbo minivans) via DuckDB and SQLite.
 - Aggregates telemetry into standardized `load_cell_rollups`:
   `250 RPM x 10 kPa MAP x TPS Regime x Charge-Temp`.
-- Links anomalous cells and road bookmarks to `tuning_issues` and `optimization_campaigns` records in `issues/` so every calibration change traces back to empirical road data.
+- Links anomalous cells and road bookmarks to `tuning_issues` and `optimization_campaigns` records so every calibration change traces back to empirical road data.
 
-### Layer 3 — Splayed 68HC11 + Python Behavioral Twin + Sobol/Optuna Simulator (`rom/`, `emulator/`)
-- **Splayed Disassembly**: Splits monolithic `32 KB` (`$8000`–`$FFFF`) SMEC/SBEC binaries into modular `.asm` files mapped by `rom_manifest.json` and indexed with `ctags`.
+### Layer 3 — Splayed 68HC11 + Python Behavioral Twin + Sobol/Optuna Simulator (`rom/`, `src/logicaide/rom/`, `src/logicaide/sim/`)
+- **Splayed Disassembly**: Splits monolithic `32 KB` (`$8000`–`$FFFF`) SMEC/SBEC binaries into modular `.asm` files mapped by partitioned `rom_manifest.json` (`rom/manifests/`) and indexed with `ctags`.
 - **Python Behavioral Twin**: Mirrors critical fuel, spark, wastegate, and limiter routines in `rom/models/*_twin.py`. Every edit must prove **bit-exact parity** (8-bit unsigned arithmetic, carry/overflow, table interpolation) against the assembled 68HC11 code.
 - **`m68hc11` Execution Harness**: Simulates `$8000`–`$FFFF` ROM execution with `$1000`–`$103F` hardware register hooks, verifying worst-case loop execution stays strictly below the **11 ms** real-time ECU cycle budget.
 - **Monte Carlo Exploration**: Uses `scipy.stats.qmc` (Sobol / Latin Hypercube Sampling) and `Optuna` campaigns driven by GPS-stripped `1–3 s` road stimulus slices to explore table sensitivities without risking real hardware.
 
-### Layer 4 — Mopar Drivetrain & Compressor Thermodynamics (`profiles/`)
-- Models physical vehicle combinations across blocks (`2.2L`, `2.5L`, `2.0L ECC`, `2.4L EDZ` sharing `4.00 in` / `101.6 mm` bore spacing), cylinder heads across a 3-tier compatibility matrix (`BOLT_ON_NATIVE` `8V #445/#782`, `Lotus 16V Turbo III`, `Maserati 16V TC`; `HYBRID_MACHINING_REQUIRED` `Neon ECC` / `2.4L EDZ` DOHC swaps with mandatory Swap Advisory Checklist; `INCOMPATIBLE` hard blocks), transaxle ratios (`A525`, `A555`, `A568`, `NV-T350`, `A413`), and Draft 2020-12 vehicle build schemas (`profiles/schema/vehicle_build.schema.json`).
-- Integrates `turbo_spec.json` 4-point digitized compressor maps to compute pressure ratio, corrected mass flow (`lb·min⁻¹`), surge margin, choke boundary, and adiabatic charge-temp rise.
+### Layer 4 — Mopar Drivetrain & Compressor Thermodynamics (`profiles/`, `src/logicaide/profiles/`)
+- Models physical vehicle combinations across blocks (`2.2L`, `2.5L`, `2.0L ECC`, `2.4L EDZ` sharing `4.00 in` / `101.6 mm` bore spacing), cylinder heads across a 3-tier compatibility matrix (`BOLT_ON_NATIVE` `8V #445/#782`, `Lotus 16V Turbo III`, `Maserati 16V TC`; `HYBRID_MACHINING_REQUIRED` `Neon ECC` / `2.4L EDZ` DOHC swaps with mandatory 7-item Swap Advisory Checklist; `INCOMPATIBLE` hard blocks), transaxle ratios (`A525`, `A555`, `A568`, `NV-T350`, `A413`), and Draft 2020-12 vehicle build schemas (`profiles/schema/vehicle_build.schema.json`).
+- Integrates `profiles/turbo/catalog.json` (`145` calibrated + `13` `axis_calibration_pending` stubs across `157` unique figures) and `95` BATOFF injector presets (`profiles/presets/injectors_batoff.json`) to compute pressure ratio, corrected mass flow (`lb·min⁻¹`), surge margin, choke boundary, fuel-rail flow scaling (`sqrt(P_rail / P_rated)` + `SG_REF = 0.742`), and adiabatic charge-temp rise.
 
-### Layer 5 — Heritage Preservation, Verified Schematics & Hybrid RAG (`knowledge/`)
-- Preserves archival web sources at `1 req/s` (`warcio` `.warc.gz` in gitignored `data/heritage_raw/`), normalizes `<pre>`/`<table>` blocks with `lxml` + `Trafilatura` + `Crawl4AI`, and parses FSM/technical docs with `Docling` (`TableFormer`, `300 DPI` figure crops, cross-page stitching) + `Marker`/`Surya` OCR fallback while passing transpiled diagrams through the `mmdlint`/Page-OCR Mermaid Gate (`VERIFIED` vs. `NEEDS_HUMAN_REVIEW`).
-- Indexes 2-line `[DOC|TIER|ECU|ENGINE|SECTION]` scope-prefixed parent-child chunks (with `> 35`-row repeated-header table slices) into SQLite `FTS5` (`tokenchars '$_-#.'`) and `sqlite-vec` (`BAAI/bge-m3`), fusing via Trust-Weighted RRF (`Tier 1 = 1.25x`, `Tier 2 = 1.10x`, `Tier 3 = 0.90x`) with `No Verified Source Match` abstention.
+### Layer 5 — Heritage Preservation, Living Wiki & Hybrid RAG (`knowledge/`, `wiki/`, `src/logicaide/heritage/`)
+- Preserves cleanroom 3-tier provenance digests in `knowledge/` (`tier1_oem/`, `tier2_verified/`, `tier3_community/`) and raw web/document captures in gitignored `data/heritage_raw/`, keeping copyrighted factory scans out of git and quarantining PII/hijacked domains.
+- Enforces diagram verification (`VERIFIED` vs. `NEEDS_HUMAN_REVIEW`) and strict `No Verified Source Match` abstention whenever `60-way` pinouts or `0xF2`/`0xF4`/`0xF6` SCI offsets lack corroborated `Tier 1`/`Tier 2` evidence.
+- Publishes the `29`-page Living Heritage Wiki (`wiki/` across `6` portals) with validated frontmatter and dual-publish `.wiki.git` mirror staging.
+- *Parser, OCR, table slicing, chunking, embedding model, and trust-weighted RRF details live in [`docs/specs/HERITAGE_RAG_AND_WIKI_SPEC.md`](docs/specs/HERITAGE_RAG_AND_WIKI_SPEC.md).*
 
-### Layer 6 — Quiet UI v9.5.0 Workbench & Human Deadbolt Staging Pen (`ui/`, `staging/candidates/`)
-- Presents telemetry, 16x16 fuel/spark diffs, compressor overlays, and heritage citations in a Quiet UI `v9.5.0` workbench (`.quiet-ui.md`) supporting **Garage Dark** and **Sunlight High-Contrast** themes at `390x844`, `900x1000`, `1280x800`, and `1440x900`.
+### Layer 6 — Quiet UI v9.5.0 Workbench, Offline MCP & Human Deadbolt Staging Pen (`src/logicaide/workbench/`, `mcp_servers/`, `staging/candidates/`)
+- Presents telemetry, `16x16` fuel/spark diffs, compressor overlays, heritage citations, and 1-click Agent Briefs in a Quiet UI `v9.5.0` workbench (`.quiet-ui.md`) supporting **Garage Dark** and **Sunlight High-Contrast** themes at `390x844`, `900x1000`, `1280x800`, and `1440x900`.
+- Shares core Python modules cleanly with the three offline `--stdio` MCP servers (`ecu-telemetry`, `hc11-emulator`, `chrysler-heritage`).
 - Outputs verified builds exclusively to `staging/candidates/<build_id>/` containing the candidate `.bin`, `REPORT.md`, checksum/vector proof, Monte Carlo trace diff, and a copyable manual flash CLI for the human owner.
 
 ---
@@ -43,9 +97,9 @@ LogicAIDE is structured as a **six-layer deterministic engineering pipeline** wi
 | Enclave | Scope | Write Authority |
 | :--- | :--- | :--- |
 | **1. Hardware & Baseline Enclave** | `/dev/ttyUSB*`, `COM*`, `ostrich2`, `flash_ecu`, `rom/inputs/`, `rom/stock_baselines/` | **Human-Only** (AI strictly prohibited from writing) |
-| **2. Telemetry & Data Lake Enclave** | `data/drives/`, `load_cell_rollups`, `issues/` | Automated append/rollup; GPS stripped before fixture export |
-| **3. Simulation & Twin Enclave** | `rom/models/`, `rom/` splayed `.asm`, `emulator/` | AI & Human; gated by SHA-256 round-trip, twin parity, & 11 ms ceiling |
-| **4. Cleanroom Knowledge Enclave** | `knowledge/` (curated Markdown), `data/heritage_raw/` (gitignored) | Curated 3-tier provenance only; zero raw copyrighted FSM commits |
+| **2. Telemetry & Data Lake Enclave** | `data/drives/`, `load_cell_rollups`, `tuning_issues` | Automated append/rollup; GPS stripped before fixture export |
+| **3. Simulation & Twin Enclave** | `rom/models/`, `rom/src/` splayed `.asm`, `src/logicaide/sim/` | AI & Human; gated by SHA-256 round-trip, twin parity, & `11 ms` ceiling |
+| **4. Cleanroom Knowledge Enclave** | `knowledge/` (curated Markdown), `wiki/`, `data/heritage_raw/` (gitignored) | Curated 3-tier provenance only; zero raw copyrighted FSM commits |
 | **5. Staging Pen Enclave** | `staging/candidates/<build_id>/` | AI writes candidate artifacts; Human executes final hardware flash |
 
 ---
@@ -60,4 +114,15 @@ LogicAIDE is structured as a **six-layer deterministic engineering pipeline** wi
 - [ ] **`$FFC0`–`$FFFF` vector integrity**: Reset and interrupt vectors resolve to valid ROM entrypoints.
 - [ ] **Mopar 3-tier drivetrain guard**: `BOLT_ON_NATIVE` vs. `HYBRID_MACHINING_REQUIRED` swap checklist enforced, and `INCOMPATIBLE` block/head pairings (e.g., `8V #445/#782` on `2.4L EDZ`) hard-blocked.
 - [ ] **GPS stripped**: `tests/fixtures/` and `staging/candidates/` contain zero raw GPS coordinates.
-- [ ] **UI contract verified**: `ui/` and `docs/showcase/` pass `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py`.
+- [ ] **UI contract verified**: Workbench & `docs/showcase/` pass `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py`.
+
+---
+
+## Detailed Specifications
+
+- [`docs/specs/DATA_MODEL_AND_MCP.md`](docs/specs/DATA_MODEL_AND_MCP.md) — SQLite/Parquet schemas, Agent Briefs, and 19-tool FastMCP contracts
+- [`docs/specs/VEHICLE_AND_TURBO_SPEC.md`](docs/specs/VEHICLE_AND_TURBO_SPEC.md) — Mopar 3-tier matrix, injector presets, and compressor thermodynamics
+- [`docs/specs/ROM_TWIN_AND_SAFETY_SPEC.md`](docs/specs/ROM_TWIN_AND_SAFETY_SPEC.md) — `68HC11` splaying, Behavioral Twins, Sobol sweeps, and staging gate
+- [`docs/specs/HERITAGE_RAG_AND_WIKI_SPEC.md`](docs/specs/HERITAGE_RAG_AND_WIKI_SPEC.md) — Web/PDF parsers, diagram gate, chunking, embeddings, and RRF retrieval
+- [`docs/specs/UI_AND_VISUAL_CONTRACT.md`](docs/specs/UI_AND_VISUAL_CONTRACT.md) — Calm Cockpit Quiet UI `v9.5.0` layout, themes, and responsive audit rules
+- [`SECURITY.md`](SECURITY.md) & [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) — Electrical Pin 11 safety rules and `WF-01`–`WF-07` operator contracts

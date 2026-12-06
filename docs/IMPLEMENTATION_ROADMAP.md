@@ -6,7 +6,7 @@ LogicAIDE boots from a **completed `Phase 0` architecture & contract baseline** 
 
 ## `Phase 0` — Completed Baseline (Already Committed)
 - **Safety & Harness Contracts**: `.claude/settings.json` Hardware Deadbolt (`pyserial` `loop://` allowed; physical `/dev/ttyUSB*`/`COM*` and programmers denied), `.claude/agents/*.md`, `.claude/rules/*.md`, `.claude/skills/*/SKILL.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md`.
-- **Engineering Specifications**: `ARCHITECTURE.md`, `docs/WORKFLOWS.md`, `docs/HARDWARE_AND_SCI_PROTOCOL.md`, `docs/EMULATOR_AND_ROM_SPLAYING.md`, `docs/DATA_MODEL_AND_MCP.md`, `docs/DRIVETRAIN_AND_TURBO_THERMODYNAMICS.md`, `docs/HERITAGE_KNOWLEDGE_AND_RAG.md`, `docs/VEHICLE_PROFILE_SCHEMA.md`.
+- **Engineering Specifications**: `ARCHITECTURE.md`, `docs/WORKFLOWS.md`, `docs/CONCEPTS.md`, `docs/USE_CASES.md`, and the five `docs/specs/` chapters (`ROM_TWIN_AND_SAFETY_SPEC.md`, `DATA_MODEL_AND_MCP.md`, `VEHICLE_AND_TURBO_SPEC.md`, `HERITAGE_RAG_AND_WIKI_SPEC.md`, `UI_AND_VISUAL_CONTRACT.md`).
 - **Schemas & Showcase**: Draft 2020-12 `profiles/schema/vehicle_build.schema.json`, example vehicle profiles (`profiles/examples/`), `.quiet-ui.md` (`v9.5.0`), and zero-dependency offline showcase `docs/showcase/index.html`.
 - **Not Yet Implemented**: `pyproject.toml`, `src/logicaide/`, runnable `uv run logicaide ...` subcommands, `mcp_servers/*.py`, `ui/` workbench application, and `tests/*.py`.
 

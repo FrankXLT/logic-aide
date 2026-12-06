@@ -242,11 +242,11 @@ Every pipeline step and retrieval primitive maintains 100% logic parity between 
 # Stage 0: Wave A discovery from read-only private_references/ -> discovery_leads.yaml & discovery_queue/
 uv run logicaide heritage discover [--fetch-cdx]
 
-# Stage 1: Polite 1 req/s ISO 28500 WARC archival capture -> data/heritage_raw/warc/
-uv run logicaide heritage crawl --site minimopar --rate-limit 1.0
+# Stage 1: Polite ISO 28500 WARC archival capture (1.2s default delay) -> data/heritage_raw/warc/
+uv run logicaide heritage crawl --source minimopar --delay 1.2
 
 # Stage 2: lxml <pre>/<table> normalization + Trafilatura + Crawl4AI multi-page thread stitcher
-uv run logicaide heritage parse-web --input data/heritage_raw/warc/minimopar.warc.gz --stitch-threads
+uv run logicaide heritage parse-web --warc-root data/heritage_raw/warc --output-dir data/heritage_raw/web_md
 
 # Stage 3: Docling TableFormer + cross-page stitch + Marker/Surya fallback + Mermaid Gate 4a/4b
 uv run logicaide heritage parse-docs --input data/heritage_raw/pdfs/smec_notes.pdf --verify-mermaid
@@ -271,3 +271,44 @@ uv run logicaide heritage diagram --doc smec-code23-tps-tree --pending-review
 | `heritage query --pin` | `lookup_60way_pin` | Filters strictly `Tier 1`/`Tier 2`, separating `SMEC_88_89` vs `SBEC_90_93` Pin 11/2/3/25/45 rules |
 | `heritage query --sci` | `lookup_sci_offset` | Cross-references `Tier 1`/`Tier 2` heritage digests with verified `rom_manifest.json` symbols |
 | `heritage query --provenance` | `get_provenance_card` | Exposes full `doc_id`, `trust_tier`, `source_citation`, `page_ref`, `warc_capture_date`, `sha256` |
+
+---
+
+## 9. Wave A–E Scraper Guards, Wiki Publishing & Readiness Internals (`WF-05` & `WF-07`)
+
+### 9.1 Verified Living Heritage Wiki Corpus Counts
+- **`wiki/` Tree (`29` Validated Markdown Files / `6` Portals)**:
+  - `6/6` topic portal directories (`ecu-families/` 6 files, `rom-and-sci/` 4 files, `turbo-and-airflow/` 5 files, `drivetrain-and-swaps/` 3 files, `wiring-and-diagnostics/` 5 files, `hardware-bench/` 3 files) + root `Home.md` = **`27` content pages**, plus `2` GitHub Wiki chrome partials (`_Sidebar.md`, `_Footer.md`) = **`29` validated Markdown files** with zero validation warnings.
+  - Contains **`22` Mermaid diagrams** inside `wiki/` (plus `2` `VERIFIED` diagrams in `knowledge/`, totaling **`24` `VERIFIED` diagrams** across the indexed corpus).
+
+### 9.2 Wave A–E Discovery Harvester & Scraper Guardrails (`WF-05` & `WF-07`)
+- **Multi-Wave Discovery & Crawl**:
+  - `uv run logicaide heritage discover --wave A|B|C|D|E` seeds cleanroom `knowledge/discovery_leads*.yaml` manifests (`discovery_leads.yaml`, `discovery_leads_wave_b.yaml`..`discovery_leads_wave_e.yaml`) and builds polite Wayback CDX queues (`wave_a_queue.json`..`wave_e_queue.json`).
+  - `uv run logicaide heritage crawl` captures ISO 28500 `.warc.gz` archives and figures via `httpx` and `mcp-crawl4ai` (`CRAWL4AI_API_TOKEN` loaded from `chmod 0600` `~/.config/mcp-crawl4ai/secrets.env`).
+  - `uv run logicaide heritage parse-docs` executes Track D1/D2 document parsing; `uv run logicaide heritage parse-web` processes ISO 28500 `.warc.gz` archives alongside the 3-pass **Practitioner Authority Graph**.
+- **Exclusions & Pending Map Leads**:
+  - Excludes all `14` non-Chrysler `EXCLUDE` PDFs and `QUARANTINE_PII_DO_NOT_INGEST` files.
+  - Uncalibrated compressor map stubs (`13` `CALIBRATION PENDING` / `axis_calibration_pending: true` stubs in `profiles/turbo/catalog.json`) surface as `queued_cdx` / `needs_manual_capture` amber leads.
+- **Wave E Hijack Blocklist & Anti-Bot Circuit Breaker (`HijackedDomainError` / `AntiBotBlockedError`)**:
+  - Hard-blocks hijacked domains (`turbo-mopar.net`, `homemadeturbo.com`).
+  - Aborts immediately on Cloudflare JS/Turnstile/CAPTCHA challenges without bypassing live gates.
+  - Enforces `to=20170531` and `/forums/` exclusion across bounded `allpar.com` prefixes.
+- **PII Scrub & Pre-Publish Block (`scrub_pii()` / `WikiValidationError`)**:
+  - Personal names, emails, local home paths, UNC hostnames, and vendor receipts are stripped via `scrub_pii()` in discovery leads and blocked pre-publish (`WikiValidationError`) across `wiki/` content gates.
+
+### 9.3 `sync-wiki` Mirror, Slug Guardrails, Mermaid Quarantine & Readiness
+- **GitHub `.wiki.git` Mirror Push**:
+  ```bash
+  uv run logicaide heritage sync-wiki --validate-only
+  uv run logicaide heritage sync-wiki --push-github-wiki [--wiki-remote URL] [--dry-run] [--json]
+  ```
+  - Flattens validated pages into gitignored `data/heritage_raw/wiki_github_mirror`, prunes stale pages, commits mirror changes, and pushes to `.wiki.git` (reporting `pushed` or `up_to_date`).
+  - **`remote_uninitialized` State**: Stages and commits the validated mirror in `data/heritage_raw/wiki_github_mirror`, sets `github_wiki_status="remote_uninitialized"`, and surfaces actionable `action_required` guidance.
+- **Extensionless GitHub Wiki Slug & Backtick Link Guardrail**:
+  - Flattened GitHub Wiki mirrors (`strip_frontmatter=True`, `flatten_for_github_wiki=True`) rewrite internal `.md` links to extensionless Gollum page slugs (`resolved.stem` + optional `#anchor`) while preserving inline backticks inside link labels and leaving standalone inline code spans untouched; `--no-flatten` preserves relative `.md` links for static sites.
+  - `sync-wiki` never mutates `wiki/` in place, and live ECU write/flash routines remain strictly forbidden under the Hardware Deadbolt.
+- **Mermaid Quarantine Toggle, Fallback Vector Retrieval & Readiness**:
+  - Diagrams failing Gate 4a (`mmdlint`, after `2` repair passes) or Gate 4b (Page-OCR pin, circuit, fault-code, or hex grounding) are tagged `NEEDS_HUMAN_REVIEW`, hidden by default in the UI unless the **`NEEDS_HUMAN_REVIEW` quarantine toggle** (or CLI `--pending-review`) is enabled, and highlighted in amber.
+  - Hybrid search pairs `FTS5` (`unicode61 tokenchars '$_-#.'`) with `float32` cosine embeddings via `sqlite-vec` (or deterministic fallback), `lookup_sci_offset` covers `0xF2`/`0xF4`/`0xF6` manifest offsets, and `No Verified Source Match` triggers whenever scores fall below threshold or only `Tier 3` speculation backs a 60-way pin or SCI offset.
+  - **Readiness Freshness & 1-Tap Rebuild**: `uv run logicaide readiness [--auto-rebuild]` and the Calm Cockpit Readiness modal detect stale `data/heritage_index.sqlite` whenever `wiki/` or `knowledge/` Markdown files are newer and trigger **`Rebuild Heritage Index`** (`heritage build-index --verify-frontmatter`).
+

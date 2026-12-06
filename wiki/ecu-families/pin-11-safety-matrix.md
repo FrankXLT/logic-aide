@@ -52,7 +52,7 @@ The single highest-risk electrical fault across Chrysler `1988–1993` `60-way` 
 
 ## 4. Mandatory Pre-Connect DMM Verification Protocol (Human Only)
 
-Perform every step below in sequence with **Ignition `OFF`**, **ECU unplugged** from the `60-way` harness, and no external serial/bootstrap tool attached (`docs/HARDWARE_AND_SCI_PROTOCOL.md`):
+Perform every step below in sequence with **Ignition `OFF`**, **ECU unplugged** from the `60-way` harness, and no external serial/bootstrap tool attached (`docs/specs/ROM_TWIN_AND_SAFETY_SPEC.md`):
 
 1. **Gate 1 — `Pin 11` to `Pin 12` (`Z12` Power Ground) Resistance Test**:
    - Set a Digital Multimeter (`DMM`) to resistance (`Ohms`) / continuity mode.

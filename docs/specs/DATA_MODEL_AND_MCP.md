@@ -32,7 +32,8 @@ CREATE TABLE vehicle_profile_revisions (
     profile_sha256      TEXT NOT NULL,
     profile_json        TEXT NOT NULL,
     swap_checklist_json TEXT NOT NULL DEFAULT '[]',
-    compiled_at_utc     TEXT NOT NULL
+    compiled_at_utc     TEXT NOT NULL,
+    UNIQUE (car_id, profile_sha256)
 );
 
 CREATE TABLE sessions (
@@ -146,11 +147,13 @@ Live SCI captures, `m68hc11` single-replays, and Sobol/Optuna sweep outputs shar
 data/drives/run_kind=<run_kind>/car_id=<car_id>/build_id=<build_id>/session_id=<session_id>/chunk_<nnnn>.parquet
 ```
 
-### 2.1 Nullability & Unit Discipline
+### 2.1 Nullability, Ingest & Quarantine Discipline
+- **Supported Ingest Formats**: `uv run logicaide telemetry ingest` normalizes `.csv`, `.txt`, `.jsonl`, and `.dlg` logs into the 30-second Zstd-3 Parquet lake.
 - **Explicit Nullability (`null` $\neq$ `0`)**: Any SCI cell that was unpolled, unsupported on the ECU mask, or quarantined by Dead-Cell Timeout Quarantine MUST remain **`null`**, never coerced to `0` or `0.0`.
-- **Dead-Cell Timeout Quarantine (`dead_cell_quarantine`)**: Frame timeouts, checksum errors, or SCI bus stalls tag affected intervals with `dead_cell_quarantine = true` so statistical views skip stalled intervals cleanly.
+- **Read-Only `62.5k` SCI Polling (`telemetry watch`)**: Executes the `7812.5`-baud echoed `0x12` handshake $\rightarrow$ `62,500`-baud zero-echo `(FX, AA) -> [BB]` poller (closing with `0xFE`), backed by partitioned `rom_manifest.json` watchlists (`0xF2`/`0xF4`/`0xF6`, `LM_DIRECT_RAM`/`LM_IO`) and the `402`-variable / `10`-protocol `rom/sci/mpr_sci_crossref.json` cross-reference (`uv run logicaide sim lookup-sci`). Hard-blocks physical serial ports (virtual `loop://` allowed for offline tests) and forbidden opcodes (`0x13`, `0x17`, `0x23`, `0x41`, `0x51`).
+- **Dead-Cell Timeout Quarantine & Sensor Rail Guards (`dead_cell_quarantine`)**: Frame timeouts (`12.0 ms` RX timeout: `2` startup misses $\rightarrow$ `STARTUP_PROBE_TIMEOUT`; `3` consecutive runtime timeouts $\rightarrow$ `RUNTIME_TIMEOUT` + RX flush preventing 1-byte slip; manual `--reprobe` required), checksum errors, or open-thermocouple EGT rails (`>= 2200.0 °F`, e.g., `2275 °F` EGT rails, which also null `egt_c`) tag affected intervals with `dead_cell_quarantine = true` so statistical views skip stalled intervals cleanly.
 - **`NIST SP 811` Quantities**: Scaled engineering columns follow standard SI/engineering units (`min^-1`, `kPa`, `psi`, `%`, `ms`, `deg BTDC`, `°C`, `V`).
-- **Privacy Guarantee**: Optional phone IMU merges (`imu_grade_pct`, `imu_lon_accel_mps2`, `imu_lat_accel_mps2`) drop all raw `lat`/`lon`/`altitude`/`gps_track` columns prior to writing exported Parquet fixtures.
+- **Privacy & GPS Export Guard**: Optional phone IMU merges (`imu_grade_pct`, `imu_lon_accel_mps2`, `imu_lat_accel_mps2`) drop all raw `lat`/`lon`/`altitude`/`gps_track` columns prior to writing exported Parquet fixtures; `telemetry export-fixture` and `export_gps_stripped_fixture` block export (`EXPORT BLOCKED: STRIP GPS COLUMNS FIRST`) if any GPS columns remain.
 
 ### 2.2 Canonical Column Schema
 
@@ -252,4 +255,55 @@ Every core subsystem exposes identical deterministic logic through both `uv run 
 - **No Flashing or Raw Port Tools**: Neither `ecu-telemetry`, `hc11-emulator`, `chrysler-heritage`, nor any agent-invocable CLI wrapper exposes `ostrich2`, `flash_ecu`, `boostbutton`, `mptun`, `minipro`, `xgpro`, `stm32flash`, Pin 11 bootstrap activation, or physical `/dev/ttyUSB*` / `COM*` write handles (`telemetry watch` is strictly read-only SCI polling, with `pyserial` `loop://` allowed for offline tests run via `uv run pytest -n 0`).
 - **Manifest-Only `0xF2`/`0xF4` Resolution**: `telemetry watch` never hardcodes `0xF2`/`0xF4` RAM offsets across SMEC vs. SBEC calibration masks — every offset comes strictly from `rom_manifest.json`.
 - **Staging Boundary Only**: `hc11-emulator` writes validated candidate builds and `REPORT.md` safety audits exclusively to `staging/candidates/<build_id>/` and emits a copyable manual flash CLI block only when all safety gate checks pass; `brief build` mirrors this Hardware Deadbolt by emitting the Pin 11 continuity reminder and `minipro` command only on `PASS` and suppressing programmer commands when `BLOCKED`.
-- **Root `.mcp.json` & `--stdio` Discovery**: Root `.mcp.json` activates all three read/simulate-only servers (`ecu-telemetry` 6 tools, `hc11-emulator` 6 tools, and `chrysler-heritage` 7 tools including `discover_heritage_leads` and `sync_heritage_wiki`) via `uv run --offline python mcp_servers/<server>.py --stdio`, supporting optional `FastMCP` registration and built-in zero-dependency JSON-RPC `--stdio`.
+- **Root `.mcp.json` & `--stdio` Discovery**: Root `.mcp.json` activates all three read/simulate-only servers (`ecu-telemetry` 6 tools, `hc11-emulator` 6 tools, and `chrysler-heritage` 7 tools including `discover_heritage_leads` and `sync_heritage_wiki`) via `uv run --offline python mcp_servers/<server>.py --stdio` (`PYTHONUNBUFFERED=1`), supporting optional `FastMCP` registration and built-in zero-dependency JSON-RPC `--stdio`.
+
+---
+
+## 5. 19-Tool FastMCP Contracts (`mcp_servers/`) & Workbench Bridges
+
+All three servers share `mcp_servers/_common.py` (`PROTOCOL_VERSION = "2024-11-05"`, `SERVER_VERSION = "0.1.0"`, strict `additionalProperties: false` input schemas):
+- **Path Containment & Protected ROM Boundary**: `validate_path_arg` rejects symlinks (including symlinked parents), relative escapes outside `REPO_ROOT`, and protected ROM directories (`rom/inputs`, `rom/stock_baselines`, `rom/src`) on mutating/output arguments; `_validate_staging_root` additionally keeps relative staging paths inside `staging/candidates/`. Returned paths inside `REPO_ROOT` are normalized to repo-relative POSIX paths via `display_repo_path`.
+- **Strict Type & Error Contracts**: `reject_bool_ints` blocks Python `bool` values passed for integer/number parameters; upstream exceptions return structured non-raising JSON error payloads (`matched: false`, `status: "ERROR"`, or `status: "NO_VERIFIED_SOURCE_MATCH"` in `chrysler-heritage`).
+
+### 5.1 `ecu-telemetry` (6 Tools — `mcp_servers/ecu_telemetry.py`)
+
+Recursively applies `scrub_pii` and `scrub_cleanroom_text` (`_scrub_payload`) to all string outputs.
+
+| Tool | Required / Key Inputs & Defaults | Behavior & Safety Contract |
+| :--- | :--- | :--- |
+| `list_vehicles` | `db_path="data/drives/catalog.sqlite"`, `car_id?`, `ecu_family?` | Lists registered vehicles and latest `vehicle_profile_revisions` metadata from read-only SQLite. |
+| `query_load_cell_rollups` | `lake_dir="data/drives"`, `car_id?`, `run_kind?`, `session_id?`, `build_id?`, `rpm_min?`, `rpm_max?`, `map_min_kpa?`, `map_max_kpa?`, `tps_regime?`, `charge_temp_bin?`, `limit?` (`>= 0`) | Summarizes lake metadata and queries DuckDB `load_cell_rollups` bins (`NOT dead_cell_quarantine`). |
+| `get_drive_timeseries` | `lake_dir="data/drives"`, `session_id?`, `car_id?`, `build_id?`, `run_kind?`, `t_start_ns?`, `t_end_ns?`, `rpm_min?`, `rpm_max?`, `map_min_kpa?`, `map_max_kpa?`, `include_quarantined=true`, `offset=0`, `limit=200` (`1..2000`) | Returns paginated, GPS-stripped telemetry rows and summary peaks from the Parquet lake. |
+| `list_bookmarks` | `db_path="data/drives/catalog.sqlite"`, `car_id?`, `session_id?`, `status?`, `severity?`, `limit?` (`>= 0`) | Lists persisted `bookmarks` and `tuning_issues` without creating/mutating a missing catalog DB. |
+| `create_or_update_tuning_issue` | `db_path="data/drives/catalog.sqlite"`, `issue_id?`, `car_id?`, `session_id?`, `build_id?`, `campaign_id?`, `severity?` (`INFO\|CAUTION\|CRITICAL`), `category?`, `status?` (`OPEN\|IN_PROGRESS\|VERIFIED_FIXED\|WONT_FIX`), `title?`, `description?`, `note?`, `rpm_min?`, `rpm_max?`, `map_min_kpa?`, `map_max_kpa?`, `operating_point?`, `frame_ts_utc_ns?`, `sample_idx=0`, `source="TOUCH"` (`SPACEBAR\|TOUCH\|AUTO_ANOMALY`), `ecu_family="SBEC_SINGLE_BOARD"`, `rom_sha256="0"*64`, `run_kind="VEHICLE_SCI"`, `create_bookmark=false` | Creates or updates a `tuning_issues` row and optionally attaches a `bookmarks` entry (`db_path` rejects protected ROM dirs). |
+| `export_gps_stripped_fixture` | **`output_path` (required)**, `source="data/drives"`, `max_rows=150` (`>= 1`), `fmt="csv"` (`csv\|json\|parquet`), `car_id?`, `session_id?`, `db_path?`, `issue_id?` | Exports a GPS-stripped, PII-scrubbed stimulus fixture slice (`output_path` & `db_path` reject protected ROM dirs). |
+
+### 5.2 `hc11-emulator` (6 Tools — `mcp_servers/hc11_emulator.py`)
+
+| Tool | Required / Key Inputs & Defaults | Behavior & Safety Contract |
+| :--- | :--- | :--- |
+| `inspect_rom_manifest` | `rom_id?`, `offset?` (`int\|str`), `var_name?`, `sci_table?`, `strict=true`, `catalog_path="rom/manifests/catalog.json"` | Without `rom_id`, returns manifest catalog; with `rom_id`, returns bounded summary (`<= 50` verified RAM watchlist preview + counts); with `offset`/`var_name` (`rom_id` required), runs strict `lookup_sci`. |
+| `verify_roundtrip_sha256` | `rom_path?`, `asm_path="rom/src/main.asm"`, `splay_dir?` | Verifies byte-exact SHA-256 equivalence between source ROM/asm tree and splayed build (`splay_dir` rejects protected ROM dirs). |
+| `run_twin_parity` | `asm_path="rom/src/main.asm"`, `rom_path?`, `profile_path?`, `use_adc=false`, `rev_limit_rpm?`, `overboost_cut_kpa?`, `sample_cases?` | Validates `$FFC0`–`$FFFF` ROM vectors and proves `0`-LSB HC11-vs-Python-Twin parity across corner & sample cases. |
+| `run_single_replay` | `fixture_path?`, `operating_points?`, `profile_path?`, `rom_path?`, `asm_path="rom/src/main.asm"`, `car_id?`, `build_id="STOCK"`, `session_id?`, `rev_limit_rpm?`, `overboost_cut_kpa?`, `use_adc=false`, `max_frames=250` (`>= 1`), `lake_dir="data/drives"`, `db_path="data/drives/catalog.sqlite"`, `write_parquet=true` | Replays fixture or operating-point frames across Python Twins and `m68hc11`, optionally persisting `SINGLE_REPLAY` Parquet chunks. |
+| `run_monte_carlo_sweep` | `profile_path?`, `asm_path="rom/src/main.asm"`, `sampler="SOBOL"` (`SOBOL\|LHS\|OPTUNA`), `n_trials=64` (`1..2048`), `seed=42`, `map_sensor_bar=2` (`1\|2\|3`), `rev_limit_rpm?`, `overboost_cut_kpa?`, `verify_hc11=true`, `hc11_sample_limit=32` (`>= 0`), `build_id="STOCK"`, `campaign_id?`, `lake_dir="data/drives"`, `db_path="data/drives/catalog.sqlite"`, `write_parquet=true` | Runs deterministic Sobol/LHS/Optuna sweep verifying Twin and HC11 invariants (`MONTE_CARLO_SWEEP` Parquet + SQLite). |
+| `evaluate_staging_safety_gate` | `profile_path?`, `profile?`, `asm_path="rom/src/main.asm"`, `build_id?`, `staging_root="staging/candidates"`, `sampler="SOBOL"`, `n_trials=32` (`1..1024`), `seed=42`, `rev_limit_rpm?`, `overboost_cut_kpa?`, `verify_roundtrip=true`, `lake_dir="data/drives"`, `db_path="data/drives/catalog.sqlite"`, `write_parquet=true` | Runs 6-check `ISA-101` safety gate under `staging/candidates/`; emits `manual_flash_command` (`minipro -p AT28C256 -w ...`) only when `ok=true` and sets `programmer_instructions_suppressed=true` when `BLOCKED`. |
+
+### 5.3 `chrysler-heritage` (7 Tools — `mcp_servers/chrysler_heritage.py`)
+
+Enforces strict abstention (`status: "NO_VERIFIED_SOURCE_MATCH"`) on lookup or validation errors.
+
+| Tool | Required / Key Inputs & Defaults | Behavior & Safety Contract |
+| :--- | :--- | :--- |
+| `search_heritage_docs` | **`query` (required)**, `db_path="data/heritage_index.sqlite"`, `limit=8` (`>= 1`), `ecu?`, `min_tier=3` (`1\|2\|3`), `lex_weight=0.55`, `vec_weight=0.45`, `score_threshold=0.014`, `require_verified_for_pin_or_sci=true` | Trust-Weighted RRF hybrid search across indexed Chrysler heritage digests. |
+| `get_verified_schematic` | `doc_id?`, `parent_id?`, `query?`, `pending_review=false`, `ecu?`, `min_tier=3` (`1\|2\|3`), `db_path="data/heritage_index.sqlite"` | Returns `VERIFIED` Mermaid schematics and walkthroughs; hides `NEEDS_HUMAN_REVIEW` unless `pending_review=true`. |
+| `lookup_60way_pin` | **`pin` (required, `int\|str`)**, `ecu?`, `db_path="data/heritage_index.sqlite"` | Looks up a 60-way ECU connector pin strictly in Tier 1/2 sources with SMEC/SBEC safety gates. |
+| `lookup_sci_offset` | **`query_or_offset` (required)**, `rom_id?`, `sci_table?`, `catalog_path="rom/manifests/catalog.json"`, `db_path="data/heritage_index.sqlite"` | Cross-references Tier 1/2 heritage digests with verified `rom_manifest.json` SCI symbols. |
+| `get_provenance_card` | **`doc_id_or_parent_id` (required)**, `db_path="data/heritage_index.sqlite"` | Exposes full `doc_id`, `trust_tier`, `source_citation`, `page_ref`, `warc_capture_date`, and section SHA-256 hashes. |
+| `discover_heritage_leads` | `wave="D"`, `fetch_cdx=false`, `private_root?`, `manifest_path?`, `queue_dir?`, `output_yaml?` | Scans read-only reference manifests + SHA-256 deduplication emitting discovery leads and queue JSON (`queue_dir`/`output_yaml` reject protected ROM dirs). |
+| `sync_heritage_wiki` | `wiki_dir="wiki"`, `target_dir?`, `dry_run=true`, `validate_only=false`, `strip_frontmatter=true`, `flatten_for_github_wiki=true` | Validates and mirrors `wiki/` into `target_dir` without mutating `wiki/` in place (`target_dir` rejects protected ROM dirs). |
+
+### 5.4 Workbench Readiness & Agent Brief Bridges (`readiness`, `brief`)
+- **`uv run logicaide readiness [--auto-rebuild] [--strict] [--json]`**: Audits `data/drives/catalog.sqlite`, DuckDB `load_cell_rollups`, partitioned ROM manifests/`tags`, and `data/heritage_index.sqlite` freshness (with `--auto-rebuild` rebuilding stale heritage indexes whenever `wiki/` or `knowledge/` Markdown files are newer).
+- **`uv run logicaide brief {session,cell,issue,build}`**: Emits deterministic, GPS/PII-free JSON or text Agent Briefs with suggested `mcp_follow_up` calls (`build` emits the 60-way Pin 11 continuity reminder + `minipro` command on `PASS` and suppresses programmer commands when `BLOCKED`).
+

@@ -25,7 +25,7 @@
 - **Budget & UI Gates**: Keep source files `<= 500` lines (`650` hard ceiling), functions `<= 100` lines, and LF line endings. UI changes must pass `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py` at `390x844`, `900x1000`, `1280x800`, and `1440x900` across both themes.
 
 ## Repository Map
-- `docs/`: Authoritative specs (`IMPLEMENTATION_ROADMAP.md`, `WORKFLOWS.md`, `VEHICLE_PROFILE_SCHEMA.md`, `HARDWARE_AND_SCI_PROTOCOL.md`, `EMULATOR_AND_ROM_SPLAYING.md`, `DATA_MODEL_AND_MCP.md`, `DRIVETRAIN_AND_TURBO_THERMODYNAMICS.md`, `HERITAGE_KNOWLEDGE_AND_RAG.md`, `showcase/index.html`)
+- `docs/`: Authoritative specs (`IMPLEMENTATION_ROADMAP.md`, `WORKFLOWS.md`, `CONCEPTS.md`, `USE_CASES.md`, `specs/DATA_MODEL_AND_MCP.md`, `specs/VEHICLE_AND_TURBO_SPEC.md`, `specs/ROM_TWIN_AND_SAFETY_SPEC.md`, `specs/HERITAGE_RAG_AND_WIKI_SPEC.md`, `specs/UI_AND_VISUAL_CONTRACT.md`, `showcase/index.html`)
 - `profiles/`: Draft 2020-12 `schema/vehicle_build.schema.json`, `examples/`, and `turbo_spec.json`
 - `rom/` & `emulator/`: Splayed `.asm`, `rom_manifest.json`, Python twins, and `m68hc11` harness
 - `telemetry/`, `issues/`, `knowledge/`, `mcp_servers/`, `ui/`, `staging/candidates/`
