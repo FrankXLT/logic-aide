@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import csv
+import html
 import http.client
 import json
 from pathlib import Path
@@ -463,4 +464,31 @@ def test_security_csrf_host_replay_lake_and_edge_fixes(tmp_path: Path) -> None:
         st_csv, csv_res = _http_json(base_url, "POST", "/api/telemetry/import", {"filename": "generic_ts.csv", "car_id": "daytona_test", "content": ts_csv.decode()})
         assert st_tsv == 200 and tsv_res["imported_sessions"][0]["stripped_gps_columns"] == ["lat"]
         assert st_csv == 200 and csv_res["imported_sessions"][0]["stripped_gps_columns"] == ["lat"]
+
+
+def test_human_workbench_tabs_static_modules_and_no_leads_table(tmp_path: Path) -> None:
+    """Verify 5 human-labeled tabs without WF-0 codes, split static JS modules, and no browser leads table."""
+    cfg = _make_config(tmp_path)
+    with _running_server(cfg) as base_url:
+        status, hdrs, raw_index = _http_raw(base_url, "GET", "/")
+        assert status == 200 and hdrs.get("content-type", "").startswith("text/html")
+        index_html = raw_index.decode("utf-8")
+        assert "WF-0" not in index_html
+        unescaped_html = html.unescape(index_html)
+        for label in ("Drives & Load Cells", "Tuning Issues", "Sim & Staging", "Vehicle & TurboCalc", "Reference Wiki"):
+            assert label in unescaped_html
+
+        static_bodies: dict[str, str] = {}
+        for mod in ("views_telemetry.js", "views_issues.js", "views_sim.js", "views_wiki.js", "views_drivetrain.js"):
+            st_mod, mod_hdrs, mod_raw = _http_raw(base_url, "GET", f"/static/{mod}")
+            assert st_mod == 200 and mod_hdrs.get("content-type", "").startswith("application/javascript") and mod_raw
+            static_bodies[mod] = mod_raw.decode("utf-8")
+
+        st_old, _, _ = _http_raw(base_url, "GET", "/static/views_sim_heritage.js")
+        assert st_old == 404
+
+        for mod in ("views_wiki.js", "views_sim.js"):
+            low = static_bodies[mod].lower()
+            for marker in ("wf07", "/api/heritage/leads", "cleanroom discovery leads", "leads-table"):
+                assert marker not in low
 

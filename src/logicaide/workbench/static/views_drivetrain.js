@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: Apache-2.0
-/* WF-06 Drivetrain Builder & TurboCalc v5 Compressor Map View */
+/* Vehicle & TurboCalc Builder & TurboCalc v5 Compressor Map View */
 (function (root) {
   'use strict';
 
-  var VIEW_ID = 'wf06';
+  var VIEW_ID = 'vehicle';
   var DEFAULTS = {
     example_id: 'shadow_90_sbec_t2', block_id: '2.2L_K', head_id: '8V_782_SWIRL', transaxle_id: 'A555',
     fuel_id: '93_E10', injector_id: '', turbo_id: 'garrett_t3_60_trim_super60',
     fuel_pressure_psi: 55.0, boost_target_psi: 10.0, displacement_l: 2.213, redline_rpm: 6500, ve_peak: 0.84, iat_c: 60
   };
   var SELECT_FIELDS = [
-    ['block', 'wf06-block', 'Engine Block'], ['head', 'wf06-head', 'Cylinder Head'],
-    ['transaxle', 'wf06-transaxle', 'Transaxle'], ['fuel', 'wf06-fuel', 'Fuel Grade'],
-    ['injector', 'wf06-injector', 'Injector Preset'], ['turbo', 'wf06-turbo', 'Turbocharger (TurboCalc v5)']
+    ['block', 'vehicle-block', 'Engine Block'], ['head', 'vehicle-head', 'Cylinder Head'],
+    ['transaxle', 'vehicle-transaxle', 'Transaxle'], ['fuel', 'vehicle-fuel', 'Fuel Grade'],
+    ['injector', 'vehicle-injector', 'Injector Preset'], ['turbo', 'vehicle-turbo', 'Turbocharger (TurboCalc v5)']
   ];
   var NUM_FIELDS = [
-    ['fuel_pressure_psi', 'wf06-fuel-pressure', 'Fuel Rail Pressure / psi', 0.5, 10, 200, 'Rated ref 43.5 psi', function (v) { return v > 0 && v <= 200; }, 'Must be > 0 and <= 200 psi'],
-    ['boost_target_psi', 'wf06-boost-target', 'Boost Target / psi', 0.5, 0, 65, 'Gauge manifold target', function (v) { return v >= 0 && v <= 65; }, 'Must be 0–65 psi'],
-    ['displacement_l', 'wf06-displacement', 'Displacement / L', 0.001, 0.5, 10, 'Engine swept volume', function (v) { return v > 0 && v <= 10; }, 'Must be > 0 and <= 10 L'],
-    ['redline_rpm', 'wf06-redline', 'Redline / rpm', 100, 2000, 12000, 'Minimum 2000 rpm', function (v) { return v >= 2000 && v <= 12000; }, 'Must be 2000–12000 rpm'],
-    ['ve_peak', 'wf06-ve-peak', 'Peak VE / 1', 0.01, 0.3, 1.35, 'Decimal 0.55–1.15', function (v) { return v > 0 && (v <= 1.5 ? v >= 0.3 : v <= 135); }, 'Must be 0.30–1.50'],
-    ['iat_c', 'wf06-iat', 'Charge Temp (IAT) / °C', 1, -40, 250, 'Manifold charge temp', function (v) { return v > -200 && v <= 250; }, 'Must be -199 to 250 °C']
+    ['fuel_pressure_psi', 'vehicle-fuel-pressure', 'Fuel Rail Pressure / psi', 0.5, 10, 200, 'Rated ref 43.5 psi', function (v) { return v > 0 && v <= 200; }, 'Must be > 0 and <= 200 psi'],
+    ['boost_target_psi', 'vehicle-boost-target', 'Boost Target / psi', 0.5, 0, 65, 'Gauge manifold target', function (v) { return v >= 0 && v <= 65; }, 'Must be 0–65 psi'],
+    ['displacement_l', 'vehicle-displacement', 'Displacement / L', 0.001, 0.5, 10, 'Engine swept volume', function (v) { return v > 0 && v <= 10; }, 'Must be > 0 and <= 10 L'],
+    ['redline_rpm', 'vehicle-redline', 'Redline / rpm', 100, 2000, 12000, 'Minimum 2000 rpm', function (v) { return v >= 2000 && v <= 12000; }, 'Must be 2000–12000 rpm'],
+    ['ve_peak', 'vehicle-ve-peak', 'Peak VE / 1', 0.01, 0.3, 1.35, 'Decimal 0.55–1.15', function (v) { return v > 0 && (v <= 1.5 ? v >= 0.3 : v <= 135); }, 'Must be 0.30–1.50'],
+    ['iat_c', 'vehicle-iat', 'Charge Temp (IAT) / °C', 1, -40, 250, 'Manifold charge temp', function (v) { return v > -200 && v <= 250; }, 'Must be -199 to 250 °C']
   ];
   var state = { panel: null, ctx: null, mounted: false, catalog: null, evalSeq: 0, timerId: null, overlayTelemetry: false, telemetryPoints: [], refs: {} };
 
@@ -81,8 +81,8 @@
     var groups = [
       [r.block, 'K-Block Family (2.2L / 2.5L)', (cat.blocks || []).filter(function (b) { return b.block_family === 'K_BLOCK'; }), function (b) { return b.label; }],
       [r.block, 'DOHC Swap Blocks (ECC / EDZ)', (cat.blocks || []).filter(function (b) { return b.block_family !== 'K_BLOCK'; }), function (b) { return b.label; }],
-      [r.head, 'Native SOHC / Lotus / Maserati Heads', (cat.heads || []).filter(function (h) { return h.head_group === 'NATIVE'; }), function (h) { return h.label + ' (' + h.valves + 'V ' + h.cam_architecture + ')'; }],
-      [r.head, 'DOHC Swap Heads (ECC / EDZ)', (cat.heads || []).filter(function (h) { return h.head_group !== 'NATIVE'; }), function (h) { return h.label + ' (' + h.valves + 'V ' + h.cam_architecture + ')'; }],
+      [r.head, 'Native SOHC / Lotus / Maserati Heads', (cat.heads || []).filter(function (h) { return h.head_group === 'NATIVE'; }), function (h) { return h.label; }],
+      [r.head, 'DOHC Swap Heads (ECC / EDZ)', (cat.heads || []).filter(function (h) { return h.head_group !== 'NATIVE'; }), function (h) { return h.label; }],
       [r.transaxle, 'Manual Transaxles', (cat.transaxles || []).filter(function (t) { return String(t.type).indexOf('Automatic') < 0; }), function (t) { return t.label + ' (FD ' + t.final_drive_ratio + ')'; }],
       [r.transaxle, 'Automatic Transaxles', (cat.transaxles || []).filter(function (t) { return String(t.type).indexOf('Automatic') >= 0; }), function (t) { return t.label + ' (FD ' + t.final_drive_ratio + ')'; }],
       [r.fuel, 'Pump Gasoline (E10)', (cat.fuels || []).filter(function (f) { return f.id.indexOf('E10') >= 0; }), function (f) { return f.label + ' (Stoich ' + f.stoich_afr + ')'; }],
@@ -112,18 +112,20 @@
 
   function buildPanelDom(panel) {
     clearNode(panel);
-    var refs = { errs: {} }, grid = el('div', 'va-workbench-panes', { 'data-layout': 'equal' });
-    var makeSec = function (cls, titleId, titleTxt, rightNode) {
-      var sec = el('section', cls, { 'aria-labelledby': titleId });
-      var hdr = el('div', cls === 'va-card' ? 'va-card-hdr' : 'va-pane-hdr');
-      hdr.appendChild(el('h2', cls === 'va-card' ? 'va-card-title' : 'va-pane-title', { id: titleId }, titleTxt));
-      hdr.appendChild(rightNode); sec.appendChild(hdr); return sec;
+    var refs = { errs: {} }, split = el('div', 'va-split');
+    var makeHdr = function (titleId, titleTxt, rightNode) {
+      var hdr = el('div', 'va-pane-hdr');
+      hdr.appendChild(el('h2', 'va-pane-title', { id: titleId }, titleTxt));
+      hdr.appendChild(rightNode);
+      return hdr;
     };
     refs.statusPill = el('span', 'va-pill', { 'data-variant': 'status', 'data-state': 'nominal' }, 'READY');
-    var formPane = makeSec('va-pane', 'wf06-builder-title', 'WF-06 Drivetrain Builder', refs.statusPill);
-    var form = el('form', 'va-modal-body', { id: 'wf06-build-form', novalidate: '' }), bGrid = el('div', 'la-builder-grid');
-    refs.example = el('select', 'va-select', { id: 'wf06-example' });
-    form.appendChild(makeField('wf06-example', 'Load Example Profile', refs.example, 'Seed hardware, fuel, and turbo from profiles/examples/*.json').wrap);
+    var leftPane = el('section', 'va-split-pane', { 'aria-labelledby': 'vehicle-builder-title' });
+    var leftBody = el('div', 'va-modal-body');
+    leftBody.appendChild(makeHdr('vehicle-builder-title', 'Vehicle & TurboCalc', refs.statusPill));
+    var form = el('form', 'va-modal-body', { id: 'vehicle-build-form', novalidate: '' }), bGrid = el('div', 'la-builder-grid');
+    refs.example = el('select', 'va-select', { id: 'vehicle-example' });
+    form.appendChild(makeField('vehicle-example', 'Load Example Profile', refs.example, 'Seed hardware, fuel, and turbo from profiles/examples/*.json').wrap);
     SELECT_FIELDS.forEach(function (sf) { refs[sf[0]] = el('select', 'va-select', { id: sf[1] }); bGrid.appendChild(makeField(sf[1], sf[2], refs[sf[0]], '').wrap); });
     NUM_FIELDS.forEach(function (nf) {
       var inp = el('input', 'va-input', { id: nf[1], type: 'number', value: String(DEFAULTS[nf[0]]), step: String(nf[3]), min: String(nf[4]), max: String(nf[5]) });
@@ -131,30 +133,34 @@
     });
     form.appendChild(bGrid);
     var telRow = el('div', 'la-gate-row'), telLeft = el('div', 'la-provenance-row');
-    refs.overlayChk = el('input', '', { id: 'wf06-overlay-telemetry', type: 'checkbox' });
+    refs.overlayChk = el('input', '', { id: 'vehicle-overlay-telemetry', type: 'checkbox' });
     telLeft.appendChild(refs.overlayChk);
-    telLeft.appendChild(el('label', 'va-field-label', { for: 'wf06-overlay-telemetry' }, 'Overlay active session telemetry'));
+    telLeft.appendChild(el('label', 'va-field-label', { for: 'vehicle-overlay-telemetry' }, 'Overlay active session telemetry'));
     refs.telNote = el('span', 'va-meta-inline', {}, 'Off');
     telRow.appendChild(telLeft); telRow.appendChild(refs.telNote); form.appendChild(telRow);
     var actRow = el('div', 'va-empty-actions');
-    actRow.appendChild(el('button', 'va-btn-primary', { type: 'submit', id: 'wf06-eval-btn' }, 'Evaluate Build'));
-    refs.resetBtn = el('button', 'va-btn-ghost', { type: 'button', id: 'wf06-reset-btn' }, 'Reset Draft');
+    actRow.appendChild(el('button', 'va-btn-primary', { type: 'submit', id: 'vehicle-eval-btn' }, 'Evaluate Build'));
+    refs.resetBtn = el('button', 'va-btn-ghost', { type: 'button', id: 'vehicle-reset-btn' }, 'Reset Draft');
     actRow.appendChild(refs.resetBtn); form.appendChild(actRow);
-    refs.form = form; formPane.appendChild(form);
+    refs.form = form; leftBody.appendChild(form); leftPane.appendChild(leftBody);
 
+    var rightPane = el('section', 'va-split-pane', { 'aria-labelledby': 'vehicle-verdict-title' });
+    var rightBody = el('div', 'va-modal-body');
     refs.catalogMeta = el('span', 'va-pane-count', {}, 'Loading catalog…');
-    var verdictPane = makeSec('va-pane', 'wf06-verdict-title', 'Mopar 3-Tier Compatibility & Gearing', refs.catalogMeta);
-    refs.verdictBody = el('div', 'va-modal-body'); verdictPane.appendChild(refs.verdictBody);
+    rightBody.appendChild(makeHdr('vehicle-verdict-title', 'Mopar 3-Tier Compatibility & Gearing', refs.catalogMeta));
+    refs.verdictBody = el('div', 'va-modal-body');
+    rightBody.appendChild(refs.verdictBody);
     refs.turboMeta = el('span', 'va-meta-inline', {}, 'NIST SP 811');
-    var mapCard = makeSec('va-card', 'wf06-map-title', 'Injector Scaling, BSFC & TurboCalc v5 Compressor Map', refs.turboMeta);
-    mapCard.setAttribute('data-composite', 'true');
-    refs.kpiHost = el('div', 'va-kpi-strip', { id: 'wf06-kpi-strip' });
+    rightBody.appendChild(makeHdr('vehicle-map-title', 'TurboCalc v5 Compressor Map & Injector Scaling', refs.turboMeta));
     refs.pendingHost = el('div', 'hidden');
-    refs.svgHost = el('div', '', { id: 'wf06-turbo-map-host' });
+    refs.svgHost = el('div', '', { id: 'vehicle-turbo-map-host' });
+    refs.kpiHost = el('div', 'va-kpi-strip', { id: 'vehicle-kpi-strip' });
     refs.tableHost = el('div', '');
-    [refs.kpiHost, refs.pendingHost, refs.svgHost, refs.tableHost].forEach(function (n) { mapCard.appendChild(n); });
-    grid.appendChild(formPane); grid.appendChild(verdictPane); grid.appendChild(mapCard);
-    panel.appendChild(grid); state.refs = refs;
+    [refs.pendingHost, refs.svgHost, refs.kpiHost, refs.tableHost].forEach(function (n) { rightBody.appendChild(n); });
+    rightPane.appendChild(rightBody);
+
+    split.appendChild(leftPane); split.appendChild(rightPane);
+    panel.appendChild(split); state.refs = refs;
   }
 
   function setFormValues(vals) {
@@ -290,7 +296,7 @@
       r.pendingHost.appendChild(el('div', 'state-title', {}, 'CALIBRATION PENDING — 4-Point Affine Islands Unavailable'));
       r.pendingHost.appendChild(el('div', 'state-body', {}, turbo.pending_reason || 'Turbo lacks calibrated 4-point affine bounds.'));
     } else r.pendingHost.className = 'hidden';
-    if (root.LogicCharts && typeof root.LogicCharts.renderTurboMapSvg === 'function') root.LogicCharts.renderTurboMapSvg(r.svgHost, Object.assign({ width: 720 }, res));
+    if (root.LogicCharts && typeof root.LogicCharts.renderTurboMapSvg === 'function') root.LogicCharts.renderTurboMapSvg(r.svgHost, Object.assign({ width: 580 }, res));
 
     clearNode(r.tableHost);
     var det = el('details', 'qe-spec-drawer'), wrap = el('div', 'va-table-wrap'), tbl = el('table', 'booktabs'), trH = el('tr');
@@ -354,14 +360,14 @@
 
   function mountView(panelOrCtx, maybeCtx) {
     var ctx = (panelOrCtx && panelOrCtx.nodeType === 1) ? (maybeCtx || {}) : (panelOrCtx || maybeCtx || {});
-    var panel = (panelOrCtx && panelOrCtx.nodeType === 1) ? panelOrCtx : (ctx.panel || document.getElementById('panel-wf06'));
+    var panel = (panelOrCtx && panelOrCtx.nodeType === 1) ? panelOrCtx : (ctx.panel || document.getElementById('panel-vehicle'));
     if (!panel) return;
     state.ctx = ctx;
     if (state.mounted && state.panel === panel) { if (state.overlayTelemetry) syncTelemetryOverlay(ctx).then(function () { scheduleEvaluate(0); }); return; }
     state.panel = panel; state.mounted = true; buildPanelDom(panel); bindEvents(); loadCatalogAndInit();
   }
 
-  function onActivate(ctx) { mountView(ctx && ctx.panel ? ctx.panel : document.getElementById('panel-wf06'), ctx); }
+  function onActivate(ctx) { mountView(ctx && ctx.panel ? ctx.panel : document.getElementById('panel-vehicle'), ctx); }
   function onSessionChange(sessionId, ctx) {
     if (!state.mounted) return; if (ctx) state.ctx = ctx;
     if (state.overlayTelemetry) syncTelemetryOverlay(ctx || { sessionId: sessionId }).then(function () { scheduleEvaluate(0); });
@@ -378,7 +384,7 @@
   if (!registerWithApp()) {
     (root.__logicPendingViews = root.__logicPendingViews || {})[VIEW_ID] = mountView;
     document.addEventListener('DOMContentLoaded', function () {
-      if (!registerWithApp()) { var panel = document.getElementById('panel-wf06'); if (panel && !panel.hasAttribute('hidden')) mountView(panel, {}); }
+      if (!registerWithApp()) { var panel = document.getElementById('panel-vehicle'); if (panel && !panel.hasAttribute('hidden')) mountView(panel, {}); }
     });
   }
 }(typeof window !== 'undefined' ? window : globalThis));

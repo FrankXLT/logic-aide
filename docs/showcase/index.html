@@ -75,7 +75,7 @@
               <span class="va-kicker">Logic Module + Agentic IDE · M1–M5 Complete</span>
               <h1 id="hero-title" class="va-editorial-h1">LogicAIDE: 68HC11 SMEC &amp; SBEC Workbench Architecture</h1>
             </div>
-            <span class="va-pill" data-variant="tag">Offline Monograph · WF-01</span>
+            <span class="va-pill" data-variant="tag">Offline Monograph · Architecture Reader</span>
           </div>
           <p class="hero-lead">
             Completed M1–M5 offline engineering suite for 1988–1993 Turbo Chrysler SMEC and SBEC ECUs: 62.5k SCI DuckDB/Parquet Lake, bit-exact Python Behavioral Twins with deterministic <code>m68hc11</code> Sobol sweeps, 145 calibrated TurboCalc v5 maps, 29-page Living Heritage Wiki with Practitioner Authority Graph and Hybrid RAG, 19-tool FastMCP trio, GPS/PII-free <strong>Copy Agent Brief</strong> packets, and the Calm Cockpit Web UI (<code>uv run logicaide workbench</code>) behind a 6-check Human-Only Hardware Deadbolt.
@@ -284,7 +284,7 @@
                     <h2 class="card-title">Calm Cockpit Web UI, 19-Tool FastMCP &amp; CLI Parity</h2>
                     <span class="va-pill" data-variant="status" data-state="nominal">M5b · .mcp.json Active</span>
                   </div>
-                  <p><code>uv run logicaide workbench</code> launches the offline Calm Cockpit Web UI (<code>WF-02</code>..<code>WF-07</code>) with Readiness auto-rebuild, 1-click GPS/PII-free <strong>Copy Agent Brief</strong>, and inline <code>tuning_issues</code> triage. Root <code>.mcp.json</code> exposes <strong>19 FastMCP tools</strong> (<code>ecu-telemetry</code> 6, <code>hc11-emulator</code> 6, <code>chrysler-heritage</code> 7) over <code>--stdio</code> JSON-RPC sharing 100% logic with <code>uv run logicaide</code>.</p>
+                  <p><code>uv run logicaide workbench</code> launches the offline Calm Cockpit Web UI (5 human tabs: <strong>Drives &amp; Load Cells</strong>, <strong>Tuning Issues</strong>, <strong>Sim &amp; Staging</strong>, <strong>Vehicle &amp; TurboCalc</strong>, and <strong>Reference Wiki</strong>) with an Import Log dialog, Readiness auto-rebuild, 1-click GPS/PII-free <strong>Copy Agent Brief</strong>, and inline <code>tuning_issues</code> triage. Root <code>.mcp.json</code> exposes <strong>19 FastMCP tools</strong> (<code>ecu-telemetry</code> 6, <code>hc11-emulator</code> 6, <code>chrysler-heritage</code> 7) over <code>--stdio</code> JSON-RPC sharing 100% logic with <code>uv run logicaide</code>.</p>
                   <div class="va-scroll-frame va-scroll-code" data-overflow-end="false">
                     <div class="va-code-box">
                       <pre class="code-block" tabindex="0" role="region" aria-label="Verified LogicAIDE CLI and Workbench entrypoints"><code>uv run logicaide workbench --host 127.0.0.1 --port 8765
@@ -1535,9 +1535,9 @@ uv run logicaide heritage query "0xF2 MAP 3-bar offset" --min-tier 2</code></pre
                       </tr>
                       <tr>
                         <th scope="row">Calm Cockpit Web UI</th>
-                        <td class="num">WF-02..07</td>
+                        <td class="num">5 Tabs</td>
                         <td><code>uv run logicaide workbench</code></td>
-                        <td>Readiness modal + 1-tap <code>Rebuild Heritage Index</code>, 1-click GPS/PII-free <code>Copy Agent Brief</code>, <code>NEEDS_HUMAN_REVIEW</code> toggle, <code>SAFETY GATE BLOCKED</code> guard</td>
+                        <td><strong>Drives &amp; Load Cells</strong>, <strong>Tuning Issues</strong>, <strong>Sim &amp; Staging</strong>, <strong>Vehicle &amp; TurboCalc</strong>, <strong>Reference Wiki</strong>: Import Log dialog, Readiness modal + 1-tap <code>Rebuild Heritage Index</code>, 1-click GPS/PII-free <code>Copy Agent Brief</code>, <code>NEEDS_HUMAN_REVIEW</code> toggle, <code>SAFETY GATE BLOCKED</code> guard</td>
                       </tr>
                     </tbody>
                   </table>
@@ -1549,35 +1549,35 @@ uv run logicaide heritage query "0xF2 MAP 3-bar offset" --min-tier 2</code></pre
                   <article class="va-card">
                     <div class="card-hdr">
                       <h3 class="card-title">Milestone 1 — Core CLI, Vehicle Schema &amp; Catalog</h3>
-                      <span class="va-pill" data-variant="status" data-state="nominal">M1 Complete · WF-06</span>
+                      <span class="va-pill" data-variant="status" data-state="nominal">M1 Complete · Vehicle &amp; TurboCalc</span>
                     </div>
                     <p><code>uv run logicaide profile compile</code> Draft 2020-12 validator enforcing the 3-tier Mopar matrix, SQLite <code>vehicles</code> &amp; <code>vehicle_profile_revisions</code>, 4 partitioned <code>rom_manifest.json</code> packs with <code>ctags</code>, and <code>145</code> calibrated + <code>13</code> pending TurboCalc v5 maps.</p>
                   </article>
                   <article class="va-card">
                     <div class="card-hdr">
                       <h3 class="card-title">Milestone 2 — 62.5k SCI &amp; DuckDB Parquet Lake</h3>
-                      <span class="va-pill" data-variant="status" data-state="nominal">M2 Complete · WF-02/03</span>
+                      <span class="va-pill" data-variant="status" data-state="nominal">M2 Complete · Drives &amp; Tuning Issues</span>
                     </div>
                     <p>Read-only <code>loop://</code> 62.5k SCI poller (<code>0x12</code> handshake, <code>12 ms</code> dead-cell quarantine, <code>Not in Watchlist (null)</code>), 30s Zstd Parquet chunker, Spacebar <code>tuning_issues</code> bookmarks, <code>load_cell_rollups</code>, and GPS-stripped fixture exports.</p>
                   </article>
                   <article class="va-card">
                     <div class="card-hdr">
                       <h3 class="card-title">Milestone 3 — Python Twin, <code>m68hc11</code> &amp; 6-Check Gate</h3>
-                      <span class="va-pill" data-variant="status" data-state="nominal">M3 Complete · WF-04</span>
+                      <span class="va-pill" data-variant="status" data-state="nominal">M3 Complete · Sim &amp; Staging</span>
                     </div>
                     <p><code>rom/models/*_twin.py</code> Q-format twins with <code>0</code>-LSB parity, <code>AS11</code>/2-pass SHA-256 round-trip, <code>m68hc11</code> <code>$8000–$FFFF</code> cycle gate (<code>&le; 11.0 ms</code>, <code>$FFC0–$FFFF</code> vectors), <code>Sobol</code>/<code>LHS</code>/<code>Optuna</code> sweeps, and <code>SAFETY GATE BLOCKED</code> enforcement.</p>
                   </article>
                   <article class="va-card">
                     <div class="card-hdr">
                       <h3 class="card-title">Milestone 4 — 29-Page Wiki, Practitioner Graph &amp; RAG</h3>
-                      <span class="va-pill" data-variant="status" data-state="nominal">M4 Complete · WF-05/07</span>
+                      <span class="va-pill" data-variant="status" data-state="nominal">M4 Complete · Reference Wiki &amp; CLI</span>
                     </div>
                     <p>29-page Living Heritage Wiki (<code>6/6</code> portals + <code>.wiki.git</code> sync), 3-pass Practitioner Authority Graph, Gate 4a/4b Mermaid verification, 2-line scope-prefixed parent-child <code>FTS5</code> + <code>sqlite-vec</code> Trust RRF, and <code>No Verified Source Match</code> abstention.</p>
                   </article>
                   <article class="va-card">
                     <div class="card-hdr">
                       <h3 class="card-title">Milestone 5 — 19-Tool FastMCP Trio &amp; Calm Cockpit Web UI</h3>
-                      <span class="va-pill" data-variant="status" data-state="nominal">M5a/M5b Complete · WF-01..07</span>
+                      <span class="va-pill" data-variant="status" data-state="nominal">M5a/M5b Complete · 5-Tab Workbench</span>
                     </div>
                     <p>Offline <code>--stdio</code> FastMCP trio (<code>ecu-telemetry</code> 6, <code>hc11-emulator</code> 6, <code>chrysler-heritage</code> 7) in root <code>.mcp.json</code>, GPS/PII-free <code>Copy Agent Brief</code> CLI &amp; UI packets, Readiness auto-rebuild, and Calm Cockpit Web UI (<code>uv run logicaide workbench</code>).</p>
                   </article>

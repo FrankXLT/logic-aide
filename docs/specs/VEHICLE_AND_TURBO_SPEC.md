@@ -24,7 +24,7 @@ Reference build examples:
 
 ## 2. Modular Mopar Drivetrain Matrix & 3-Tier Compatibility Rules
 
-### 2.1 Engine Blocks (`profiles/blocks.json` / `vehicle_build.schema.json`)
+### 2.1 Engine Blocks (`profiles/schema/vehicle_build.schema.json`, `profiles/presets/*` & `src/logicaide/workbench/services_drivetrain.py` `_BLOCKS`)
 
 All Chrysler `2.2L`, `2.5L`, `2.0L` Neon `ECC`/`ECB`, and `2.4L` `EDZ`/SRT-4 inline-4 blocks share **`4.00 in` (`101.6 mm`) bore-center spacing** and **`87.5 mm` standard bore** (supporting `.020` / `.040` machined overbores):
 
@@ -35,15 +35,15 @@ All Chrysler `2.2L`, `2.5L`, `2.0L` Neon `ECC`/`ECB`, and `2.4L` `EDZ`/SRT-4 inl
 | **`2.0L` `ECC` Block** (`2.0L_ECC`) | $87.5 \times 83.0$ | $1{,}996\text{ cm}^3$ (`2.0 L`) | Neon short-stroke block sharing `4.00 in` bore spacing and `87.5 mm` bore (`ECC` DOHC / `ECB` SOHC). |
 | **`2.4L` `EDZ` Block** (`2.4L_EDZ`) | $87.5 \times 101.0$ | $2{,}429\text{ cm}^3$ (`2.4 L`) | Tall-deck thin-wall cast-iron block (Cloud/PT/SRT-4 architecture) sharing `4.00 in` bore centers; distinct oil-pan balance-shaft carrier & deck passages vs. K-blocks. |
 
-### 2.2 Cylinder Heads & 3-Tier Mopar Compatibility Matrix (`profiles/heads.json`)
+### 2.2 Cylinder Heads & 3-Tier Mopar Compatibility Matrix (`profiles/schema/vehicle_build.schema.json`, `profiles/presets/cylinder_head_flowbench.json` & `src/logicaide/workbench/services_drivetrain.py` `_HEADS`)
 
-| Cylinder Head | Valves / Cam | `2.2L` / `2.5L` K-Block | `2.4L` `EDZ` Block | Engineering & Swap Notes |
-| :--- | :--- | :---: | :---: | :--- |
-| **`8V SOHC` Open (`#445` Bathtub)** (`8V_445_BATHTUB`) | 8V SOHC | **`BOLT_ON_NATIVE`** | **`INCOMPATIBLE`** | Early 1983–87 chamber; verify `10 mm` vs. `11 mm` head bolts, cross-drilled gasket alignment, and inconel exhaust valves on boosted builds. |
-| **`8V SOHC` Swirl (`#782` Fast-Burn)** (`8V_782_SWIRL`) | 8V SOHC | **`BOLT_ON_NATIVE`** | **`INCOMPATIBLE`** | Smaller fast-burn chamber (`~6 cm³` tighter) improving swirl & knock margin (`Turbo I`/`II`); verify `11 mm` head-bolt torque & cross-drilled passages. |
-| **`1991–1993` Lotus `16V` (`Turbo III`)** (`LOTUS_16V_T3`) | 16V DOHC | **`BOLT_ON_NATIVE`** | **`INCOMPATIBLE`** | `Spirit R/T` & `Daytona IROC R/T` Lotus-engineered K-footprint head (`11 mm` bolts, cross-drilled cooling/oil gasket verification). |
-| **`1988–1991` Maserati `16V` (`Chrysler TC`)** (`MASERATI_16V_TC`) | 16V DOHC | **`BOLT_ON_NATIVE`** | **`INCOMPATIBLE`** | Chrysler TC by Maserati K-footprint 16V head (`11 mm` head bolts and cross-drilled block/head oil-coolant gasket checks). |
-| **Neon `ECC` (`2.0L`) / `2.4L` `EDZ`/SRT-4 DOHC** (`NEON_ECC_20_DOHC`, `EDZ_24_DOHC`) | 16V DOHC | **`HYBRID_MACHINING_REQUIRED`** | **`HYBRID_MACHINING_REQUIRED`** *(chassis swap)* / Native Deck | Shared `4.00 in` (`101.6 mm`) bore centers permit DOHC-on-K hybrid builds and full `2.4L EDZ` swaps into SMEC/SBEC cars when **all 7 Swap Advisory Checklist items** are satisfied (see below). |
+| Cylinder Head | Valves / Cam | `2.2L` / `2.5L` K-Block | `2.0L` `ECC` Block | `2.4L` `EDZ` Block | Engineering & Swap Notes |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **`8V SOHC` Open (`#445` Bathtub)** (`8V_445_BATHTUB`) | 8V SOHC | **`BOLT_ON_NATIVE`** | **`INCOMPATIBLE`** | **`INCOMPATIBLE`** | Early 1983–87 chamber; verify `10 mm` vs. `11 mm` head bolts, cross-drilled gasket alignment, and inconel exhaust valves on boosted builds. |
+| **`8V SOHC` Swirl (`#782` Fast-Burn)** (`8V_782_SWIRL`) | 8V SOHC | **`BOLT_ON_NATIVE`** | **`INCOMPATIBLE`** | **`INCOMPATIBLE`** | Smaller fast-burn chamber (`~6 cm³` tighter) improving swirl & knock margin (`Turbo I`/`II`); verify `11 mm` head-bolt torque & cross-drilled passages. |
+| **`1991–1993` Lotus `16V` (`Turbo III`)** (`LOTUS_16V_T3`) | 16V DOHC | **`BOLT_ON_NATIVE`** | **`INCOMPATIBLE`** | **`INCOMPATIBLE`** | `Spirit R/T` & `Daytona IROC R/T` Lotus-engineered K-footprint head (`11 mm` bolts, cross-drilled cooling/oil gasket verification). |
+| **`1988–1991` Maserati `16V` (`Chrysler TC`)** (`MASERATI_16V_TC`) | 16V DOHC | **`BOLT_ON_NATIVE`** | **`INCOMPATIBLE`** | **`INCOMPATIBLE`** | Chrysler TC by Maserati K-footprint 16V head (`11 mm` head bolts and cross-drilled block/head oil-coolant gasket checks). |
+| **Neon `ECC` (`2.0L`) / `2.4L` `EDZ`/SRT-4 DOHC** (`NEON_ECC_20_DOHC`, `EDZ_24_DOHC`) | 16V DOHC | **`HYBRID_MACHINING_REQUIRED`** | **`HYBRID_MACHINING_REQUIRED`** *(chassis swap)* / Native Deck | **`HYBRID_MACHINING_REQUIRED`** *(chassis swap)* / Native Deck | Shared `4.00 in` (`101.6 mm`) bore centers permit DOHC-on-K hybrid builds (all **7** Rule 2A Swap Advisory Checklist items) and full `2.0L ECC` / `2.4L EDZ` swaps into SMEC/SBEC cars (**3** Rule 2B chassis/ECU swap items) when satisfied (see below). |
 
 ### 2.3 Mopar 3-Tier Block & Cylinder Head Validation Rules
 
@@ -70,7 +70,7 @@ The schema enforces Mopar block/head pairing via root-level `allOf` / `if` / `th
    - **Rule**: When `engine_bottom_end.block_code` is `2.4L_EDZ` (or `2.0L_ECC`) and `cylinder_head_and_cam.head_code` is `8V_445_BATHTUB`, `8V_782_SWIRL`, `LOTUS_16V_T3`, or `MASERATI_16V_TC`, the schema evaluates `"then": false` and **rejects the profile**.
    - `"INCOMPATIBLE"` is omitted from the `compatibility_tier` enum so no invalid pairing can pass validation by labeling itself incompatible; `uv run logicaide profile compile` halts with `ProfileCompilationError` and blocks simulation export with an explicit mechanical explanation.
 
-### 2.4 Transaxle & Final Drive Library (`profiles/transaxles.json`)
+### 2.4 Transaxle & Final Drive Library (`profiles/schema/vehicle_build.schema.json`, `profiles/presets/*` & `src/logicaide/workbench/services_drivetrain.py` `_TRANSAXLES`)
 
 | Transaxle | Type | Forward Gear Ratios (`1st / 2nd / 3rd / 4th / 5th`) | Reference Final Drive (`FD`) | Notes |
 | :--- | :--- | :---: | :---: | :--- |

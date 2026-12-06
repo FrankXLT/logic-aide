@@ -172,13 +172,32 @@ CREATE VIRTUAL TABLE heritage_fts USING fts5(
     tokenize = "unicode61 remove_diacritics 0 tokenchars '$_-#.'"
 );
 
+CREATE TABLE heritage_index_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE INDEX idx_heritage_parents_doc_tier ON heritage_parents (doc_id, trust_tier);
+CREATE INDEX idx_heritage_parents_mermaid ON heritage_parents (mermaid_verification);
+CREATE INDEX idx_heritage_children_parent ON heritage_children (parent_id);
+CREATE INDEX idx_heritage_children_kind ON heritage_children (chunk_kind);
+
+-- Vector table when sqlite-vec extension is loaded:
 CREATE VIRTUAL TABLE heritage_vec USING vec0(
     child_rowid INTEGER PRIMARY KEY,
     embedding float[1024] distance_metric=cosine
 );
+
+-- Fallback vector table when sqlite-vec is unavailable (HERITAGE_VEC_FALLBACK_DDL):
+CREATE TABLE heritage_vec_fallback (
+    child_rowid    INTEGER PRIMARY KEY,
+    embedding_blob BLOB NOT NULL,
+    norm           REAL NOT NULL
+);
 ```
 
-- **Why `tokenchars '$_-#.'` Matters**: Preserving `$`, `_`, `-`, `#`, and `.` ensures exact lexical matching for `$8000`, `0xF2`, `0xF4`, `Pin_11`, `#782`, `#445`, `8W-30`, and `P4529353` alongside diacritics-exact units (`°C`, `lb·min⁻¹`), while `heritage_vec` computes offline cosine similarity over `BAAI/bge-m3` (`1024-d` float32) vectors.
+- **Why `tokenchars '$_-#.'` Matters**: Preserving `$`, `_`, `-`, `#`, and `.` ensures exact lexical matching for `$8000`, `0xF2`, `0xF4`, `Pin_11`, `#782`, `#445`, `8W-30`, and `P4529353` alongside diacritics-exact units (`°C`, `lb·min⁻¹`), while `heritage_vec` (or `heritage_vec_fallback` storing packed little-endian `float32` blobs + L2 `norm` when `sqlite-vec` is absent) computes offline cosine similarity over `1024-d` vectors.
+- **`heritage_index_meta` & Readiness Freshness (`src/logicaide/workbench/readiness.py`)**: `_write_index_meta` (`src/logicaide/heritage/rag_index.py`) persists `schema_version`, `vector_backend` (`sqlite_vec` | `heritage_vec_fallback`), `embedding_dim` (`1024`), `embedding_model`, `built_at_utc`, and corpus counts (`parent_count`, `child_count`, `verified_mermaid_count`, `quarantined_mermaid_count`). `readiness.py` (`_HERITAGE_REQUIRED_TABLES` / `_inspect_heritage_index`) requires `heritage_index_meta` and uses `built_at_utc`, SQLite mtime, `doc_id` set parity, and `knowledge/` + `wiki/` Markdown mtimes to flag stale indexes (`source_newer`, `missing_doc_ids`, `extra_doc_ids`, `index_empty_with_sources`) for `--auto-rebuild`.
 
 ### 5.3 Trust-Weighted RRF, Reranking & `No Verified Source Match` Abstention
 1. **Weighted Reciprocal Rank Fusion (`k = 60`)**: Lexical BM25 (`heritage_fts`) and dense cosine (`heritage_vec`) candidate lists are fused per child chunk $c$ and scaled by provenance tier multiplier $w_{\text{tier}}$ (`Tier 1 = 1.25x`, `Tier 2 = 1.10x`, `Tier 3 = 0.90x`):

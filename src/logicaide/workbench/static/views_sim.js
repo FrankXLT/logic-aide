@@ -1,0 +1,380 @@
+// SPDX-License-Identifier: Apache-2.0
+(function (root) {
+  'use strict';
+
+  var SIM_RUN_KINDS = { SINGLE_REPLAY: true, MONTE_CARLO_SWEEP: true };
+  var FIXTURE_PRESETS = [
+    ['lasky_v13_normalized_slice.csv', 'Lasky v13 Normalized Slice (.csv)'],
+    ['ksmec_mpN7D7P6_slice.csv', 'KSMEC mpN7D7P6 Slice (.csv)'],
+    ['lasky_realtimelog_v13_slice.csv', 'Lasky RealtimeLog v13 Slice (.csv)'],
+    ['mpscandroid_2019_06_09_egt_rail_slice.csv', 'MPS Android EGT Rail Slice (.csv)'],
+    ['ecu_run6_slice.dlg', 'ECU Run 6 Slice (.dlg)']
+  ];
+  var st = { selectedBuildId: null, runs: [], runKindFilter: '', stagingReqId: 0 };
+
+  function escHtml(v) {
+    var app = root.LogicApp;
+    if (app && typeof app.escHtml === 'function') return app.escHtml(v);
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function resolvePanel(id, arg) {
+    if (arg && arg.nodeType === 1) return arg;
+    if (arg && arg.panel && arg.panel.nodeType === 1) return arg.panel;
+    return document.getElementById(id);
+  }
+
+  async function apiJson(url, opts) {
+    var res = await fetch(url, Object.assign({ headers: { Accept: 'application/json' } }, opts || {}));
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(data.error || data.message || ('Request failed (' + res.status + ')'));
+    return data;
+  }
+
+  async function copyText(text, btn) {
+    if (!text) return;
+    var orig = btn ? btn.textContent : '';
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+      if (btn) {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = orig; }, 1500);
+      }
+    } catch (_e) {
+      if (btn) btn.textContent = 'Copy Failed';
+    }
+  }
+
+  async function copyAgentBrief(params, btn) {
+    var app = root.LogicApp;
+    if (app && typeof app.copyAgentBrief === 'function') return app.copyAgentBrief(params);
+    var orig = btn ? btn.textContent : '';
+    try {
+      var data = await apiJson('/api/brief', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(params || {})
+      });
+      await copyText(data.markdown || JSON.stringify(data, null, 2), btn);
+    } catch (_e) {
+      if (btn) {
+        btn.textContent = 'Brief Error';
+        setTimeout(function () { btn.textContent = orig; }, 1600);
+      }
+    }
+  }
+
+  function kpiCard(lbl, val, sub, state) {
+    return '<div class="va-kpi-card"' + (state ? ' data-state="' + escHtml(state) + '"' : '') + '>' +
+      '<span class="va-kpi-label">' + escHtml(lbl) + '</span>' +
+      '<span class="va-kpi-val">' + escHtml(val) + '</span>' +
+      '<span class="va-kpi-sub">' + escHtml(sub) + '</span></div>';
+  }
+
+  function stateBanner(cls, title, bodyHtml, isAlert) {
+    return '<div class="' + cls + '"' + (isAlert ? ' role="alert"' : '') + '>' +
+      (title ? '<div class="state-title">' + escHtml(title) + '</div>' : '') +
+      '<div class="state-body">' + bodyHtml + '</div></div>';
+  }
+
+  function emptyBox(kind, title, copyHtml, action, btnLbl) {
+    return '<div class="va-empty-state" data-kind="' + escHtml(kind) + '">' +
+      '<div class="va-empty-title">' + escHtml(title) + '</div>' +
+      '<div class="va-empty-copy">' + copyHtml + '</div>' +
+      '<div class="va-empty-actions"><button type="button" class="va-btn-ghost" data-action="' + escHtml(action) + '">' + escHtml(btnLbl) + '</button></div></div>';
+  }
+
+  function fieldBox(id, lbl, ctrl) {
+    return '<div class="va-field"><label class="va-field-label" for="' + id + '">' + escHtml(lbl) + '</label>' + ctrl + '</div>';
+  }
+
+  function tableWrap(lbl, th, tb) {
+    return '<div class="va-scroll-frame va-table-wrap" role="region" aria-label="' + escHtml(lbl) + '" tabindex="0">' +
+      '<table class="booktabs"><thead><tr>' + th + '</tr></thead><tbody>' + tb + '</tbody></table></div>';
+  }
+
+  function renderRunsSummary(panel) {
+    var box = panel.querySelector('#sim-runs-table'), cntEl = panel.querySelector('#sim-runs-count');
+    if (!box) return;
+    var kind = st.runKindFilter || '';
+    var rows = st.runs.filter(function (r) { return !kind || r.run_kind === kind; });
+    if (cntEl) cntEl.textContent = rows.length + (rows.length === 1 ? ' run' : ' runs');
+    if (!rows.length) {
+      var msg = kind
+        ? 'No runs match the selected filter. Switch Run Kind to show all completed replay and sweep sessions.'
+        : 'No completed SINGLE_REPLAY or MONTE_CARLO_SWEEP sessions found. Run <code>uv run logicaide sim replay</code> or <code>uv run logicaide sim sweep</code>, or replay a stimulus slice below.';
+      box.innerHTML = emptyBox(kind ? 'filtered' : 'empty', 'NO SIMULATION RUNS RECORDED', msg, kind ? 'clear-run-filter' : 'refresh-runs', kind ? 'Show All Runs' : 'Refresh Runs');
+      return;
+    }
+    var tbody = rows.slice(0, 40).map(function (r) {
+      var started = String(r.started_at_utc || '').replace('T', ' ').slice(0, 19);
+      return '<tr><td><code>' + escHtml(r.session_id) + '</code></td>' +
+        '<td><span class="va-badge">' + escHtml(r.run_kind) + '</span></td>' +
+        '<td class="va-mono">' + escHtml(r.build_id || 'STOCK') + '</td>' +
+        '<td>' + escHtml(r.car_id || '-') + '</td>' +
+        '<td class="va-mono">' + escHtml(started || '-') + '</td></tr>';
+    }).join('');
+    box.innerHTML = tableWrap('Completed simulation and sweep runs', '<th>Session ID</th><th>Run Kind</th><th>Build</th><th>Vehicle</th><th>Started UTC</th>', tbody);
+  }
+
+  async function loadSimRuns(panel) {
+    var box = panel.querySelector('#sim-runs-table');
+    if (!box) return;
+    try {
+      var data = await apiJson('/api/telemetry/sessions?limit=200');
+      var all = Array.isArray(data.sessions) ? data.sessions : [];
+      st.runs = all.filter(function (s) { return Boolean(SIM_RUN_KINDS[s.run_kind]); });
+      renderRunsSummary(panel);
+    } catch (err) {
+      box.innerHTML = stateBanner('state-crit', 'Runs Summary Error', escHtml(err.message), true);
+    }
+  }
+
+  function renderReplayResult(panel, data) {
+    var box = panel.querySelector('#sim-replay-results');
+    if (!box) return;
+    var cs = data.comparison_summary || {};
+    var lsb = cs.max_lsb_diff != null ? cs.max_lsb_diff : data.max_lsb_diff;
+    var loopMs = cs.loop_ms != null ? cs.loop_ms : data.max_loop_ms;
+    var eCyc = cs.max_e_cycles != null ? cs.max_e_cycles : data.max_loop_cycles;
+    var parityOk = Boolean(cs.parity_ok != null ? cs.parity_ok : data.parity_ok) && Number(lsb) === 0;
+    var budgetOk = Boolean(cs.loop_budget_ok != null ? cs.loop_budget_ok : data.loop_budget_ok);
+    var vecOk = Boolean(cs.vectors_ok != null ? cs.vectors_ok : data.vectors_ok);
+    var frames = Array.isArray(data.frames) ? data.frames.slice(0, 12) : [];
+    var viols = Array.isArray(data.violations) ? data.violations : [];
+    var kpis = '<div class="va-kpi-grid">' +
+      kpiCard('Twin vs m68hc11', lsb == null ? '-' : lsb + ' LSB', parityOk ? '0-LSB Parity PASS' : 'Parity MISMATCH', parityOk ? '' : 'crit') +
+      kpiCard('Loop Budget / ms', loopMs != null ? Number(loopMs).toFixed(2) : '-', eCyc != null ? Number(eCyc).toLocaleString() + ' / 22,000 E-cyc' : '-', budgetOk ? '' : 'crit') +
+      kpiCard('$FFC0-$FFFF Vectors', vecOk ? 'VALID' : 'FAULT', (data.rom_sha256 || '').slice(0, 12), vecOk ? '' : 'crit') +
+      kpiCard('Frames Active', (data.active_frames || 0) + '/' + (data.frame_count || 0), (data.quarantined_frames || 0) + ' quarantined', '') + '</div>';
+    var fRows = frames.map(function (f) {
+      return '<tr><td class="num">' + escHtml(f.frame_idx) + '</td><td class="num">' + escHtml(f.rpm) + '</td><td class="num">' + escHtml(f.map_kpa) + '</td>' +
+        '<td class="num">' + escHtml(f.pw_ms != null ? Number(f.pw_ms).toFixed(2) : 'null') + '</td>' +
+        '<td class="num">' + escHtml(f.spark_deg_btdc != null ? Number(f.spark_deg_btdc).toFixed(1) : 'null') + '</td>' +
+        '<td class="num">' + escHtml(f.loop_cycles != null ? f.loop_cycles : 'null') + '</td>' +
+        '<td class="num">' + escHtml(f.max_lsb_diff != null ? f.max_lsb_diff : 'null') + '</td></tr>';
+    }).join('');
+    box.innerHTML = kpis + '<div id="sim-replay-chart"></div>' +
+      (viols.length ? stateBanner('state-crit', 'Replay Violations', viols.slice(0, 5).map(function (v) { return escHtml(v.category + ': ' + v.detail); }).join('<br>'), true) : '') +
+      (fRows ? tableWrap('Twin vs m68hc11 frame parity', '<th>Frame</th><th class="num">Speed / rpm</th><th class="num">MAP / kPa</th><th class="num">PW / ms</th><th class="num">Spark / deg</th><th class="num">E-Cyc</th><th class="num">LSB Diff</th>', fRows) : '');
+    var ch = box.querySelector('#sim-replay-chart');
+    if (ch && root.LogicCharts && root.LogicCharts.renderLoopBudgetSvg) {
+      root.LogicCharts.renderLoopBudgetSvg(ch, {
+        loop_ms: loopMs,
+        e_cycles: eCyc,
+        budget_limit_ms: cs.budget_limit_ms || 11.0,
+        budget_limit_cycles: cs.budget_limit_cycles || 22000,
+        title: '68HC11 Main Loop Cycle Budget (Replay)'
+      });
+    }
+  }
+
+  async function runSliceReplay(panel) {
+    var statusEl = panel.querySelector('#sim-replay-status');
+    var resultsEl = panel.querySelector('#sim-replay-results');
+    var fixRaw = (panel.querySelector('#sim-fixture').value || '').trim().replace(/^tests\/fixtures\/telemetry\//, '');
+    if (!fixRaw) {
+      if (resultsEl) resultsEl.innerHTML = stateBanner('state-warn', 'Fixture Required', 'Select or enter a stimulus slice fixture path before running replay.', false);
+      return;
+    }
+    var payload = { fixture_path: fixRaw, write_parquet: false };
+    if (statusEl) statusEl.textContent = 'Running m68hc11 replay...';
+    try {
+      var data = await apiJson('/api/sim/replay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (statusEl) statusEl.textContent = 'Session ' + (data.session_id || 'completed');
+      renderReplayResult(panel, data);
+    } catch (err) {
+      if (statusEl) statusEl.textContent = 'Replay failed';
+      if (resultsEl) resultsEl.innerHTML = stateBanner('state-crit', 'Replay Error', escHtml(err.message), true);
+    }
+  }
+
+  function renderCandidateDetail(panel, detail) {
+    var box = panel.querySelector('#sim-staging-detail');
+    if (!box) return;
+    var isPassed = Boolean(detail && detail.safety_gate_status === 'PASS' && !detail.flash_instructions_hidden);
+    var bannerHtml;
+    if (!isPassed) {
+      var reasons = Array.isArray(detail.blocking_reasons) ? detail.blocking_reasons : [];
+      bannerHtml = stateBanner(
+        'state-crit',
+        'SAFETY GATE BLOCKED — DO NOT FLASH',
+        'Status: <strong>' + escHtml(detail.safety_gate_status || 'BLOCKED') + '</strong>. Hardware Deadbolt has withheld all bench programmer instructions.' +
+        (reasons.length ? '<ul class="la-compat-list">' + reasons.map(function (r) { return '<li>' + escHtml(r) + '</li>'; }).join('') + '</ul>' : ''),
+        true
+      );
+    } else {
+      var cl = detail.pin11_checklist || {}, steps = Array.isArray(cl.steps) ? cl.steps : [];
+      bannerHtml = stateBanner(
+        'state-pass',
+        'SAFETY GATE PASS — HUMAN BENCH CHECKLIST READY',
+        '<p><strong>Pin 11 Continuity:</strong> ' + escHtml(cl.pin11_continuity_check || '') + '</p>' +
+        '<p><strong>Variant Cross-Check:</strong> ' + escHtml(cl.variant_pin_crosscheck || '') + '</p>' +
+        '<p><strong>Bank Awareness:</strong> ' + escHtml(cl.half_image_bank_awareness || '') + '</p>' +
+        (steps.length ? '<ol class="la-compat-list">' + steps.map(function (s) { return '<li>' + escHtml(String(s || '').replace(/^\d+\.\s*/, '')) + '</li>'; }).join('') + '</ol>' : '') +
+        '<pre class="va-code-box"><code>' + escHtml(detail.minipro_command || '') + '</code></pre>' +
+        '<div><button type="button" class="va-btn-ghost" data-action="copy-cmd" data-cmd="' + escHtml(detail.minipro_command || '') + '">Copy Bench Command</button></div>',
+        false
+      );
+    }
+    var checksHtml = '<div class="la-gate-checks" role="region" aria-label="6-Check ISA-101 Safety Gate">' +
+      (Array.isArray(detail.checks) ? detail.checks : []).map(function (c) {
+        return '<div class="la-gate-row"><div><strong>' + escHtml(c.label || c.name) + '</strong> <code class="va-mono">' + escHtml(c.name) + '</code>' +
+          '<div class="va-meta-inline">' + escHtml(c.detail || '') + '</div></div><strong class="va-mono">' + (c.passed ? 'PASS' : 'FAIL') + '</strong></div>';
+      }).join('') + '</div>';
+    box.innerHTML = '<div class="va-card"><div class="va-card-hdr"><h4 class="va-card-title">Build ' + escHtml(detail.build_id) + '</h4>' +
+      '<button type="button" class="va-btn-ghost" data-action="copy-build-brief" data-build-id="' + escHtml(detail.build_id) + '">Copy Build Brief</button></div>' +
+      bannerHtml + '<div id="sim-cand-budget"></div>' + checksHtml + '</div>';
+    var budEl = box.querySelector('#sim-cand-budget');
+    if (budEl && (detail.max_loop_ms != null || detail.e_cycles != null) && root.LogicCharts && root.LogicCharts.renderLoopBudgetSvg) {
+      root.LogicCharts.renderLoopBudgetSvg(budEl, { loop_ms: detail.max_loop_ms, e_cycles: detail.e_cycles, title: 'Candidate Loop Budget: ' + detail.build_id });
+    }
+  }
+
+  async function loadStaging(panel, preferredId) {
+    var listEl = panel.querySelector('#sim-staging-list'), detEl = panel.querySelector('#sim-staging-detail');
+    if (!listEl || !detEl) return;
+    var reqId = ++st.stagingReqId;
+    try {
+      var data = await apiJson('/api/staging'), cands = Array.isArray(data.candidates) ? data.candidates : [];
+      if (reqId !== st.stagingReqId) return;
+      if (!cands.length) {
+        st.selectedBuildId = null;
+        detEl.textContent = '';
+        listEl.innerHTML = emptyBox('empty', 'NO STAGED CANDIDATES', 'No staged builds found in staging/candidates/. Run <code>uv run logicaide sim stage --profile &lt;profile.json&gt; --build-id &lt;id&gt;</code>.', 'refresh-staging', 'Refresh Staging');
+        return;
+      }
+      var targetId = preferredId && cands.some(function (c) { return c.build_id === preferredId; }) ? preferredId : cands[0].build_id;
+      st.selectedBuildId = targetId;
+      if (root.LogicApp && typeof root.LogicApp.setBriefContext === 'function' && root.LogicApp.state && root.LogicApp.state.activeTab === 'sim') {
+        root.LogicApp.setBriefContext({ kind: 'candidate_build', build_id: targetId });
+      }
+      listEl.innerHTML = cands.map(function (c) {
+        return '<button type="button" class="la-gate-row" data-select-build="' + escHtml(c.build_id) + '" aria-pressed="' + (c.build_id === targetId ? 'true' : 'false') + '">' +
+          '<span><strong>' + escHtml(c.build_id) + '</strong> <span class="va-meta-inline">' + escHtml(c.car_id || 'unassigned') + '</span></span>' +
+          '<span class="va-mono">' + escHtml(c.safety_gate_status || 'BLOCKED') + (c.safety_gate_status === 'PASS' ? '' : ' [LOCKED]') + '</span></button>';
+      }).join('');
+      var detail = await apiJson('/api/staging/' + encodeURIComponent(targetId));
+      if (reqId !== st.stagingReqId) return;
+      renderCandidateDetail(panel, detail);
+    } catch (err) {
+      if (reqId !== st.stagingReqId) return;
+      listEl.innerHTML = stateBanner('state-crit', 'Staging Load Error', escHtml(err.message), true);
+    }
+  }
+
+  function buildFixturePickerHtml() {
+    var opts = FIXTURE_PRESETS.map(function (p) {
+      return '<option value="' + escHtml(p[0]) + '">' + escHtml(p[1]) + '</option>';
+    }).join('');
+    var selHtml = '<select class="va-select" id="sim-fixture-select"><optgroup label="Telemetry Slice Fixtures">' + opts + '</optgroup>' +
+      '<option value="__custom__">Custom fixture path…</option></select>';
+    var inpHtml = '<input class="va-input" id="sim-fixture" type="text" value="' + escHtml(FIXTURE_PRESETS[0][0]) + '" placeholder="slice.csv">';
+    return '<form id="sim-replay-form" class="va-form-grid">' +
+      fieldBox('sim-fixture-select', 'Stimulus Slice Preset', selHtml) +
+      fieldBox('sim-fixture', 'Fixture Path', inpHtml) +
+      '<div class="va-field"><span class="va-field-label">Execute Parity &amp; Cycle Gate</span>' +
+      '<button type="submit" class="va-btn-primary">Replay slice</button></div></form>';
+  }
+
+  function bindSimEvents(panel) {
+    var kindSel = panel.querySelector('#sim-run-kind');
+    var presetSel = panel.querySelector('#sim-fixture-select');
+    var fixInput = panel.querySelector('#sim-fixture');
+    if (kindSel) {
+      kindSel.addEventListener('change', function () {
+        st.runKindFilter = kindSel.value;
+        renderRunsSummary(panel);
+      });
+    }
+    if (presetSel && fixInput) {
+      presetSel.addEventListener('change', function () {
+        if (presetSel.value !== '__custom__') fixInput.value = presetSel.value;
+      });
+      fixInput.addEventListener('input', function () {
+        var val = fixInput.value.trim();
+        var hit = FIXTURE_PRESETS.some(function (p) { return p[0] === val; });
+        presetSel.value = hit ? val : '__custom__';
+      });
+    }
+    panel.querySelector('#sim-replay-form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      runSliceReplay(panel);
+    });
+    panel.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      if (btn.dataset.selectBuild) loadStaging(panel, btn.dataset.selectBuild);
+      else if (btn.dataset.action === 'refresh-staging') loadStaging(panel, st.selectedBuildId);
+      else if (btn.dataset.action === 'refresh-runs') loadSimRuns(panel);
+      else if (btn.dataset.action === 'clear-run-filter') {
+        st.runKindFilter = '';
+        if (kindSel) kindSel.value = '';
+        renderRunsSummary(panel);
+      } else if (btn.dataset.action === 'copy-build-brief') copyAgentBrief({ kind: 'candidate_build', build_id: btn.dataset.buildId }, btn);
+      else if (btn.dataset.action === 'copy-cmd') copyText(btn.dataset.cmd, btn);
+    });
+  }
+
+  function mountSim(panel) {
+    if (!panel) return;
+    if (panel.dataset.laMounted) {
+      loadSimRuns(panel);
+      loadStaging(panel, st.selectedBuildId);
+      return;
+    }
+    panel.dataset.laMounted = '1';
+    var runFilter = '<select class="va-select" id="sim-run-kind">' +
+      '<option value="">All Sim &amp; Sweep Runs</option>' +
+      '<option value="SINGLE_REPLAY">SINGLE_REPLAY</option>' +
+      '<option value="MONTE_CARLO_SWEEP">MONTE_CARLO_SWEEP</option></select>';
+    panel.innerHTML = '<div class="va-split">' +
+      '<section class="va-split-pane" aria-label="Simulation runs and slice replay">' +
+        '<div class="va-pane-hdr"><h3 class="va-pane-title">Completed Sim &amp; Sweep Runs</h3><span class="va-pane-count" id="sim-runs-count">0 runs</span></div>' +
+        '<div class="la-filter-bar">' + fieldBox('sim-run-kind', 'Run Kind', runFilter) +
+        '<button type="button" class="va-btn-ghost" data-action="refresh-runs">Refresh Runs</button></div>' +
+        '<div id="sim-runs-table"></div>' +
+        '<div class="va-pane-hdr"><h4 class="va-pane-title">Stimulus-Slice Parity Replay</h4><span class="va-meta-inline" id="sim-replay-status">Ready</span></div>' +
+        buildFixturePickerHtml() + '<div id="sim-replay-results"></div>' +
+      '</section>' +
+      '<section class="va-split-pane" aria-label="Staged candidate builds">' +
+        '<div class="va-pane-hdr"><h3 class="va-pane-title">Staged Candidates Pen</h3>' +
+        '<button type="button" class="va-btn-ghost" data-action="refresh-staging">Refresh</button></div>' +
+        '<div id="sim-staging-list" class="la-gate-checks"></div>' +
+        '<div id="sim-staging-detail"></div>' +
+      '</section></div>';
+    bindSimEvents(panel);
+    loadSimRuns(panel);
+    loadStaging(panel, null);
+  }
+
+  function onShow(arg) { mountSim(resolvePanel('panel-sim', arg)); }
+  function onContextChange(arg) {
+    var panel = resolvePanel('panel-sim', arg);
+    if (panel && panel.dataset.laMounted) loadSimRuns(panel);
+  }
+
+  var viewHandler = {
+    mount: onShow,
+    render: onShow,
+    onActivate: onShow,
+    onShow: onShow,
+    onCarChange: onContextChange,
+    onSessionChange: onContextChange
+  };
+
+  function registerAll() {
+    var app = root.LogicApp;
+    if (!app || typeof app.registerView !== 'function') return false;
+    app.registerView('sim', viewHandler);
+    return true;
+  }
+
+  if (!registerAll() && root.document) root.document.addEventListener('DOMContentLoaded', registerAll);
+}(typeof window !== 'undefined' ? window : globalThis));

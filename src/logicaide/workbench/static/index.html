@@ -10,7 +10,9 @@
   <link rel="stylesheet" href="/static/views.css">
   <script defer src="/static/svg_layout.js"></script>
   <script defer src="/static/views_telemetry.js"></script>
-  <script defer src="/static/views_sim_heritage.js"></script>
+  <script defer src="/static/views_issues.js"></script>
+  <script defer src="/static/views_sim.js"></script>
+  <script defer src="/static/views_wiki.js"></script>
   <script defer src="/static/views_drivetrain.js"></script>
   <script defer src="/static/app.js"></script>
 </head>
@@ -25,16 +27,16 @@
           <path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
       </button>
-      <span class="va-shell-brand">
+      <span class="va-shell-brand" title="LogicAIDE">
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <rect x="2" y="3" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
           <path d="M4.5 11h2.5l1.6-4.5 2.4 7 1.8-4.5h2.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span>LogicAIDE</span>
+        <span class="va-brand-text">LogicAIDE</span>
       </span>
-      <span id="topbar-view-name" class="va-topbar-sub">WF-02 · Drive &amp; SCI</span>
+      <span id="topbar-view-name" class="va-topbar-sub">Drives &amp; Load Cells</span>
       <label class="sr-only" for="sel-car">Vehicle</label>
-      <select id="sel-car" class="va-topbar-btn">
+      <select id="sel-car" class="va-topbar-select">
         <option value="">No vehicles</option>
       </select>
     </div>
@@ -52,7 +54,17 @@
         </svg>
         <span id="theme-toggle-label">Garage Dark</span>
       </button>
-      <button id="btn-copy-brief" type="button" class="va-topbar-btn">Copy Agent Brief</button>
+      <button id="btn-import-log" type="button" class="va-topbar-btn" aria-label="Import Drive Log">
+        <svg class="va-import-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 2.5v7.5M5 5.5L8 2.5l3 3M2.5 11.5v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="va-btn-label-full">Import Log</span>
+        <span class="va-btn-label-short">Import</span>
+      </button>
+      <button id="btn-copy-brief" type="button" class="va-topbar-btn" aria-label="Copy Agent Brief">
+        <span class="va-btn-label-full">Copy Agent Brief</span>
+        <span class="va-btn-label-short">Brief</span>
+      </button>
     </div>
   </header>
 
@@ -62,25 +74,22 @@
     <div id="shell-body" class="va-shell-body">
       <aside id="side-rail" class="va-side-rail" aria-label="Workbench navigation">
         <div class="va-rail-scroll">
-          <div class="va-rail-section-label">Workflows</div>
-          <div id="rail-tablist" role="tablist" aria-orientation="vertical" aria-label="LogicAIDE workflows">
-            <button id="tab-wf02" type="button" role="tab" class="va-nav-item is-active" data-tab="wf02" aria-controls="panel-wf02" aria-selected="true" aria-current="page" tabindex="0">
-              <span class="va-tree-label">WF-02 · Drive &amp; SCI</span>
+          <div class="va-rail-section-label">Workbench</div>
+          <div id="rail-tablist" role="tablist" aria-orientation="vertical" aria-label="LogicAIDE workbench views">
+            <button id="tab-drives" type="button" role="tab" class="va-nav-item is-active" data-tab="drives" aria-controls="panel-drives" aria-selected="true" aria-current="page" tabindex="0">
+              <span class="va-tree-label">Drives &amp; Load Cells</span>
             </button>
-            <button id="tab-wf03" type="button" role="tab" class="va-nav-item" data-tab="wf03" aria-controls="panel-wf03" aria-selected="false" tabindex="-1">
-              <span class="va-tree-label">WF-03 · Lake &amp; 16x16</span>
+            <button id="tab-issues" type="button" role="tab" class="va-nav-item" data-tab="issues" aria-controls="panel-issues" aria-selected="false" tabindex="-1">
+              <span class="va-tree-label">Tuning Issues</span>
             </button>
-            <button id="tab-wf04" type="button" role="tab" class="va-nav-item" data-tab="wf04" aria-controls="panel-wf04" aria-selected="false" tabindex="-1">
-              <span class="va-tree-label">WF-04 · Sim &amp; Staging Pen</span>
+            <button id="tab-sim" type="button" role="tab" class="va-nav-item" data-tab="sim" aria-controls="panel-sim" aria-selected="false" tabindex="-1">
+              <span class="va-tree-label">Sim &amp; Staging</span>
             </button>
-            <button id="tab-wf05" type="button" role="tab" class="va-nav-item" data-tab="wf05" aria-controls="panel-wf05" aria-selected="false" tabindex="-1">
-              <span class="va-tree-label">WF-05 · Living Wiki &amp; Pins</span>
+            <button id="tab-vehicle" type="button" role="tab" class="va-nav-item" data-tab="vehicle" aria-controls="panel-vehicle" aria-selected="false" tabindex="-1">
+              <span class="va-tree-label">Vehicle &amp; TurboCalc</span>
             </button>
-            <button id="tab-wf07" type="button" role="tab" class="va-nav-item" data-tab="wf07" aria-controls="panel-wf07" aria-selected="false" tabindex="-1">
-              <span class="va-tree-label">WF-07 · Heritage RAG &amp; Leads</span>
-            </button>
-            <button id="tab-wf06" type="button" role="tab" class="va-nav-item" data-tab="wf06" aria-controls="panel-wf06" aria-selected="false" tabindex="-1">
-              <span class="va-tree-label">WF-06 · Drivetrain &amp; TurboCalc</span>
+            <button id="tab-wiki" type="button" role="tab" class="va-nav-item" data-tab="wiki" aria-controls="panel-wiki" aria-selected="false" tabindex="-1">
+              <span class="va-tree-label">Reference Wiki</span>
             </button>
           </div>
 
@@ -101,52 +110,95 @@
       </aside>
 
       <main id="main-content" class="va-main" tabindex="-1">
-        <section id="panel-wf02" role="tabpanel" aria-labelledby="tab-wf02">
-          <div class="va-empty-state">
-            <h1 class="va-empty-title">WF-02 · Drive &amp; SCI Monitor</h1>
-            <p class="va-empty-copy">Loading telemetry workspace…</p>
+        <section id="panel-drives" role="tabpanel" aria-labelledby="tab-drives">
+          <div class="va-empty va-empty-state">
+            <p class="va-empty-copy">Loading Drives &amp; Load Cells…</p>
           </div>
         </section>
-        <section id="panel-wf03" role="tabpanel" aria-labelledby="tab-wf03" hidden>
-          <div class="va-empty-state">
-            <h2 class="va-empty-title">WF-03 · Telemetry Lake &amp; 16x16 Replay</h2>
-            <p class="va-empty-copy">Select this workflow to inspect 16x16 PEFTBL and Spark load cells.</p>
+        <section id="panel-issues" role="tabpanel" aria-labelledby="tab-issues" hidden>
+          <div class="va-empty va-empty-state">
+            <p class="va-empty-copy">Select Tuning Issues to triage bookmarked drive frames.</p>
           </div>
         </section>
-        <section id="panel-wf04" role="tabpanel" aria-labelledby="tab-wf04" hidden>
-          <div class="va-empty-state">
-            <h2 class="va-empty-title">WF-04 · 68HC11 Twin &amp; Staging Pen</h2>
-            <p class="va-empty-copy">Select this workflow to run 0-LSB parity replays and inspect staged candidate builds.</p>
+        <section id="panel-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>
+          <div class="va-empty va-empty-state">
+            <p class="va-empty-copy">Select Sim &amp; Staging to inspect parity replays and staged ROM candidates.</p>
           </div>
         </section>
-        <section id="panel-wf05" role="tabpanel" aria-labelledby="tab-wf05" hidden>
-          <div class="va-empty-state">
-            <h2 class="va-empty-title">WF-05 · Living Wiki &amp; 60-Way Pinout</h2>
-            <p class="va-empty-copy">Select this workflow to browse the cleanroom engineering wiki and verified pinout schematics.</p>
+        <section id="panel-vehicle" role="tabpanel" aria-labelledby="tab-vehicle" hidden>
+          <div class="va-empty va-empty-state">
+            <p class="va-empty-copy">Select Vehicle &amp; TurboCalc to configure drivetrain hardware and compressor maps.</p>
           </div>
         </section>
-        <section id="panel-wf07" role="tabpanel" aria-labelledby="tab-wf07" hidden>
-          <div class="va-empty-state">
-            <h2 class="va-empty-title">WF-07 · Heritage RAG &amp; Discovery Leads</h2>
-            <p class="va-empty-copy">Select this workflow to search provenance-tagged heritage notes and discovery leads.</p>
-          </div>
-        </section>
-        <section id="panel-wf06" role="tabpanel" aria-labelledby="tab-wf06" hidden>
-          <div class="va-empty-state">
-            <h2 class="va-empty-title">WF-06 · Drivetrain &amp; Compressor Map</h2>
-            <p class="va-empty-copy">Select this workflow to configure drivetrain components and evaluate compressor operating points.</p>
+        <section id="panel-wiki" role="tabpanel" aria-labelledby="tab-wiki" hidden>
+          <div class="va-empty va-empty-state">
+            <p class="va-empty-copy">Select Reference Wiki to browse verified schematics, pinouts, and heritage notes.</p>
           </div>
         </section>
       </main>
     </div>
   </div>
 
-  <nav class="va-shell-bottomdock" aria-label="Quick workflow navigation">
-    <button type="button" data-dock-tab="wf02" aria-current="page" class="is-active">WF-02 SCI</button>
-    <button type="button" data-dock-tab="wf03">WF-03 16x16</button>
-    <button type="button" data-dock-tab="wf04">WF-04 Sim</button>
-    <button type="button" data-dock-tab="wf06">WF-06 Turbo</button>
+  <nav class="va-shell-bottomdock" aria-label="Quick view navigation">
+    <button type="button" data-dock-tab="drives" aria-label="Drives &amp; Load Cells" aria-current="page" class="is-active">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 10h2.4l1.5-4.5 2.2 6.5 1.7-4.5H14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Drives</span>
+    </button>
+    <button type="button" data-dock-tab="issues" aria-label="Tuning Issues">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2L14 13H2L8 2.2zM8 6.5v3M8 11.2v.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Issues</span>
+    </button>
+    <button type="button" data-dock-tab="sim" aria-label="Sim &amp; Staging">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 6h4v4H6z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      <span>Sim</span>
+    </button>
+    <button type="button" data-dock-tab="vehicle" aria-label="Vehicle &amp; TurboCalc">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 3v2M12.3 10.5l-1.7-1M3.7 10.5l1.7-1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      <span>Vehicle</span>
+    </button>
+    <button type="button" data-dock-tab="wiki" aria-label="Reference Wiki">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h4.2a1.3 1.3 0 0 1 1.3 1.3v8.2a1 1 0 0 0-1-1H3V3.5zm10 0H8.8a1.3 1.3 0 0 0-1.3 1.3v8.2a1 1 0 0 1 1-1H13V3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      <span>Wiki</span>
+    </button>
   </nav>
+
+  <dialog id="import-dialog" class="va-modal-sheet" closedby="any" aria-labelledby="import-dialog-title">
+    <header class="va-modal-hdr">
+      <h2 id="import-dialog-title" class="va-modal-title">Import Drive Log</h2>
+      <button id="import-dialog-close" type="button" class="va-btn-ghost" aria-label="Close import dialog">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span>Close</span>
+      </button>
+    </header>
+    <div class="va-modal-body">
+      <form id="drives-import-form" class="va-form-grid" novalidate>
+        <div class="va-field">
+          <label class="va-field-label" for="wf02-import-car">Vehicle ID (car_id)</label>
+          <input id="wf02-import-car" name="car_id" class="va-input" type="text" list="wf02-car-list" placeholder="DAYTONA_89" required>
+          <datalist id="wf02-car-list"></datalist>
+        </div>
+        <div class="va-field">
+          <label class="va-field-label" for="wf02-import-kind">Run Kind</label>
+          <select id="wf02-import-kind" name="run_kind" class="va-select">
+            <option value="VEHICLE_SCI" selected>VEHICLE_SCI</option>
+            <option value="SINGLE_REPLAY">SINGLE_REPLAY</option>
+            <option value="MONTE_CARLO_SWEEP">MONTE_CARLO_SWEEP</option>
+          </select>
+        </div>
+        <div class="va-field">
+          <label class="va-field-label" for="wf02-import-file">Telemetry File (.csv, .txt, .jsonl, .dlg)</label>
+          <input id="wf02-import-file" class="va-input" type="file" name="file" accept=".csv,.txt,.jsonl,.dlg" required>
+        </div>
+        <div class="va-field">
+          <span class="va-field-label">Upload &amp; Strip GPS</span>
+          <button type="submit" id="wf02-import-btn" class="va-btn-primary">Import Drive Log</button>
+        </div>
+      </form>
+      <div id="wf02-import-status"></div>
+    </div>
+  </dialog>
 
   <dialog id="modal-sheet" class="va-modal-sheet" closedby="any" aria-labelledby="modal-title">
     <header class="va-modal-hdr">

@@ -2,23 +2,20 @@
   'use strict';
 
   const TAB_META = {
-    wf02: 'WF-02 · Drive & SCI', wf03: 'WF-03 · Lake & 16x16', wf04: 'WF-04 · Sim & Staging Pen',
-    wf05: 'WF-05 · Living Wiki & Pins', wf07: 'WF-07 · Heritage RAG & Leads', wf06: 'WF-06 · Drivetrain & TurboCalc',
+    drives: 'Drives & Load Cells', issues: 'Tuning Issues', sim: 'Sim & Staging',
+    vehicle: 'Vehicle & TurboCalc', wiki: 'Reference Wiki',
   };
   const TAB_ORDER = Object.keys(TAB_META);
-  const INTERACTIVE_SEL = 'input, select, textarea, button, a, summary, [contenteditable], [contenteditable="true"]';
+  const INTERACTIVE_SEL = 'input, select, textarea, button, a, summary, [role="button"], [role="tab"], [contenteditable], [contenteditable="true"]';
   const ECU_SHORT = { SBEC_SINGLE_BOARD: 'SBEC', SMEC_DUAL_BOARD: 'SMEC', LM_PM: 'LM' };
   const STORE_KEYS = { theme: 'logicaide.theme', density: 'logicaide.density' };
-
   const state = {
     bootstrap: null, carId: '', sessionId: '', compareSessionId: '',
     selectedCell: null, selectedSampleIdx: null, selectedIssueId: '', selectedBuildId: '',
-    activeTab: 'wf02', theme: 'white', density: 'd2', briefContext: null,
+    activeTab: 'drives', theme: 'white', density: 'd2', briefContext: null,
   };
-
   const views = new Map();
-  let toastTimer = null;
-  let desktopCollapsed = false;
+  let toastTimer = null, desktopCollapsed = false, importSubmitHandler = null;
 
   const $ = (id) => document.getElementById(id);
   const readPref = (k, ok, fb) => { try { const v = root.localStorage?.getItem(k); return ok.includes(v) ? v : fb; } catch (_e) { return fb; } };
@@ -36,10 +33,7 @@
   }
 
   const apiGet = (url) => apiRequest(url, { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store' });
-  const apiPostJson = (url, body) => apiRequest(url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(body == null ? {} : body),
-  });
+  const apiPostJson = (url, body) => apiRequest(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body == null ? {} : body) });
   const apiPostForm = (url, fd) => apiRequest(url, { method: 'POST', headers: { Accept: 'application/json' }, body: fd });
 
   function announce(msg) {
@@ -49,10 +43,7 @@
     if (text) root.requestAnimationFrame(() => { node.textContent = text; });
   }
 
-  function hideToast() {
-    $('toast-region')?.classList.add('hidden');
-    if (toastTimer) { root.clearTimeout(toastTimer); toastTimer = null; }
-  }
+  function hideToast() { $('toast-region')?.classList.add('hidden'); if (toastTimer) { root.clearTimeout(toastTimer); toastTimer = null; } }
 
   function showToast(msg, ms = 3200) {
     const region = $('toast-region'), textEl = $('toast-msg');
@@ -116,9 +107,28 @@
     if (isDesktop()) { desktopCollapsed = !desktopCollapsed; syncRailForViewport(); } else setDrawerOpen(!rail.classList.contains('is-open'));
   }
 
-  function closeModal() {
-    const dlg = $('modal-sheet');
-    if (dlg?.open) (typeof dlg.close === 'function' ? dlg.close() : dlg.removeAttribute('open'));
+  const setDialogOpen = (dlg, open) => {
+    if (!dlg) return;
+    if (open && !dlg.open) (typeof dlg.showModal === 'function' ? dlg.showModal() : dlg.setAttribute('open', ''));
+    if (!open && dlg.open) (typeof dlg.close === 'function' ? dlg.close() : dlg.removeAttribute('open'));
+  };
+  const closeModal = () => setDialogOpen($('modal-sheet'), false);
+  const closeImportDialog = () => setDialogOpen($('import-dialog'), false);
+  const setImportHandler = (fn) => { importSubmitHandler = typeof fn === 'function' ? fn : null; };
+
+  function openImportDialog(opts) {
+    const dlg = $('import-dialog');
+    if (!dlg) return;
+    const listEl = $('wf02-car-list'), carEl = $('wf02-import-car');
+    if (listEl) {
+      const cars = new Set([...(state.bootstrap?.vehicles || []), ...(state.bootstrap?.sessions || [])].map((x) => x?.car_id).concat(state.bootstrap?.lake_summary?.car_ids || []).filter(Boolean).map(String));
+      listEl.innerHTML = Array.from(cars).sort().map((c) => `<option value="${escHtml(c)}"></option>`).join('');
+    }
+    const nextCar = opts?.carId ?? (carEl?.value || state.carId || '');
+    if (carEl && nextCar && !carEl.value) carEl.value = String(nextCar);
+    if (opts?.runKind && $('wf02-import-kind')) $('wf02-import-kind').value = String(opts.runKind);
+    setDialogOpen(dlg, true);
+    (carEl?.value ? $('wf02-import-file') : carEl)?.focus?.();
   }
 
   function openModal(opts) {
@@ -139,22 +149,28 @@
       actEl.appendChild(btn);
     }
     if (typeof cfg.onMount === 'function') cfg.onMount(bodyEl, dlg);
-    if (!dlg.open) (typeof dlg.showModal === 'function' ? dlg.showModal() : dlg.setAttribute('open', ''));
+    setDialogOpen(dlg, true);
   }
 
-  function invokeActiveView(methodName) {
+  function invokeActiveView(methodName, fallbackToShow) {
     const panel = $(`panel-${state.activeTab}`), handler = views.get(state.activeTab);
     if (!panel || !handler) return;
-    const fn = typeof handler === 'function' ? (methodName === 'onShow' ? handler : null) : (handler[methodName] || (methodName === 'onShow' ? handler.render : null));
+    const direct = (methodName !== 'onShow' && typeof handler[methodName] === 'function')
+      ? handler[methodName]
+      : (typeof handler === 'function' ? (methodName === 'onShow' ? handler : null) : (handler[methodName] || (methodName === 'onShow' ? handler.render : null)));
+    const fn = direct || (fallbackToShow ? (typeof handler === 'function' ? handler : (handler.onShow || handler.render)) : null);
     if (typeof fn === 'function') fn(panel, state);
   }
 
   function setActiveTab(tabId) {
-    const next = TAB_ORDER.includes(tabId) ? tabId : 'wf02';
+    const next = TAB_ORDER.includes(tabId) ? tabId : 'drives';
     state.activeTab = next;
-    if (next !== 'wf04' && state.briefContext?.kind === 'candidate_build') {
+    if (next === 'drives') {
       state.briefContext = state.sessionId ? { kind: 'session', session_id: state.sessionId } : null;
-    } else if (next === 'wf02') {
+    } else if (next === 'issues') {
+      const issueId = (state.briefContext?.kind === 'issue' && state.briefContext.issue_id) || state.selectedIssueId || '';
+      state.briefContext = issueId ? { kind: 'issue', issue_id: issueId } : { kind: 'issue' };
+    } else if ((next !== 'sim' && state.briefContext?.kind === 'candidate_build') || (next !== 'issues' && state.briefContext?.kind === 'issue')) {
       state.briefContext = state.sessionId ? { kind: 'session', session_id: state.sessionId } : null;
     }
     for (const el of document.querySelectorAll('#rail-tablist [role="tab"][data-tab], .va-shell-bottomdock [data-dock-tab]')) {
@@ -169,7 +185,7 @@
     if (vn) vn.textContent = TAB_META[next];
     if (!isDesktop()) setDrawerOpen(false);
     invokeActiveView('onShow');
-    announce(`Active workflow ${TAB_META[next]}`);
+    announce(`Active view ${TAB_META[next]}`);
   }
 
   function registerView(tabId, handlers) {
@@ -236,10 +252,7 @@
     }
   }
 
-  function syncShellSession(sid) {
-    setSessionId(sid);
-    renderRailSessions();
-  }
+  function syncShellSession(sid) { setSessionId(sid); renderRailSessions(); }
 
   function syncShellCar(cid) {
     const next = String(cid || ''), sel = $('sel-car'), vehicles = Array.isArray(state.bootstrap?.vehicles) ? state.bootstrap.vehicles : [];
@@ -253,21 +266,15 @@
   function renderRailSessions() {
     const box = $('rail-session-list');
     if (!box) return;
-    const rows = getCarSessions();
+    const rows = getCarSessions(), tags = { VEHICLE_SCI: 'SCI', SINGLE_REPLAY: 'SIM', MONTE_CARLO_SWEEP: 'SWEEP' };
     box.innerHTML = rows.length ? '' : '<span class="va-tree-action">No sessions ingested</span>';
-    const tags = { VEHICLE_SCI: 'SCI', SINGLE_REPLAY: 'SIM', MONTE_CARLO_SWEEP: 'SWEEP' };
     for (const sess of rows.slice(0, 40)) {
       const sid = String(sess.session_id || ''), btn = document.createElement('button');
       btn.type = 'button';
       btn.className = sid === state.sessionId ? 'va-tree-row is-active' : 'va-tree-row';
       btn.setAttribute('data-session-id', sid);
       btn.innerHTML = `<span class="va-tree-label">${escHtml(sid)}</span><span class="va-tree-action">${escHtml(tags[sess.run_kind] || 'LOG')}</span>`;
-      btn.addEventListener('click', () => {
-        setSessionId(sid);
-        renderRailSessions();
-        invokeActiveView('onSessionChange');
-        if (!views.get(state.activeTab)?.onSessionChange) invokeActiveView('onShow');
-      });
+      btn.addEventListener('click', () => { setSessionId(sid); renderRailSessions(); invokeActiveView('onSessionChange', true); });
       box.appendChild(btn);
     }
   }
@@ -285,8 +292,7 @@
     const vehicles = Array.isArray(state.bootstrap?.vehicles) ? state.bootstrap.vehicles : [];
     updateEcuReadout(vehicles.find((v) => v.car_id === state.carId));
     syncSessionForCar(state.sessionId);
-    invokeActiveView('onCarChange');
-    if (!views.get(state.activeTab)?.onCarChange) invokeActiveView('onShow');
+    invokeActiveView('onCarChange', true);
   }
 
   async function refreshBootstrap(opts = {}) {
@@ -382,7 +388,10 @@
     const previewOnly = Boolean(ctx.preview || ctx.previewOnly);
     delete ctx.preview; delete ctx.previewOnly;
     if (!ctx.kind) ctx.kind = 'session';
-    if (ctx.kind === 'session' && !ctx.session_id) { showToast('Select a telemetry session first to build an Agent Brief.'); return null; }
+    if (ctx.kind === 'issue' && !ctx.issue_id && state.selectedIssueId) ctx.issue_id = state.selectedIssueId;
+    if (ctx.kind === 'candidate_build' && !ctx.build_id && state.selectedBuildId) ctx.build_id = state.selectedBuildId;
+    const reqKey = { session: ['session_id', 'telemetry session'], issue: ['issue_id', 'tuning issue'], candidate_build: ['build_id', 'staged build'] }[ctx.kind];
+    if (reqKey && !ctx[reqKey[0]]) { showToast(`Select a ${reqKey[1]} first to build an Agent Brief.`); return null; }
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(ctx)) { if (v !== null && v !== undefined && v !== '') params.set(k, String(v)); }
     try {
@@ -414,7 +423,7 @@
       if (ev.key === 'Escape' && $('side-rail')?.classList.contains('is-open')) {
         ev.preventDefault(); setDrawerOpen(false); $('btn-rail-toggle')?.focus(); return;
       }
-      if ((ev.code === 'Space' || ev.key === ' ') && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !isShortcutSuppressed(ev)) {
+      if (!ev.repeat && !ev.defaultPrevented && (ev.code === 'Space' || ev.key === ' ') && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !isShortcutSuppressed(ev)) {
         const h = views.get(state.activeTab);
         if (typeof h?.onSpaceBookmark === 'function') { ev.preventDefault(); h.onSpaceBookmark(ev, state); }
       }
@@ -424,30 +433,34 @@
   function bindChromeEvents() {
     for (const [id, fn] of [
       ['btn-rail-toggle', toggleRail], ['drawer-backdrop', () => setDrawerOpen(false)],
-      ['btn-readiness', readinessModal], ['btn-copy-brief', () => copyAgentBrief()],
-      ['toast-close', hideToast], ['modal-close', closeModal],
+      ['btn-readiness', readinessModal], ['btn-import-log', () => openImportDialog()],
+      ['btn-copy-brief', () => copyAgentBrief()], ['toast-close', hideToast],
+      ['modal-close', closeModal], ['import-dialog-close', closeImportDialog],
       ['btn-theme-toggle', () => applyTheme(state.theme === 'dark' ? 'white' : 'dark')],
     ]) $(id)?.addEventListener('click', fn);
     $('sel-car')?.addEventListener('change', onCarSelectChange);
+    $('drives-import-form')?.addEventListener('submit', (ev) => {
+      if (typeof importSubmitHandler === 'function') { ev.preventDefault(); importSubmitHandler(ev, ev.currentTarget); }
+    });
     for (const [sel, attr, fn] of [
       ['.va-swatch-btn[data-theme-value]', 'data-theme-value', applyTheme], ['.va-density-btn[data-density-stop]', 'data-density-stop', applyDensity],
       ['#rail-tablist [role="tab"][data-tab]', 'data-tab', setActiveTab], ['.va-shell-bottomdock [data-dock-tab]', 'data-dock-tab', setActiveTab],
     ]) for (const el of document.querySelectorAll(sel)) el.addEventListener('click', () => fn(el.getAttribute(attr)));
-    const dlg = $('modal-sheet');
-    dlg?.addEventListener('click', (ev) => {
-      if (ev.target !== dlg) return;
-      const r = dlg.getBoundingClientRect();
-      const inside = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
-      if (!inside || (ev.clientX === 0 && ev.clientY === 0)) closeModal();
-    });
+    for (const [dlgId, closeFn] of [['modal-sheet', closeModal], ['import-dialog', closeImportDialog]]) {
+      const dlg = $(dlgId);
+      dlg?.addEventListener('click', (ev) => {
+        if (ev.target !== dlg) return;
+        const r = dlg.getBoundingClientRect();
+        if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom || (ev.clientX === 0 && ev.clientY === 0)) closeFn();
+      });
+    }
     if (typeof root.matchMedia === 'function') root.matchMedia('(min-width: 1100px)').addEventListener?.('change', syncRailForViewport);
     bindKeyboardHandlers();
   }
 
   async function runInitialBootstrap() {
-    try {
-      await refreshBootstrap();
-    } catch (err) {
+    try { await refreshBootstrap(); }
+    catch (err) {
       showToast(`Bootstrap warning: ${err.message}`, 4500);
       const panel = $(`panel-${state.activeTab}`);
       if (panel) {
@@ -463,13 +476,15 @@
     applyDensity(readPref(STORE_KEYS.density, ['d2', 'd3'], 'd2'));
     syncRailForViewport();
     bindChromeEvents();
+    if (root.__logicPendingViews) for (const [id, h] of Object.entries(root.__logicPendingViews)) registerView(id, h);
     await runInitialBootstrap();
   }
 
   root.LogicApp = {
     state, escHtml, apiGet, apiPostJson, apiPostForm, showToast, announce,
-    registerView, setActiveTab, openModal, closeModal, readinessModal,
-    copyAgentBrief, setBriefContext, setCarId: syncShellCar, setSessionId: syncShellSession, refreshBootstrap,
+    registerView, setActiveTab, openModal, closeModal, openImportDialog, closeImportDialog,
+    setImportHandler, readinessModal, copyAgentBrief, setBriefContext,
+    setCarId: syncShellCar, setSessionId: syncShellSession, refreshBootstrap,
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initShell);
