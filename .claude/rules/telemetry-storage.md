@@ -1,14 +1,17 @@
 ---
 paths:
+  - "src/logicaide/telemetry/**"
+  - "src/logicaide/catalog/**"
   - "telemetry/**"
   - "mcp_servers/**"
   - "issues/**"
   - "data/**"
+  - "tests/fixtures/**"
 ---
 
 # Telemetry Storage, Rollups & Privacy Rule
 
-Applies whenever working with High-Speed SCI ingestion, DuckDB queries, Parquet lakes, `tuning_issues`, or FastMCP telemetry tools under `telemetry/`, `mcp_servers/`, `issues/`, or `data/`.
+Applies whenever working with High-Speed SCI ingestion, DuckDB queries, Parquet lakes, `tuning_issues`, or FastMCP telemetry tools under `src/logicaide/telemetry/`, `src/logicaide/catalog/`, `mcp_servers/`, `data/`, `telemetry/`, or `issues/`.
 
 ## Mandatory Invariants
 
@@ -28,5 +31,5 @@ Applies whenever working with High-Speed SCI ingestion, DuckDB queries, Parquet 
 5. **Module & Secret Hygiene**:
    - Keep modules `<= 500` lines (`650` ceiling) and never read `.env` or `secrets.env`.
 6. **Manifest-Only SCI Offsets & Sequential Tests**:
-   - Resolve `0xF2`/`0xF4` SCI RAM watchlist offsets exclusively from `rom_manifest.json` (`No Verified Source Match` if unverified — never hardcode across SMEC vs. SBEC calibration masks).
-   - Execute tests sequentially via `uv run pytest -n 0` (`pyserial` `loop://` offline tests are permitted; physical `/dev/ttyUSB*`/`COM*` writes remain strictly denied).
+   - Resolve `0xF2`/`0xF4` SCI RAM watchlist offsets exclusively from `rom/manifests/<rom_id>/rom_manifest.json` (`No Verified Source Match` if unverified — never hardcode across SMEC vs. SBEC calibration masks).
+   - Execute tests sequentially via `uv run pytest` (`pyserial` `loop://` offline tests are permitted; physical `/dev/ttyUSB*`/`COM*` writes remain strictly denied).

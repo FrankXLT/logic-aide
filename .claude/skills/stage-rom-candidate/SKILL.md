@@ -9,7 +9,7 @@ End-to-end workflow to take a verified calibration or logic change from Python B
 
 ## Step 1 — Baseline & Symbol Verification (`rom-disassembly-analyst`)
 
-1. Confirm target stock ROM exists (read-only) in `rom/stock_baselines/` and matches `rom/rom_manifest.json`.
+1. Confirm target stock ROM exists (read-only) in `rom/stock_baselines/` and matches `rom/manifests/<rom_id>/rom_manifest.json` (indexed in `rom/manifests/catalog.json`).
 2. Record the clean unmodified baseline git ref and run `uv run logicaide sim verify-sha256` via `AS11` / Blackfoot to prove the baseline `.asm` snapshot reproduces the exact stock SHA-256 hash before edits begin.
 3. Never touch `rom/inputs/` or `rom/stock_baselines/`.
 

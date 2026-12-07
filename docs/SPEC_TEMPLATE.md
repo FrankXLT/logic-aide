@@ -39,11 +39,11 @@ Describe what operator problem this milestone solves, which files/directories it
   - Fixed-point scaling / Q-format: `<e.g., uint8 * 0.5 kPa>`
   - Overflow / Carry guard: `<BCS/BCC clamp behavior>`
 - **68HC11 `.asm` Parity & Timing Targets**:
-  - Bit-exact parity test: `uv run pytest -n 0 tests/test_<module>_parity.py`
+  - Bit-exact parity test: `uv run pytest tests/test_<module>_parity.py`
   - Loop bus-cycle budget: `< 11 ms (< 22,000 E-clock cycles at 2.0 MHz)`
   - `$FFC0`–`$FFFF` vectors unchanged: `[Yes | Explicitly Audited]`
 
-## 5. Operator UI & `.quiet-ui.md` Contract *(Required for `ui/` or `docs/showcase/` Changes)*
+## 5. Operator UI & `.quiet-ui.md` Contract *(Required for `src/logicaide/workbench/static/` or `docs/showcase/` Changes)*
 
 - **Theme Polarity**: **Sunlight High-Contrast** (`#FFFFFF`) & **Garage Dark** (`#090D16`)
 - **Header & Layout**: `<= 48px` N2 topbar, `.va-stage[data-width="workbench"]`, N1 rail at `>= 1100px`
@@ -55,7 +55,7 @@ Describe what operator problem this milestone solves, which files/directories it
 Every checked gate below must be executed after the final edit and recorded with observed results:
 
 - [ ] **Module Budget**: All touched files `<= 500` lines (`650` hard ceiling); functions `<= 100` lines; LF line endings.
-- [ ] **Unit & Parity Tests**: `uv run pytest -n 0` passes with zero skipped parity assertions.
+- [ ] **Unit & Parity Tests**: `uv run pytest` passes with zero skipped parity assertions.
 - [ ] **Safety Gate** *(if firmware)*: Fresh-context `firmware-safety-reviewer` stamps `staging/candidates/<build_id>/REPORT.md` (Human Deadbolt intact; zero hardware flash calls).
 - [ ] **UI Gates** *(if UI)*: `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py` pass across `390x844`, `900x1000`, `1280x800`, and `1440x900` in both themes.
 - [ ] **Docs Sync**: `docs/WORKFLOWS.md` updated if any `WF-01`..`WF-06` behavior or error state changed.

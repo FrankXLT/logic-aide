@@ -486,13 +486,13 @@ def sim_lookup_sci(
         f"| range={range_str} | source_verified={source_verified}"
     )
 
-
 from logicaide.sim.cli_sim import register_sim_commands
 from logicaide.workbench.cli_commands import register_workbench_commands
+from logicaide.workbench.onboarding_cli import register_quickstart_doctor_commands
 
 register_sim_commands(sim)
 register_workbench_commands(main, telemetry)
-
+register_quickstart_doctor_commands(main)
 
 if __name__ == "__main__":
     main()

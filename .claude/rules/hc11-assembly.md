@@ -1,5 +1,7 @@
 ---
 paths:
+  - "src/logicaide/sim/**"
+  - "src/logicaide/rom/**"
   - "rom/**"
   - "emulator/**"
   - "staging/**"
@@ -7,7 +9,7 @@ paths:
 
 # 68HC11 Assembly, Emulator & Staging Rule
 
-Applies whenever reading, editing, assembling, or simulating files in `rom/`, `emulator/`, or `staging/`.
+Applies whenever reading, editing, assembling, or simulating files in `src/logicaide/sim/`, `src/logicaide/rom/`, `rom/`, `emulator/`, or `staging/`.
 
 ## Mandatory Invariants
 
@@ -24,5 +26,5 @@ Applies whenever reading, editing, assembling, or simulating files in `rom/`, `e
    - Enforce worst-case fuel/spark main loop execution strictly **`< 11 ms`** (`< 22,000` E-clock bus cycles at 2.0 MHz) across `m68hc11` stimulus replays and Sobol sweeps.
 5. **8-Bit Carry & Calibration Safety**:
    - Explicitly guard `ADDA`, `SUBA`, `MUL`, and `IDIV` paths against unsigned/signed wraparound using `BCS`/`BCC` saturation clamps.
-   - Keep `rom/rom_manifest.json` and `ctags` (`tags`) synchronized when symbols or table addresses change; never invent unverified hex offsets (use `No Verified Source Match` if absent).
+   - Keep `rom/manifests/<rom_id>/rom_manifest.json`, `rom/manifests/catalog.json`, and `ctags` (`tags`) synchronized when symbols or table addresses change; never invent unverified hex offsets (use `No Verified Source Match` if absent).
    - Output candidate builds solely to `staging/candidates/<build_id>/` with an audited `REPORT.md`.

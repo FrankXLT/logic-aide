@@ -1,12 +1,13 @@
 ---
 paths:
+  - "src/logicaide/workbench/static/**"
   - "ui/**"
   - "docs/showcase/**"
 ---
 
 # Operator UI & Showcase Rule
 
-Applies whenever creating or modifying workbench templates, components, stylesheets, scripts, or showcase pages under `ui/` or `docs/showcase/`.
+Applies whenever creating or modifying workbench templates, components, stylesheets, scripts, or showcase pages under `src/logicaide/workbench/static/` and `docs/showcase/`.
 
 ## Mandatory Invariants
 
@@ -25,4 +26,5 @@ Applies whenever creating or modifying workbench templates, components, styleshe
    - **Zero emojis** in UI chrome, buttons, tabs, or telemetry labels.
    - Render SVG plots/diagrams deterministically via `quiet-evidence` (`urn:quiet-ui:schema:v9:*`) or `window.QuietSvgLayout` — never hand-author ad-hoc SVG coordinates.
 5. **Required Verification Gates**:
-   - Every UI change MUST pass `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py` across both themes before sign-off.
+   - Every UI change MUST pass `uv run pytest tests/test_workbench_web.py` and satisfy `docs/specs/UI_AND_VISUAL_CONTRACT.md` / Quiet UI visual contract checks across both themes before sign-off.
+   - When installed externally, run `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py` from `quiet-ui-skills` / `visual-architecture-system` (these scripts do not live in repo `scripts/`).

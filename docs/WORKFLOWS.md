@@ -4,7 +4,7 @@
 
 **LogicAIDE** (*Logic Module + Agentic IDE*) is built for **multi-car Turbo Chrysler SMEC and SBEC tuners** working alongside AI coding agents (**Claude Code**, **Antigravity**, **Cursor**, **Codex CLI**, or **VS Code Copilot**) via the Calm Cockpit Workbench (`uv run logicaide workbench`), shared CLI commands, and the 19-tool FastMCP trio. Its goal is to turn 62,500-baud telemetry, splayed 68HC11 ROM disassembly, bit-exact Python Behavioral Twins, Sobol Monte Carlo simulation, and curated Chrysler heritage knowledge into safe, auditable calibration candidates—while keeping all live ECU flashing behind a **Human-Only Hardware Deadbolt**.
 
-For visual layout, theme polarity (**Sunlight High-Contrast** and **Garage Dark**), responsive viewports, and visual verification gates, see [`specs/UI_AND_VISUAL_CONTRACT.md`](specs/UI_AND_VISUAL_CONTRACT.md). For full CLI flags, ROM twin math, and heritage scraper internals, see [`specs/ROM_TWIN_AND_SAFETY_SPEC.md`](specs/ROM_TWIN_AND_SAFETY_SPEC.md) and [`specs/HERITAGE_RAG_AND_WIKI_SPEC.md`](specs/HERITAGE_RAG_AND_WIKI_SPEC.md).
+For visual layout, theme polarity (**Sunlight High-Contrast** and **Garage Dark**), responsive viewports, and visual verification gates, see [`specs/UI_AND_VISUAL_CONTRACT.md`](specs/UI_AND_VISUAL_CONTRACT.md). For full CLI flags, ROM twin math, and heritage scraper internals, see [`specs/ROM_TWIN_AND_SAFETY_SPEC.md`](specs/ROM_TWIN_AND_SAFETY_SPEC.md) and [`specs/HERITAGE_RAG_AND_WIKI_SPEC.md`](specs/HERITAGE_RAG_AND_WIKI_SPEC.md). For cold-clone setup, `/employ`, `/test-drill`, and `/develop` agent workflows, and the 10-scenario troubleshooting playbook, see [`docs/CLAUDE_CODE_ONBOARDING.md`](CLAUDE_CODE_ONBOARDING.md).
 
 ---
 
@@ -33,7 +33,7 @@ For visual layout, theme polarity (**Sunlight High-Contrast** and **Garage Dark*
 
 ## Part A — Tuner Bench Workflows
 
-Launch the Calm Cockpit Workbench locally with `uv run logicaide workbench`. Use the top bar to switch vehicles, toggle **Sunlight High-Contrast** or **Garage Dark**, open the **Readiness** diagnostics modal, open the **Import Drive Log** dialog (`Import Log`), or click **`Copy Agent Brief`** for the active context. On narrow screens, switch between the 5 bench views (`Drives`, `Issues`, `Sim`, `Vehicle`, `Wiki`) from the bottom quick-switch dock or slide-over navigation rail.
+Before launching the bench on a cold clone, run `uv run logicaide doctor` (`--rom-dump`, `--port`, `--strict`, `--json`) to check toolchain, ROM, serial, and port health alongside `uv run logicaide readiness` (runtime lake, heritage index, and staging status), and run `uv run logicaide quickstart` (`--seed-demo`, `--clean`, `--all`, `--json`) to verify profiles or seed demo datasets. Launch the Calm Cockpit Workbench locally with `uv run logicaide workbench`. Use the top bar to switch vehicles, toggle **Sunlight High-Contrast** or **Garage Dark**, open the **Readiness** diagnostics modal, open the **Import Drive Log** dialog (`Import Log`), or click **`Copy Agent Brief`** for the active context. On narrow screens, switch between the 5 bench views (`Drives`, `Issues`, `Sim`, `Vehicle`, `Wiki`) from the bottom quick-switch dock or slide-over navigation rail.
 
 ### 1. Drives & Load Cells (`WF-02` + `WF-03`)
 

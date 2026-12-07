@@ -6,7 +6,7 @@ LogicAIDE operates on real 1988–1993 Turbo Chrysler engine controllers (`SMEC`
 
 ## 1. Strict Engine/ECU Hardware Deadbolt
 
-- **Zero Automated Flashing**: AI agents and automated scripts are **strictly prohibited** from accessing physical vehicle serial ports (`/dev/ttyUSB*`, `/dev/ttyACM*`, `/dev/ttyS*`, `/dev/cu.*`, `COM*`), invoking `ostrich2`, `flash_ecu`, `boostbutton`, `mptun`, `minipro`, `xgpro`, `stm32flash`, or running SCI bootstrap loaders. (`pyserial` `loop://` offline unit tests run sequentially via `uv run pytest -n 0` are permitted.)
+- **Zero Automated Flashing**: AI agents and automated scripts are **strictly prohibited** from accessing physical vehicle serial ports (`/dev/ttyUSB*`, `/dev/ttyACM*`, `/dev/ttyS*`, `/dev/cu.*`, `COM*`), invoking `ostrich2`, `flash_ecu`, `boostbutton`, `mptun`, `minipro`, `xgpro`, `stm32flash`, or running SCI bootstrap loaders. (`pyserial` `loop://` offline unit tests run sequentially as a single process via `uv run pytest` without `-n 0` are permitted.)
 - **Read-Only, Manifest-Only Telemetry**: Automated telemetry tools may only *read* the `62.5 kbaud` SCI stream and must resolve `0xF2`/`0xF4` RAM offsets exclusively from `rom_manifest.json` (`No Verified Source Match` if unverified — never hardcoded across SMEC/SBEC IDs).
 - **Staging Pen Workflow**: All modified ROMs must be written exclusively to `staging/candidates/<build_id>/` alongside a `REPORT.md`, SHA-256 checksum, `$FFC0`–`$FFFF` vector proof, `< 11 ms` cycle proof, and Monte Carlo diff. Only a human operator may inspect those artifacts and copy/execute the manual flash command.
 

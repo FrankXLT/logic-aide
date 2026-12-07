@@ -62,24 +62,36 @@ Start at the top for plain-language orientation, then go deeper only where your 
 | **5** | **Specifications** — `docs/specs/` | Five detailed engineering chapters: `DATA_MODEL_AND_MCP`, `VEHICLE_AND_TURBO_SPEC`, `ROM_TWIN_AND_SAFETY_SPEC`, `HERITAGE_RAG_AND_WIKI_SPEC`, and `UI_AND_VISUAL_CONTRACT`. |
 | **6** | **Living Heritage Wiki** — [`wiki/`](wiki/Home.md) | `29` validated Markdown pages across `6` Chrysler Turbo portals (`ecu-families`, `rom-and-sci`, `turbo-and-airflow`, `drivetrain-and-swaps`, `wiring-and-diagnostics`, `hardware-bench`). |
 
+Using Claude Code? Read [`docs/CLAUDE_CODE_ONBOARDING.md`](docs/CLAUDE_CODE_ONBOARDING.md) for `.claude/` (`commands/`, `agents/`, `rules/`, `skills/`), Hardware Deadbolt behavior, and the `/employ`, `/test-drill`, and `/develop` workflows.
+
 ---
 
 ## Quickstart & Safety Pointers
 
 1. **Read the safety rules first**: Review [`SECURITY.md`](SECURITY.md) before touching any bench harness or serial adapter.
-2. **Place your stock ROM locally**: Copy your user-supplied `32 KB` `.bin` into [`rom/inputs/`](rom/inputs/README.md) (gitignored).
-3. **Check workspace readiness & launch the Calm Cockpit**:
+2. **Install & hydrate `.venv` first (macOS / Linux / Windows WSL2)**:
    ```bash
-   uv run logicaide readiness --auto-rebuild
+   uv sync
+   ```
+   Run `uv sync` **before** opening Claude Code so `.mcp.json` offline `--stdio` servers start healthy. Install `poppler-utils` (Linux/WSL2) or `poppler` (macOS) for PDF extraction tests.
+3. **Bootstrap local stores & self-check**:
+   ```bash
+   uv run logicaide quickstart --seed-demo
+   uv run logicaide doctor
    uv run logicaide workbench
    ```
-4. **Run the sequential test suite** (prevents SQLite, `m68hc11`, and `pyserial` `loop://` races):
+   - `quickstart --seed-demo` hydrates the 29-page Heritage RAG index, example vehicles, GPS-stripped sample pulls, and passing/blocked staged candidates so the workbench opens green `Ready`.
+   - `doctor` verifies Python/`uv`, all 3 MCP servers / 19 tools, 4 local stores, LF line endings, port `8765`, the Hardware Deadbolt, and optional `--rom-dump <file.bin>` `16/32/64 KB` checks.
+   - `workbench` opens `http://127.0.0.1:8765`. When ready for real car logs, run `uv run logicaide quickstart --clean` and copy stock `.bin` dumps into [`rom/inputs/`](rom/inputs/README.md) (gitignored).
+4. **Run tests & Wiki gate** (sequential single-process `pytest` by default — do **not** pass `-n 0`):
    ```bash
-   uv run pytest -n 0
+   uv run pytest
+   uv run logicaide heritage sync-wiki --validate-only
    ```
-5. **Explore the Architecture Reader & project contracts**:
+5. **Explore the Architecture Reader, onboarding & project contracts**:
    - Live Architecture Reader (GitHub Pages): [projects.oaworkbench.org/logic-aide/](https://projects.oaworkbench.org/logic-aide/)
    - Offline showcase UI: [`docs/showcase/index.html`](docs/showcase/index.html)
+   - Claude Code onboarding & slash workflows (`/employ`, `/test-drill`, `/develop`): [`docs/CLAUDE_CODE_ONBOARDING.md`](docs/CLAUDE_CODE_ONBOARDING.md)
    - Build roadmap & vehicle schema guide: [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md), [`docs/specs/VEHICLE_AND_TURBO_SPEC.md`](docs/specs/VEHICLE_AND_TURBO_SPEC.md)
    - Agent & visual contracts: [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), [`.quiet-ui.md`](.quiet-ui.md), [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
@@ -100,13 +112,14 @@ Start at the top for plain-language orientation, then go deeper only where your 
 | :--- | :--- |
 | `src/logicaide/` | Core Python package & `logicaide` CLI (`catalog/`, `heritage/`, `profiles/`, `rom/`, `sim/`, `telemetry/`, `workbench/`) |
 | `mcp_servers/` | Three offline `--stdio` FastMCP server wrappers (`ecu-telemetry`, `hc11-emulator`, `chrysler-heritage`) |
+| `.claude/` | Claude Code Hardware Deadbolt (`settings.json`), slash workflows (`commands/`), `agents/`, `rules/`, and `skills/` |
 | `rom/` | Partitioned ROM manifests (`manifests/` — 4 families), `402`-variable SCI cross-ref (`sci/`), splayed `.asm` (`src/`), Behavioral Twins (`models/`), immutable `inputs/` & `stock_baselines/` |
 | `profiles/` | Draft 2020-12 schema (`schema/`), example builds (`examples/`), `95` BATOFF injector presets & flowbench/BOM presets (`presets/`), `158`-entry compressor catalog (`turbo/`) |
 | `knowledge/` | Cleanroom 3-tier heritage digests (`tier1_oem/`, `tier2_verified/`, `tier3_community/`) & Wave discovery leads (`discovery_leads*.yaml`) |
 | `wiki/` | `29` validated Markdown pages across `6` Chrysler Turbo portals (`Home.md`, `_Sidebar.md`, `_Footer.md`, plus 6 category folders) |
 | `staging/candidates/` | Human-gated candidate `.bin` builds, `REPORT.md` safety audits, and manual bench flash checklists |
-| `docs/` | Concepts, use cases, workflows, roadmap, offline showcase (`showcase/`), and detailed specs (`specs/`) |
+| `docs/` | Concepts, use cases, workflows, roadmap, Claude Code onboarding (`CLAUDE_CODE_ONBOARDING.md`), offline showcase (`showcase/`), and detailed specs (`specs/`) |
 | `scripts/` | Helper scripts for heritage curation, TurboCalc import, private log ingestion, and ROM manifest seeding |
-| `tests/` | `24` sequential `pytest` suites (`test_*.py`) and GPS-stripped `fixtures/` |
+| `tests/` | Sequential single-process `pytest` suites (`test_*.py`) and GPS-stripped `fixtures/` |
 | `data/` | Gitignored local runtime data (`drives/` Parquet chunks, `heritage_index.sqlite`, `heritage_raw/`) |
 | `telemetry/`, `emulator/`, `issues/`, `ui/` | Architectural domain README pointers (active Python modules live under `src/logicaide/`) |

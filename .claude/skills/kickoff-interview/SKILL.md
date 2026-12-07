@@ -34,4 +34,4 @@ Populate or select a `profiles/<car_id>.json` (`profiles/schema/vehicle_build.sc
 
 ## Step 4 — Output Summary
 
-Write or update the vehicle profile under `profiles/` and compile via `uv run logicaide profile compile` (once Milestone 1 is built), verifying stock baseline presence in `rom/stock_baselines/` (read-only) before running `diagnose-drive` or `stage-rom-candidate`.
+Write or update the vehicle profile under `profiles/` and compile via `uv run logicaide profile compile`, verifying stock baseline presence in `rom/stock_baselines/` (read-only) and the target ROM manifest at `rom/manifests/<rom_id>/rom_manifest.json` before running `diagnose-drive` or `stage-rom-candidate`.

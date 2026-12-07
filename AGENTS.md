@@ -12,6 +12,7 @@ LogicAIDE is intentionally **agent- and IDE-neutral**. Whether operated from **C
 
 ## 2. CLI-First + FastMCP Dual Interface
 Every core subsystem exposes both a deterministic CLI command (`uv run logicaide <subcommand>`) and an optional FastMCP server (`mcp_servers/`) so non-MCP agents and scripts can run identical checks:
+- `uv run logicaide quickstart` / `uv run logicaide doctor` (onboarding walkthrough & environment readiness checks; see [docs/CLAUDE_CODE_ONBOARDING.md](docs/CLAUDE_CODE_ONBOARDING.md))
 - `uv run logicaide profile compile ...` (Draft 2020-12 schema + SQLite `vehicles` / `vehicle_profile_revisions`)
 - `uv run logicaide telemetry ...` <-> `ecu-telemetry` FastMCP
 - `uv run logicaide sim ...` <-> `hc11-emulator` FastMCP
@@ -23,9 +24,10 @@ Every core subsystem exposes both a deterministic CLI command (`uv run logicaide
 - **`hc11-emulator-tester`**: Executes deterministic `$8000`–`$FFFF` `m68hc11` replays, Python-Twin bit-exact parity assertions, and `scipy.stats.qmc` Sobol / `Optuna` Monte Carlo sweeps.
 - **`firmware-safety-reviewer`**: Fresh-context final safety gate verifying SHA-256 checksums, `$FFC0`–`$FFFF` vectors, `< 11 ms` loop timing, 8-bit carry overflow safety, and mechanical boost/spark clamps before staging sign-off.
 - **`ui-visual-reviewer`**: Enforces `.quiet-ui.md` (`v9.5.0`), `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py` across `390px`, `900px`, `1280x800`, and `1440px` in both **Garage Dark** and **Sunlight High-Contrast** themes.
+- **Slash Commands ([.claude/commands/](.claude/commands/))**: Use `/employ`, `/test-drill`, and `/develop` for standardized role dispatch, verification drills, and feature implementation (see [docs/CLAUDE_CODE_ONBOARDING.md](docs/CLAUDE_CODE_ONBOARDING.md)).
 
 ## 4. Module & Navigation Discipline
 - Keep modular code, config, and technical doc files `<= 500` lines (`650` hard ceiling) and functions `<= 100` lines (self-contained bundled HTML artifacts with inline `quiet-evidence` SVGs under `docs/showcase/` are compiled outputs exempt from the source cap).
-- Run test suites sequentially via `uv run pytest -n 0` to avoid SQLite/serial/`m68hc11` concurrency races.
+- Run test suites sequentially via `uv run pytest` (sequential single-process execution by default; do not pass `-n 0` since `pytest-xdist` is intentionally absent) to avoid SQLite/serial/`m68hc11` concurrency races.
 - Generate `ctags` from `rom_manifest.json` so any IDE or agent can jump straight to 68HC11 labels and Python twin counterparts without scanning monolithic binaries.
 - Keep `docs/WORKFLOWS.md` and `docs/IMPLEMENTATION_ROADMAP.md` (`M1`–`M5`) synchronized as workflows evolve.
