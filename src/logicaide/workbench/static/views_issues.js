@@ -446,7 +446,6 @@
     } else if (!issuesState.init && state) {
       issuesState.init = true;
       if (state.carId) issuesState.carId = state.carId;
-      if (state.sessionId) issuesState.sessionId = state.sessionId;
     }
     syncIssueFilters(panel, bs);
     loadIssues(panel, state);

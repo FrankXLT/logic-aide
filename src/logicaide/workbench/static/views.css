@@ -257,10 +257,12 @@
 
   .la-gate-checks { display: flex; flex-direction: column; gap: 0.35rem; }
   .la-gate-row {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.45rem;
+    display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.45rem;
     padding: 0.45rem 0.65rem; border-radius: var(--radius-inner);
     border: 1px solid var(--border-hairline); background: var(--surface-panel); font-size: var(--ts-sm);
   }
+  .la-gate-row > :first-child { min-inline-size: 0; overflow-wrap: anywhere; }
+  .la-gate-row > :last-child:not(:first-child) { flex-shrink: 0; }
   .la-provenance-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
   .la-provenance-tier {
     display: inline-flex; align-items: center; padding: 0.15rem 0.45rem; border-radius: var(--radius-xs);
