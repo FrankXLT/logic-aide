@@ -434,7 +434,10 @@
     svg.appendChild(svgEl(doc, 'rect', { class: 'qe-plot-frame', 'data-role': 'frame', x: x0, y: y0, width: pw, height: ph, fill: 'none', stroke: TOK.strong, 'stroke-width': 1 }));
     drawAxisTicks(doc, svg, ySc.ticks.map(function (v) { return { value: v, pos: mapY(v), label: formatTick(v, ySc.step) }; }), { axis: 'y', minGapPx: 22, gridStart: x0, gridEnd: x1, labelPos: x0 - 6 });
     drawAxisTicks(doc, svg, xSc.ticks.map(function (v) { return { value: v, pos: mapX(v), label: formatTick(v, xSc.step) }; }), { axis: 'x', minGapPx: 32, gridStart: y0, gridEnd: y1, x0: x0, x1: x1, labelPos: y1 + 16 });
-    addAxisTitles(doc, svg, x0 + pw * 0.5, H - 8, 'Corrected Mass Flow / lb\u00B7min\u207B\u00B9', 16, y0 + ph * 0.5, 'Pressure Ratio / 1');
+    addAxisTitles(doc, svg, x0 + pw * 0.5, H - 8, 'Corrected Mass Flow / lb\u00B7min', 16, y0 + ph * 0.5, 'Pressure Ratio / 1');
+    var xAxisNodes = svg.querySelectorAll('text[data-axis="x"]');
+    var xAxisTitle = xAxisNodes.length ? xAxisNodes[xAxisNodes.length - 1] : null;
+    if (xAxisTitle) xAxisTitle.appendChild(svgEl(doc, 'tspan', { class: 'qe-exp', dy: -4, 'font-size': 9 }, '-1'));
     if (pending) {
       var bxW = clamp(256, pw - 12, Math.ceil(measureTextPx('4-point affine bounds pending verification', '11px Inter')) + 24), bxX = x0 + (pw - bxW) * 0.5, bxY = y0 + ph * 0.5 - 26;
       svg.appendChild(svgEl(doc, 'rect', { x: bxX.toFixed(1), y: bxY.toFixed(1), width: bxW.toFixed(1), height: 52, rx: 4, fill: TOK.surface, stroke: TOK.warn, 'stroke-width': 1.5, 'stroke-dasharray': '5 3' }));

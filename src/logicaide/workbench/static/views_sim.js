@@ -110,13 +110,12 @@
     }
     var tbody = rows.slice(0, 40).map(function (r) {
       var started = String(r.started_at_utc || '').replace('T', ' ').slice(0, 19);
-      return '<tr><td><code>' + escHtml(r.session_id) + '</code></td>' +
+      return '<tr><td><code>' + escHtml(r.session_id) + '</code>' +
+        '<span class="la-cell-sub">' + escHtml(r.car_id || '-') + ' · ' + escHtml(started || '-') + '</span></td>' +
         '<td><span class="va-badge">' + escHtml(r.run_kind) + '</span></td>' +
-        '<td class="va-mono">' + escHtml(r.build_id || 'STOCK') + '</td>' +
-        '<td>' + escHtml(r.car_id || '-') + '</td>' +
-        '<td class="va-mono">' + escHtml(started || '-') + '</td></tr>';
+        '<td class="va-mono">' + escHtml(r.build_id || 'STOCK') + '</td></tr>';
     }).join('');
-    box.innerHTML = tableWrap('Completed simulation and sweep runs', '<th>Session ID</th><th>Run Kind</th><th>Build</th><th>Vehicle</th><th>Started UTC</th>', tbody);
+    box.innerHTML = tableWrap('Completed simulation and sweep runs', '<th>Session / Vehicle</th><th>Run Kind</th><th>Build</th>', tbody);
   }
 
   async function loadSimRuns(panel) {
