@@ -1,77 +1,77 @@
-# Six Real-World Use Cases (`docs/USE_CASES.md`)
+# Garage Use Cases
 
-Each scenario below shows how a Turbo Chrysler owner, bench tuner, or attached coding agent uses LogicAIDE—and why guessing or letting an ungrounded AI operate directly fails.
-
----
-
-## `UC-01` — Isolate a Road-Pull Knock or Fueling Excursion
-
-- **Who**: Vehicle owner / passenger-seat tuner logging a 1988–1993 Turbo Chrysler (`SMEC` or `SBEC`) on the road.
-- **Scenario & Steps**:
-  1. Connect the read-only High-Speed SCI cable and start the live monitor (or import a recorded drive log into the Calm Cockpit workbench).
-  2. During a pull, hit `Spacebar` (or tap **Bookmark Issue**) when you feel hesitation or hear knock—tagging the exact timestamp without staring at a laptop screen.
-  3. Open the Load-Cell Grid (`250 RPM × 10 kPa MAP`) and switch between time-series strip plots and cell rollups to inspect air-fuel ratio, knock retard, boost, and charge temperature at the bookmarked moment.
-  4. Export a GPS-stripped `1–3 s` road stimulus slice and link it to a `tuning_issues` record.
-- **Outcome**: The anomaly is pinned to specific RPM × MAP load cells and preserved as a repeatable, privacy-clean test fixture tied to an open tuning issue.
-- **Why Guesswork / Blind AI Fails**: Eye-balling raw scrolling logs misses transient lean spikes or sensor dropouts, and a naive script or LLM often treats an unpolled or disconnected sensor channel as `0` instead of quarantined/missing—chasing phantom knock or recommending rich fuel dumps across the entire map.
+Each story below follows a real Turbo Chrysler owner, engine builder, or bench tuner from a garage problem to a verified outcome—showing why plain guesswork or an ungrounded AI falls short.
 
 ---
 
-## `UC-02` — Hand a Cell or Issue Brief to an Attached Coding Agent
+## UC-01 — Catching Third-Gear Road-Pull Knock
 
-- **Who**: Tuner working with an attached coding agent (Claude Code, Antigravity, Cursor, Codex CLI, or VS Code Copilot) offline.
-- **Scenario & Steps**:
-  1. In the Calm Cockpit workbench (or via CLI), click **Copy Agent Brief** on a problematic load cell, drive session, or bookmarked tuning issue.
-  2. Paste the brief into your coding agent, or let the agent inspect the same session, ROM family, and heritage citations directly through the three offline MCP servers (`ecu-telemetry`, `hc11-emulator`, `chrysler-heritage`).
-  3. The agent inspects the Behavioral Twin math, checks which SCI offsets are corroborated for that specific controller manifest, and proposes a targeted adjustment in simulation.
-- **Outcome**: The coding agent starts with exact hardware profile metadata, clean load-cell statistics, and zero-GPS context—producing reproducible, manifest-backed analysis rather than generic tuning advice.
-- **Why Guesswork / Blind AI Fails**: Pasting unformatted CSV fragments or asking an ungrounded AI "why does my Turbo Dodge ping at 15 psi?" invites hallucinated memory addresses, mixed-up SMEC vs. SBEC offsets, and inadvertent leakage of raw GPS coordinates from drive logs.
-
----
-
-## `UC-03` — Verify a Calibration Candidate Before Burning a Chip
-
-- **Who**: Calibration engineer (with optional agent assistance) preparing a revised `32 KB` ROM image before touching an EPROM programmer.
-- **Scenario & Steps**:
-  1. Prototype the fuel, spark, or wastegate change in the Python Behavioral Twin (`rom/models/*_twin.py`) and mirror the edit in the splayed `68HC11` assembly modules.
-  2. Run the round-trip SHA-256 baseline check, bit-exact twin parity test, and `m68hc11` replay against the recorded GPS-stripped road slice.
-  3. Run a Sobol / Optuna Monte Carlo sweep across cold, heat-soaked, low-voltage, and peak-boost corners, then run the staging safety gate.
-  4. Review the generated `REPORT.md` and candidate binary inside `staging/candidates/<build_id>/` before copying the manual bench flash command.
-- **Outcome**: A verified candidate ROM sits in the Staging Pen with proof of `< 11 ms` loop timing, valid `$FFC0`–`$FFFF` interrupt vectors, intact rev/boost clamps (`<= 8160 RPM`), and zero 8-bit overflow wraps—leaving the physical burn strictly in human hands.
-- **Why Guesswork / Blind AI Fails**: Hand-patching hex bytes without a full loop-time and carry-flag audit can cause an 8-bit counter to wrap (`0xFF -> 0x00`), silently turn knock retard into dangerous spark advance, corrupt reset vectors so the car will not start, or push main-loop execution past the `11 ms` real-time ceiling.
+- **Who**: A weekend Turbo Chrysler owner and a passenger-seat friend road-tuning a 1989 Daytona Shelby (`SMEC`) or 1991 Spirit R/T (`SBEC`) on an open stretch of highway.
+- **Real-World Goal**: Pinpoint a fleeting third-gear ping under boost without staring at a laptop screen or guessing across the entire fuel map.
+- **How It Plays Out**:
+  1. They plug in the read-only diagnostic cable and start a live drive recording.
+  2. The moment the driver hears light knock or feels a hesitation at full boost in third gear, the passenger taps the single-key road bookmark.
+  3. Back in the garage, they open the `RPM × Boost` Load-Cell Grid, jump straight to the bookmarked second, and inspect boost, air-fuel behavior, intake charge temperature, and knock timing pull in that exact cell.
+  4. They save a short, GPS-free road slice tied to that tuning issue so any future fix can be replayed against the real event.
+- **Why Guesswork or Ungrounded AI Fails**: Scrolling through thousands of raw log rows by eye misses brief lean spikes and transient knock events. Worse, a careless script or ungrounded AI often treats an unplugged or unsupported sensor channel as a literal zero instead of missing—chasing phantom problems or dumping extra fuel across every driving speed.
 
 ---
 
-## `UC-04` — Size a Block, Cylinder Head, Injector, and Turbo Combination
+## UC-02 — Handing a Clean Problem Brief to Claude Code
 
-- **Who**: Builder planning or compiling a physical drivetrain setup (`2.2L` / `2.5L` K-block, `2.0L ECC`, or `2.4L EDZ` with `8V` or `16V` heads, transaxle, injectors, and turbocharger).
-- **Scenario & Steps**:
-  1. Open the Drivetrain Builder in the Calm Cockpit workbench (or edit a Draft 2020-12 vehicle profile JSON).
-  2. Select the engine block, cylinder head, transaxle, fuel type, injector preset (from `95` BATOFF presets), and turbocharger (from `145` calibrated compressor maps and `5` Chrysler OEM presets).
-  3. Run `profile compile` to evaluate 3-tier Mopar block/head compatibility, rail-pressure fuel scaling, injector battery-offset (`BATOFF`) monotonicity, and compressor surge/choke margins overlaid with real `load_cell_rollups`.
-- **Outcome**: Viable native pairings (`BOLT_ON_NATIVE`) compile cleanly; hybrid swaps (`HYBRID_MACHINING_REQUIRED`, such as `Neon ECC` or `2.4L EDZ` DOHC heads on `2.2L`/`2.5L` blocks) surface the mandatory 7-item Swap Advisory Checklist; impossible combinations (`INCOMPATIBLE`) are hard-blocked before any simulation runs.
-- **Why Guesswork / Blind AI Fails**: Because `2.2L`, `2.5L`, `2.0L ECC`, and `2.4L EDZ` blocks share `4.00 in` (`101.6 mm`) bore spacing, parts look interchangeable on paper—yet bolting an `8V #445/#782` or K-car `16V` head onto a `2.4L EDZ` block fails mechanically, uncalibrated compressor stubs lack valid surge/choke bounds, and ignoring fuel-rail pressure scaling or injector short-pulse knees skews fueling across every load cell.
-
----
-
-## `UC-05` — Check 60-Way SMEC vs. SBEC Bench Wiring Before Applying Power
-
-- **Who**: Human tuner preparing a bench harness, isolation cable, or chip-reading session on a Chrysler 60-way ECU connector.
-- **Scenario & Steps**:
-  1. Query the Living Heritage Wiki or `chrysler-heritage` lookup for the exact ECU part number, model year, and 60-way pin assignment.
-  2. Review the Pin 11 safety matrix and variant pinout notes (Pins `2`, `3`, `25`, `45`) alongside `SECURITY.md`.
-  3. Visually confirm the controller generation (`SMEC` vs. `SBEC`) and measure Pin 11 continuity to ground with a multimeter **before** energizing `+12V` or `+21V` bootstrap/programming lines or attaching an FTDI serial adapter.
-- **Outcome**: Verified controller identification and meter-confirmed ground isolation prevent direct shorts on SBEC Pin 11 and protect both the ECU `68HC11` port pins and the host laptop's USB controller.
-- **Why Guesswork / Blind AI Fails**: On SMEC harnesses Pin 11 is unpopulated/open, whereas on SBEC harnesses Pin 11 can be tied directly to ground—so a generic "apply +12V/+21V to Pin 11" instruction from memory or an unverified AI causes an immediate direct ground short, melted harness wiring, or fried hardware. Similarly, swapping Pins `2`/`3` (`CTS` vs. `Knock`) or overlooking Pin `25`/`45` model-year differences leads to miswired bench harnesses.
+- **Who**: A do-it-yourself tuner sitting at a garage desk with Claude Code (or another AI coding assistant) open offline.
+- **Real-World Goal**: Give the AI assistant complete, trustworthy facts about a hot-weather lean spot or timing pull so it can inspect the real calibration behavior instead of reciting generic forum advice.
+- **How It Plays Out**:
+  1. From the workbench, the tuner clicks **Copy Agent Brief** on the troubled load cell, drive session, or bookmarked road issue.
+  2. They paste the brief into Claude Code (or let the attached assistant read the verified session and heritage references directly).
+  3. Because the brief includes the exact car build, controller generation, clean grid statistics, and explicitly marked missing sensors—with all GPS coordinates and personal details stripped—the assistant inspects the Behavioral Twin math and proposes a targeted, testable adjustment.
+- **Why Guesswork or Ungrounded AI Fails**: Pasting messy raw log fragments or asking an ungrounded AI "why does my Turbo Dodge ping at 15 psi?" invites invented memory locations, mixed-up `SMEC` versus `SBEC` rules, and accidental sharing of home addresses hidden in drive logs.
 
 ---
 
-## `UC-06` — Curate and Verify Heritage Sources Without Polluting the Knowledge Base
+## UC-03 — Planning a Compatible Block, Cylinder Head, Injector, and Turbo Upgrade
 
-- **Who**: Maintainer or heritage curator ingesting factory service manuals, TSBs, compressor maps, or archived enthusiast sites.
-- **Scenario & Steps**:
-  1. Queue cleanroom discovery leads (`knowledge/discovery_leads*.yaml`), fetch raw archives into gitignored `data/heritage_raw/`, and run document/web curation pipelines.
-  2. Inspect Mermaid schematic gate verdicts (`VERIFIED` vs. `NEEDS_HUMAN_REVIEW`), keeping uncorroborated diagrams quarantined until human sign-off.
-  3. Rebuild the local hybrid index (`heritage build-index`) and validate the `29`-page `wiki/` portal tree (`heritage sync-wiki --validate-only`).
-- **Outcome**: Only tier-tagged, PII-scrubbed, provenance-backed facts enter `knowledge/` and `wiki/`, while copyrighted factory scans stay out of git and unsupported queries abstain cleanly with **No Verified Source Match**.
-- **Why Guesswork / Blind AI Fails**: Scraping the open web blindly ingests hijacked domains (`turbo-mopar.net`, `homemadeturbo.com`), leaks personal names/receipts into git history, mixes unverified forum speculation with factory specs, and lets diagram generators invent pin numbers or hex addresses that never existed in Chrysler documentation.
+- **Who**: An engine builder mapping out a winter street-and-strip drivetrain upgrade for a classic front-wheel-drive Turbo Mopar.
+- **Real-World Goal**: Confirm that a chosen engine block, cylinder head, transaxle, injector set, and turbocharger work together before paying for machine work or ordering parts.
+- **How It Plays Out**:
+  1. Inside the Drivetrain Builder, the builder selects a candidate block (`2.2L` or `2.5L` K-block, `2.0L`, or `2.4L`), cylinder head (eight-valve or sixteen-valve), fuel type, injector set, and turbocharger compressor map.
+  2. LogicAIDE checks mechanical block-to-head compatibility, fuel-rail pressure scaling, injector low-pulse behavior, and turbo surge and choke margins overlaid against real recorded `RPM × Boost` load cells.
+  3. Native bolt-on combinations clear immediately; hybrid pairings (such as adapting a twin-cam head onto an older `2.2L` or `2.5L` block) surface a mandatory swap and machining checklist; impossible combinations are blocked before a single wrench turns.
+- **Why Guesswork or Ungrounded AI Fails**: Because `2.2L`, `2.5L`, `2.0L`, and `2.4L` blocks all share `4.00 in` (`101.6 mm`) bore spacing, parts look interchangeable on paper—yet bolting an eight-valve or early K-car sixteen-valve head onto a `2.4L` block fails mechanically due to deck, coolant, and oil passage mismatches. Guessing with uncalibrated turbo curves or ignoring rail-pressure and injector response differences skews fueling across every load cell.
+
+---
+
+## UC-04 — Proving a New Tune Is Safe Before Burning a Chip
+
+- **Who**: A home calibrator preparing a revised chip image for a modified Turbo Chrysler before touching a chip programmer.
+- **Real-World Goal**: Prove that a fuel, spark, or wastegate change runs accurately and safely across every extreme before putting real hardware at risk.
+- **How It Plays Out**:
+  1. The calibrator models the adjustment in the Behavioral Twin and verifies bit-for-bit parity against the factory controller on the recorded GPS-free road slice.
+  2. The Virtual Chip Simulator sweeps thousands of extreme operating corners—freezing cold starts, heat-soaked pulls, weak battery voltage, and peak boost.
+  3. Once simulation proves the controller stays cleanly inside its real-time timing budget with intact rev and boost limits, the candidate image enters the Staging Pen alongside a human-readable safety audit report and a manual bench checklist.
+  4. Only after reading the audit report does the human owner burn the chip manually on the bench.
+- **Why Guesswork or Ungrounded AI Fails**: Hand-patching bytes without a full simulation sweep can cause an arithmetic counter to wrap so heavy knock retard flips into dangerous spark advance, corrupt startup checks so the car will not fire, or slow down the main engine loop until fueling and timing fall behind real engine speed.
+
+---
+
+## UC-05 — Checking Sixty-Way Pin 11 Safety Before Powering a Bench Harness
+
+- **Who**: A bench tuner wiring up a sixty-way bench harness, isolation cable, or chip-reading adapter on a shop table.
+- **Real-World Goal**: Energize a spare `SMEC` or `SBEC` controller safely on the bench without shorting the power supply, melting harness wires, or frying a laptop USB controller.
+- **How It Plays Out**:
+  1. Before connecting power, the tuner checks the Living Heritage Wiki for the exact controller part number, model year, and sixty-way pin layout.
+  2. They review the Pin 11 safety guidance and model-year wiring differences (such as coolant, knock, and auxiliary pins) alongside the bench safety checklist.
+  3. They visually confirm whether the controller is a `SMEC` or `SBEC` and verify Pin 11 continuity to ground with a multimeter before energizing battery or programming voltage.
+- **Why Guesswork or Ungrounded AI Fails**: On `SMEC` harnesses Pin 11 is open and unpopulated, whereas on `SBEC` harnesses Pin 11 can be tied directly to ground—so following a half-remembered tip or an unverified AI instruction to apply voltage to Pin 11 causes an immediate direct short, melted harness wiring, and damaged controller or laptop electronics.
+
+---
+
+## UC-06 — Preserving Trustworthy Chrysler Turbo Heritage Without Polluting the Knowledge Base
+
+- **Who**: An enthusiast archivist or maintainer adding factory service manuals, technical bulletins, turbo compressor maps, and classic enthusiast archives to the shared knowledge base.
+- **Real-World Goal**: Keep decades of Chrysler Turbo knowledge searchable and accurate without letting hijacked domain spam, private owner info, or internet myths corrupt the wiki.
+- **How It Plays Out**:
+  1. The archivist gathers vetted factory references and archived enthusiast pages into a clean local intake area, keeping copyrighted factory scans out of the shared repository.
+  2. Curation checks strip personal names and receipts, tag every fact with its source tier, and hold uncorroborated wiring diagrams for human sign-off before publishing.
+  3. When a tuner later queries a pinout or specification that lacks verified primary backing, the Living Heritage Wiki abstains cleanly with **No Verified Source Match** rather than inventing an answer.
+- **Why Guesswork or Ungrounded AI Fails**: Scraping the open web blindly pulls in hijacked domain-squatter sites, leaks personal owner details into shared history, mixes forum speculation together with factory specifications, and lets diagram generators invent pin numbers or internal addresses that never existed in Chrysler documentation.

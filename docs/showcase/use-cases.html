@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="white">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>(function(){try{var s=localStorage.getItem('logicaide-theme')||localStorage.getItem('theme');var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;var t=(s==='dark'||s==='white')?s:(d?'dark':'white');document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="color-scheme"]');if(m)m.setAttribute('content',t==='dark'?'dark':'light');}catch(e){}})();</script>
+  <link rel="icon" href="data:," />
+  <title>Use Cases — LogicAIDE Progressive Documentation Guide</title>
+  <link rel="stylesheet" href="showcase.css" />
+  <script src="showcase.js" defer></script>
+  <script src="diagrams.js" defer></script>
+</head>
+<body>
+  <a href="#main-stage" class="skip-link">Skip to chapter content</a>
+
+  <header class="va-shell-topbar" role="banner">
+    <div class="topbar-left">
+      <button type="button" id="rail-toggle" class="topbar-btn rail-trigger" aria-label="Open chapter navigation" aria-expanded="false" aria-controls="section-rail">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <a class="topbar-brand" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="2"/>
+          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>
+        </svg>
+        <span>LogicAIDE</span>
+        <span class="topbar-sub">1986–1993 Turbo Mopar Guide</span>
+      </a>
+    </div>
+    <div class="topbar-right">
+      <span class="va-pill" data-variant="status" data-state="nominal">Deadbolt Armed</span>
+      <button type="button" id="theme-toggle" class="topbar-btn" aria-pressed="false" aria-label="Switch to Garage Dark theme">
+        <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+          <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+          <line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/>
+          <line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/>
+        </svg>
+        <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>
+        </svg>
+        <span id="theme-label">Garage Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+  <div class="va-stage" data-width="workbench">
+    <div class="workbench-shell">
+      <aside id="section-rail" class="va-side-rail" aria-label="Guide Chapters">
+        <div class="rail-head">
+          <span class="va-kicker">Progressive Guide</span>
+          <button type="button" id="drawer-close" class="topbar-btn rail-close-btn" aria-label="Close chapter navigation">Close</button>
+        </div>
+        <nav class="rail-nav" aria-label="Chapters">
+          <a class="rail-link" href="index.html"><span>01. Overview</span><span class="va-meta-inline">L1</span></a>
+          <a class="rail-link" href="concepts.html"><span>02. Core Concepts</span><span class="va-meta-inline">L2</span></a>
+          <a class="rail-link" href="use-cases.html" aria-current="page"><span>03. Use Cases</span><span class="va-meta-inline">L3</span></a>
+          <a class="rail-link" href="workflows.html"><span>04. Workflows</span><span class="va-meta-inline">L4</span></a>
+          <a class="rail-link" href="getting-started.html"><span>05. Getting Started</span><span class="va-meta-inline">L5</span></a>
+          <a class="rail-link" href="architecture.html"><span>06. Architecture &amp; Specs</span><span class="va-meta-inline">L6</span></a>
+        </nav>
+        <div class="rail-divider">
+          <div class="rail-meta">Org: turbo-mopar</div>
+          <div class="rail-meta">Bench: uv run logicaide workbench</div>
+          <div class="rail-meta"><a class="rail-ext-link" href="https://github.com/turbo-mopar/logic-aide">GitHub Repository</a></div>
+          <div class="rail-meta"><a class="rail-ext-link" href="https://github.com/turbo-mopar/logic-aide/wiki">29-Page Heritage Wiki</a></div>
+        </div>
+      </aside>
+
+      <main id="main-stage" class="main-col" tabindex="-1">
+        <section class="hero-card" aria-labelledby="hero-title">
+          <div class="hero-head">
+            <div>
+              <span class="va-kicker">Layer 3 of 6 · Real Garage Outcomes</span>
+              <h1 id="hero-title" class="va-editorial-h1">Six Garage Stories: Real Goals Without Guesswork</h1>
+            </div>
+            <span class="va-pill" data-variant="tag">Chapter 03 / 06</span>
+          </div>
+          <p class="hero-lead">Follow six everyday tuning, upgrade, safety, and archiving goals—seeing who does what, what outcome lands on the bench, and why ungrounded AI or guesswork fails.</p>
+        </section>
+
+<div class="panel-body">
+  <header class="chapter-intro">
+    <p class="chapter-kicker">Chapter 3 &mdash; Use Cases</p>
+    <h2>Six Garage Stories: Real Goals Without Guesswork</h2>
+    <p>
+      Each story follows a Turbo Chrysler owner, engine builder, or bench tuner from a concrete
+      garage problem to a verified bench outcome&mdash;and shows why guesswork or an ungrounded
+      assistant fails.
+    </p>
+  </header>
+
+  <div class="story-grid">
+    <article class="story-card">
+      <div class="card-hdr">
+        <span class="va-pill" data-variant="tag">UC-01</span>
+        <h3>Catching Third-Gear Road-Pull Knock</h3>
+      </div>
+      <p><strong>Who:</strong> A weekend Turbo Chrysler owner and passenger-seat co-driver road-tuning a 1989 Daytona Shelby or 1991 Spirit R/T.</p>
+      <p><strong>Real-World Car Goal:</strong> Pinpoint a fleeting third-gear knock event under boost without staring at a laptop or guessing across the entire fuel map.</p>
+      <p><strong>How It Plays Out:</strong> They plug in the read-only cable, start recording, and tap a single-key bookmark when third-gear ping hits. Back in the garage, they open the RPM &times; Boost load-cell grid, jump straight to that bookmarked second, inspect boost, air-fuel behavior, charge temperature, and timing pull, and save a short GPS-free road slice for replay.</p>
+      <p><strong>Why Guesswork or Ungrounded AI Fails:</strong> Scanning thousands of raw log rows by eye misses brief lean spikes, while careless scripts or ungrounded AI treat unplugged or unsupported sensors as zero instead of missing&mdash;chasing phantom problems or over-fueling every driving speed.</p>
+    </article>
+
+    <article class="story-card">
+      <div class="card-hdr">
+        <span class="va-pill" data-variant="tag">UC-02</span>
+        <h3>Handing a Clean Problem Brief to Claude Code</h3>
+      </div>
+      <p><strong>Who:</strong> A do-it-yourself tuner sitting at a garage desk with Claude Code open offline.</p>
+      <p><strong>Real-World Car Goal:</strong> Give the assistant complete, accurate facts about a hot-weather lean spot or timing pull instead of getting generic forum guesswork.</p>
+      <p><strong>How It Plays Out:</strong> The tuner clicks <strong>Copy Agent Brief</strong> on the troubled load cell, drive session, or bookmarked road slice and pastes it into Claude Code. Because the brief pairs the exact vehicle build and controller generation with clean grid statistics and explicitly flagged missing sensors&mdash;with GPS coordinates and personal details stripped&mdash;the assistant inspects the behavioral twin and proposes a targeted, testable fix.</p>
+      <p><strong>Why Guesswork or Ungrounded AI Fails:</strong> Pasting messy log fragments or asking an ungrounded chatbot why a Turbo Dodge pings at boost invites invented calibration details, mixed-up controller generations, and accidental leaks of home coordinates hidden in raw logs.</p>
+    </article>
+
+    <article class="story-card">
+      <div class="card-hdr">
+        <span class="va-pill" data-variant="tag">UC-03</span>
+        <h3>Planning a Compatible Block, Cylinder Head, Injector &amp; Turbo Upgrade</h3>
+      </div>
+      <p><strong>Who:</strong> An engine builder mapping out a winter street-and-strip drivetrain upgrade for a classic front-wheel-drive Turbo Mopar.</p>
+      <p><strong>Real-World Car Goal:</strong> Confirm that a chosen engine block, cylinder head, transaxle, injector set, and turbocharger actually fit and fuel cleanly before paying for machine work or ordering parts.</p>
+      <p><strong>How It Plays Out:</strong> Inside the Drivetrain &amp; Thermo Checker, the builder pairs a 2.2L, 2.5L, 2.0L, or 2.4L block with an 8-valve or 16-valve head, selects transaxle gearing and E10 or E85 fuel, and overlays recorded pulls against calibrated compressor surge and choke boundaries. Native bolt-on builds clear immediately, hybrid swaps surface a seven-step machining checklist, and impossible pairings block upfront.</p>
+      <p><strong>Why Guesswork or Ungrounded AI Fails:</strong> Because 2.2L, 2.5L, 2.0L, and 2.4L blocks share 4.00 in bore spacing, mismatched parts look interchangeable on paper&mdash;yet bolting an older K-car head onto a tall-deck 2.4L block fails on deck oil and coolant passages, while uncalibrated compressor curves skew fueling across every load cell.</p>
+    </article>
+
+    <article class="story-card">
+      <div class="card-hdr">
+        <span class="va-pill" data-variant="tag">UC-04</span>
+        <h3>Proving a New Tune Is Safe Before Burning a Chip</h3>
+      </div>
+      <p><strong>Who:</strong> A home calibrator preparing a revised chip image for a modified Turbo Chrysler before touching a chip programmer.</p>
+      <p><strong>Real-World Car Goal:</strong> Prove that fuel, spark, and boost adjustments behave cleanly across every driving extreme before putting real hardware at risk.</p>
+      <p><strong>How It Plays Out:</strong> The calibrator replays the GPS-free road slice in the Behavioral Twin to confirm bit-exact controller parity, then runs the Virtual Chip Simulator across cold starts, heat-soaked pulls, weak battery voltage, and peak boost. Once real-time timing margins and rev/boost limits pass, the candidate enters the Staging Pen with a human-readable safety audit report for manual chip burning.</p>
+      <p><strong>Why Guesswork or Ungrounded AI Fails:</strong> Hand-editing calibration values without full corner sweeps can let heavy knock retard wrap around into dangerous spark advance, break startup self-checks so the engine will not fire, or slow the controller loop until timing falls behind engine speed.</p>
+    </article>
+
+    <article class="story-card">
+      <div class="card-hdr">
+        <span class="va-pill" data-variant="tag">UC-05</span>
+        <h3>Checking Sixty-Way Pin 11 Safety Before Powering a Bench Harness</h3>
+      </div>
+      <p><strong>Who:</strong> A bench tuner wiring a sixty-way bench harness, isolation cable, or chip adapter on a shop table.</p>
+      <p><strong>Real-World Car Goal:</strong> Energize a spare SMEC or SBEC controller safely on the bench without shorting the power supply, melting harness wires, or damaging a laptop port.</p>
+      <p><strong>How It Plays Out:</strong> Before flipping power on, the tuner opens the Reference Wiki for the exact controller part number, model year, and sixty-way connector layout. They review the Pin 11 safety note and model-year wiring differences, visually confirm whether the controller is SMEC or SBEC, and verify Pin 11 continuity to ground with a multimeter before applying battery or programming voltage.</p>
+      <p><strong>Why Guesswork or Ungrounded AI Fails:</strong> On SMEC harnesses Pin 11 is open and unpopulated, whereas on SBEC harnesses Pin 11 can be tied directly to ground&mdash;so following an unverified tip or AI guess to feed voltage onto Pin 11 causes an immediate direct short across the bench supply.</p>
+    </article>
+
+    <article class="story-card">
+      <div class="card-hdr">
+        <span class="va-pill" data-variant="tag">UC-06</span>
+        <h3>Preserving Trustworthy Chrysler Turbo Heritage</h3>
+      </div>
+      <p><strong>Who:</strong> An enthusiast archivist or maintainer adding factory manuals, technical bulletins, turbo maps, and classic community notes to the shared bench library.</p>
+      <p><strong>Real-World Car Goal:</strong> Keep decades of Chrysler Turbo reference material searchable and trustworthy without letting hijacked domains, private owner info, or internet myths corrupt the wiki.</p>
+      <p><strong>How It Plays Out:</strong> Vetted factory references and archived community pages pass through cleanroom checks that strip personal details, tag every fact with its evidence tier, and hold uncorroborated wiring diagrams for human sign-off. Whenever a later question lacks solid primary backing, the wiki refuses to guess and replies with <strong>No Verified Source Match</strong>.</p>
+      <p><strong>Why Guesswork or Ungrounded AI Fails:</strong> Blind web scraping pulls in squatter domains, leaks owner details into shared history, blends forum speculation with factory specifications, and lets ungrounded generators invent connector pins or internal locations that never existed in Chrysler documentation.</p>
+    </article>
+  </div>
+</div>
+
+      <nav class="chapter-pager" aria-label="Chapter Progression">
+        <a class="chapter-btn" href="concepts.html">&larr; Previous: Core Concepts</a>
+        <a class="chapter-btn chapter-btn-primary" href="workflows.html">Next: Chapter 4 — Workflows &rarr;</a>
+      </nav>
+      </main>
+    </div>
+
+    <footer id="site-footer" class="site-footer">
+      <span>LogicAIDE · <a href="https://github.com/turbo-mopar/logic-aide">turbo-mopar/logic-aide</a> · <a href="https://turbo-mopar.github.io/logic-aide/">Live Guide</a></span>
+      <span>Human-Only Hardware Deadbolt · Zero Automated Flashing</span>
+    </footer>
+  </div>
+
+  <div id="live-announcer" class="va-sr-only" aria-live="polite"></div>
+</body>
+</html>

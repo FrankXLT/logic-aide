@@ -28,6 +28,12 @@ dependencies = [
 [project.scripts]
 logicaide = "logicaide.cli:main"
 
+[project.urls]
+Homepage = "https://turbo-mopar.github.io/logic-aide/"
+Documentation = "https://turbo-mopar.github.io/logic-aide/"
+Repository = "https://github.com/turbo-mopar/logic-aide"
+Issues = "https://github.com/turbo-mopar/logic-aide/issues"
+
 [dependency-groups]
 dev = [
     "pytest>=8.0",

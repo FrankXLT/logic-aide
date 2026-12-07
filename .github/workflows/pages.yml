@@ -30,11 +30,19 @@ jobs:
           set -euo pipefail
           rm -rf _site
           mkdir -p _site
-          cp docs/showcase/index.html docs/showcase/showcase.css docs/showcase/showcase.js _site/
+          cp -R docs/showcase/. _site/
           : > _site/.nojekyll
+          test ! -e _site/CNAME
           test -f _site/index.html
+          test -f _site/concepts.html
+          test -f _site/use-cases.html
+          test -f _site/workflows.html
+          test -f _site/getting-started.html
+          test -f _site/architecture.html
           test -f _site/showcase.css
           test -f _site/showcase.js
+          test -f _site/diagrams.js
+          test -f _site/drivetrain.js
           test -f _site/.nojekyll
 
       - name: Configure GitHub Pages

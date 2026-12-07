@@ -1,0 +1,93 @@
+<div class="panel-body">
+  <header class="chapter-intro">
+    <p class="chapter-kicker">Chapter 2 &mdash; Core Concepts</p>
+    <h2>Everyday Building Blocks in Order</h2>
+    <p>
+      From the diagnostic connector under the hood to the chip programmer on your
+      workbench, seven building blocks keep vintage turbo tuning accurate, repeatable,
+      and safe from accidental writes.
+    </p>
+  </header>
+
+  <div class="grid-2">
+    <article class="va-card">
+      <span class="va-pill" data-variant="tag">Concept 1</span>
+      <h3>1. Factory Logic Modules</h3>
+      <p>
+        Covers the three factory controller families used across
+        <strong>1986&ndash;1993 Turbo Chryslers</strong>: early two-box Logic Modules
+        (<code>LM</code>), mid-era Single Module Engine Controllers (<code>SMEC</code>),
+        and later Single Board Engine Controllers (<code>SBEC</code>). Each generation
+        speaks its own diagnostic cadence, so the bench identifies the module family first
+        before decoding any channel.
+      </p>
+    </article>
+
+    <article class="va-card">
+      <span class="va-pill" data-variant="tag">Concept 2</span>
+      <h3>2. Read-Only High-Speed Data Logging &amp; Dead-Sensor Quarantine</h3>
+      <p>
+        Telemetry streams one way from the diagnostic bus at high speed without ever
+        sending control commands back to the engine. When a sensor is unplugged, damaged,
+        or unsupported on a given year, that channel stays <strong>missing</strong> rather
+        than becoming a fake zero&mdash;so dead wiring never looks like zero boost or
+        freezing coolant.
+      </p>
+    </article>
+
+    <article class="va-card">
+      <span class="va-pill" data-variant="tag">Concept 3</span>
+      <h3>3. The Load-Cell Grid</h3>
+      <p>
+        Logged runs are organized onto an <code>RPM &times; Boost</code> map so you can
+        compare back-to-back pulls under matched load conditions. Side-by-side cells
+        expose fuel drift, spark retard, and heat-soaked runs across track passes or
+        street tuning loops without squinting at raw scrolling traces.
+      </p>
+    </article>
+
+    <article class="va-card">
+      <span class="va-pill" data-variant="tag">Concept 4</span>
+      <h3>4. The Behavioral Twin &amp; Virtual Chip Simulator</h3>
+      <p>
+        Before a proposed calibration touches real hardware, a behavioral twin verifies
+        reference module behavior bit for bit. The virtual chip simulator then runs virtual
+        corner sweeps across cold starts, cruise transitions, and high-boost pulls so risky
+        edges are caught on your desk before burning silicon.
+      </p>
+    </article>
+
+    <article class="va-card">
+      <span class="va-pill" data-variant="tag">Concept 5</span>
+      <h3>5. Privacy-Clean Agent Briefs</h3>
+      <p>
+        When you choose to consult an offline coding agent, the bench compiles a stripped,
+        GPS-free, personal-info-free summary packet first. Location traces, drive dates,
+        and owner identifiers are removed before anything reaches the assistant, leaving
+        only engine behavior and calibration diffs.
+      </p>
+    </article>
+
+    <article class="va-card">
+      <span class="va-pill" data-variant="tag">Concept 6</span>
+      <h3>6. The One-Way Staging Pen &amp; Hardware Deadbolt</h3>
+      <p>
+        Every proposed tune lands in a one-way waiting room and stops there. The
+        <strong>Hardware Deadbolt</strong> keeps both the logging cable and any coding
+        agent physically isolated from chip programmers; only human review and a manual
+        chip burn can move a staged image onto silicon.
+      </p>
+    </article>
+
+    <article class="va-card">
+      <span class="va-pill" data-variant="tag">Concept 7</span>
+      <h3>7. The Citation-Checked Living Heritage Wiki</h3>
+      <p>
+        Decades of Chrysler turbo community findings and factory service references live in
+        a citation-checked knowledge base attached to the bench. Whenever a question lacks
+        direct, verified evidence in those records, the wiki refuses to guess and abstains
+        with <strong>No Verified Source Match</strong>.
+      </p>
+    </article>
+  </div>
+</div>

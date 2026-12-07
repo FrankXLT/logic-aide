@@ -1,4 +1,4 @@
-# LogicAIDE System Architecture (`ARCHITECTURE.md`)
+# Layer 6 — Physical-World Bridge & System Architecture (`ARCHITECTURE.md`)
 
 LogicAIDE is a **physical-world engineering bridge** structured as a **six-layer deterministic pipeline** across **five hard trust enclaves**. It connects real 1988–1993 Turbo Chrysler hardware (`SMEC` and `SBEC`) to offline simulation, curated heritage knowledge, and AI-assisted analysis—while keeping physical flashing strictly behind a human-only **Hardware Deadbolt**.
 
@@ -8,16 +8,16 @@ LogicAIDE is a **physical-world engineering bridge** structured as a **six-layer
 
 Every live session crosses five physical and software components:
 
-1. **Car 60-Way Harness + Read-Only Serial Cable**: Connects the vehicle's `62.5 kbaud` (`62.5k`) SCI diagnostic bus through an electrically isolated serial interface in **strictly read-only** mode (`7812.5`-baud echoed handshake stepping to `62,500`-baud polling). Automated code is barred from opening write/flash ports or sending bootstrap/override opcodes.
-2. **SQLite + Parquet Stores (`data/`)**: Persists 30-second Zstd-compressed Parquet drive chunks (`data/drives/`), DuckDB-queried `load_cell_rollups`, SQLite `vehicles` / `vehicle_profile_revisions` / `tuning_issues` / `optimization_campaigns`, and the local `data/heritage_index.sqlite` knowledge index.
+1. **Driveway Car 60-Way Harness + Read-Only Serial Cable**: Connects the vehicle's `62.5 kbaud` (`62.5k`) SCI diagnostic bus through an electrically isolated serial interface in **strictly read-only** mode (`7812.5`-baud echoed handshake stepping to `62,500`-baud polling). Automated code is barred from opening write/flash ports or sending bootstrap/override opcodes.
+2. **Local SQLite + Parquet Stores (`data/`)**: Persists 30-second Zstd-compressed Parquet drive chunks (`data/drives/`), DuckDB-queried `load_cell_rollups`, SQLite `vehicles` / `vehicle_profile_revisions` / `tuning_issues` / `optimization_campaigns`, and the local `data/heritage_index.sqlite` knowledge index.
 3. **Local Browser Workbench (`src/logicaide/workbench/`)**: Serves the offline Quiet UI `v9.5.0` Calm Cockpit (`uv run logicaide workbench`) with Readiness audits, `16x16` load-cell diffs, drivetrain/compressor overlays, and 1-click GPS/PII-free **Agent Briefs**.
-4. **Three Offline MCP Servers (`mcp_servers/`, `.mcp.json`)**: Exposes `ecu-telemetry` (`6` tools), `hc11-emulator` (`6` tools), and `chrysler-heritage` (`7` tools) over `--stdio` JSON-RPC, sharing 100% of their underlying modules with the `uv run logicaide` CLI.
+4. **Offline Claude Code Terminal & Three MCP Servers (`mcp_servers/`, `.mcp.json`)**: Connects Claude Code (`/employ`, `/test-drill`, `/develop`) to `ecu-telemetry` (`6` tools), `hc11-emulator` (`6` tools), and `chrysler-heritage` (`7` tools) over `--stdio` JSON-RPC, sharing 100% of their underlying modules with the `uv run logicaide` CLI.
 5. **Manual Bench Chip Programmer (Human-Only)**: Completely air-gapped from AI agents and automated scripts. Candidates stop in `staging/candidates/<build_id>/`; only the human operator verifies 60-way Pin 11 continuity and board ID before burning or installing a chip (`ostrich2`, `minipro`, etc.).
 
 ```mermaid
 flowchart TB
     subgraph E1["Enclave 1: Hardware & Baselines (Human-Only)"]
-        Car["Car 60-Way Harness + Isolated Serial Cable"]
+        Car["Driveway Car 60-Way Harness + Read-Only Cable"]
         Programmer["Manual Bench Chip Programmer"]
         Baselines["rom/inputs/ & rom/stock_baselines/ (Immutable)"]
     end
@@ -37,7 +37,7 @@ flowchart TB
     end
 
     subgraph E5["Enclave 5: Staging Pen & Workbench"]
-        UI["Local Browser Workbench + 3 Offline MCP Servers"]
+        UI["Local Browser Workbench + Offline Claude Code & 3 MCPs"]
         Pen["staging/candidates/ (REPORT.md + Checksum + Flash CLI)"]
     end
 
@@ -114,15 +114,17 @@ flowchart TB
 - [ ] **`$FFC0`–`$FFFF` vector integrity**: Reset and interrupt vectors resolve to valid ROM entrypoints.
 - [ ] **Mopar 3-tier drivetrain guard**: `BOLT_ON_NATIVE` vs. `HYBRID_MACHINING_REQUIRED` swap checklist enforced, and `INCOMPATIBLE` block/head pairings (e.g., `8V #445/#782` on `2.4L EDZ`) hard-blocked.
 - [ ] **GPS stripped**: `tests/fixtures/` and `staging/candidates/` contain zero raw GPS coordinates.
-- [ ] **UI contract verified**: Workbench & `docs/showcase/` pass `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py`.
+- [ ] **UI contract verified**: Workbench passes `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py`; the rebuilt 6-chapter Progressive Guide (`docs/showcase/*.html`) passes `audit_quiet_html.py` and `verify_visual_contract.py`.
 
 ---
 
-## Detailed Specifications
+## Layer 7 — Formal Engineering Specifications & Living Heritage Wiki
 
 - [`docs/specs/DATA_MODEL_AND_MCP.md`](docs/specs/DATA_MODEL_AND_MCP.md) — SQLite/Parquet schemas, Agent Briefs, and 19-tool FastMCP contracts
 - [`docs/specs/VEHICLE_AND_TURBO_SPEC.md`](docs/specs/VEHICLE_AND_TURBO_SPEC.md) — Mopar 3-tier matrix, injector presets, and compressor thermodynamics
 - [`docs/specs/ROM_TWIN_AND_SAFETY_SPEC.md`](docs/specs/ROM_TWIN_AND_SAFETY_SPEC.md) — `68HC11` splaying, Behavioral Twins, Sobol sweeps, and staging gate
 - [`docs/specs/HERITAGE_RAG_AND_WIKI_SPEC.md`](docs/specs/HERITAGE_RAG_AND_WIKI_SPEC.md) — Web/PDF parsers, diagram gate, chunking, embeddings, and RRF retrieval
 - [`docs/specs/UI_AND_VISUAL_CONTRACT.md`](docs/specs/UI_AND_VISUAL_CONTRACT.md) — Calm Cockpit Quiet UI `v9.5.0` layout, themes, and responsive audit rules
+- [`wiki/Home.md`](wiki/Home.md) & [Living Heritage Wiki](https://github.com/turbo-mopar/logic-aide/wiki) — 29-page Chrysler Living Heritage Wiki across `6` portals (`22` validated Mermaid diagrams)
 - [`SECURITY.md`](SECURITY.md) & [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) — Electrical Pin 11 safety rules and `WF-01`–`WF-07` operator contracts
+- [`docs/CLAUDE_CODE_ONBOARDING.md`](docs/CLAUDE_CODE_ONBOARDING.md) — Layer 5 Getting Started, 10 First-Day Drills, and 10 Troubleshooting Cards

@@ -7,7 +7,7 @@ LogicAIDE builds on a **completed `Phase 0` architecture & contract baseline** w
 ## `Phase 0` — Architecture & Contract Baseline (Committed)
 - **Safety & Harness Contracts**: `.claude/settings.json` Hardware Deadbolt (`pyserial` `loop://` allowed; physical `/dev/ttyUSB*`/`COM*` and programmers denied), `.claude/agents/*.md`, `.claude/rules/*.md`, `.claude/skills/*/SKILL.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md`.
 - **Engineering Specifications**: `ARCHITECTURE.md`, `docs/WORKFLOWS.md`, `docs/CONCEPTS.md`, `docs/USE_CASES.md`, and the five `docs/specs/` chapters (`ROM_TWIN_AND_SAFETY_SPEC.md`, `DATA_MODEL_AND_MCP.md`, `VEHICLE_AND_TURBO_SPEC.md`, `HERITAGE_RAG_AND_WIKI_SPEC.md`, `UI_AND_VISUAL_CONTRACT.md`).
-- **Schemas & Showcase**: Draft 2020-12 `profiles/schema/vehicle_build.schema.json`, example vehicle profiles (`profiles/examples/`), `.quiet-ui.md` (`v9.5.0`), and zero-dependency offline showcase `docs/showcase/index.html`.
+- **Schemas & Showcase**: Draft 2020-12 `profiles/schema/vehicle_build.schema.json`, example vehicle profiles (`profiles/examples/`), `.quiet-ui.md` (`v9.5.0`), and the modular 6-chapter progressive guide under `docs/showcase/`.
 - **Implemented `M1`–`M5` Codebase**: `pyproject.toml`, `src/logicaide/`, runnable `uv run logicaide ...` subcommands, `mcp_servers/*.py`, `src/logicaide/workbench/static/` workbench application, and `tests/*.py`.
 
 ---

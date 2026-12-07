@@ -1,0 +1,150 @@
+<div class="panel-body">
+  <section class="va-card" aria-labelledby="ch6-bridge-title">
+    <div class="card-hdr">
+      <h2 id="ch6-bridge-title" class="card-title">Physical-World Bridge Across Five Trust Enclaves</h2>
+      <span class="va-pill" data-variant="tag">6-Layer Pipeline &middot; 5 Enclaves</span>
+    </div>
+    <p>LogicAIDE bridges 1988&ndash;1993 Turbo Chrysler hardware to offline simulation and curated heritage evidence through a deterministic six-layer pipeline partitioned across five trust enclaves. Every stage keeps physical flashing isolated behind a human-only Hardware Deadbolt:</p>
+    <ul class="list-check">
+      <li><strong>Driveway Car &amp; Read-Only Diagnostic Cable:</strong> Polls the <code>62.5 kbaud</code> SCI bus (<code>7812.5</code>-baud handshake stepping to <code>62,500</code>-baud polling) over an electrically isolated read-only link.</li>
+      <li><strong>Local Browser Workbench &amp; Stores:</strong> <code>uv run logicaide workbench</code> serves the local browser cockpit over <code>127.0.0.1:8765</code> backed by SQLite catalogs, <code>30s</code> Zstd Parquet chunks (<code>data/drives/</code>), and <code>data/heritage_index.sqlite</code>.</li>
+      <li><strong>Offline Claude Code Terminal (3 MCP Servers):</strong> Connects <code>/employ</code>, <code>/test-drill</code>, and <code>/develop</code> over <code>--stdio</code> JSON-RPC to <code>ecu-telemetry</code> (6 tools), <code>hc11-emulator</code> (6 tools), and <code>chrysler-heritage</code> (7 tools), sharing 100% logic with <code>uv run logicaide</code>.</li>
+      <li><strong>Manual Bench Chip Programmer (Human-Only):</strong> Air-gapped from all AI agents and automated scripts. Candidates stop in <code>staging/candidates/&lt;build_id&gt;/</code> until a human verifies 60-way Pin 11 continuity and burns the chip manually.</li>
+    </ul>
+  </section>
+
+  <figure class="va-figure-card qe-figure" data-diagram="bridge-enclaves">
+    <div class="va-figure-hdr qe-card-head">
+      <h2 class="qe-fig-title">End-to-End Physical Bridge Across Five Trust Enclaves</h2>
+      <span class="qe-fig-badges">
+        <span class="va-pill" data-variant="tag">ARCHITECTURE</span>
+        <span class="va-pill" data-variant="status" data-state="nominal">Deadbolt Enforced</span>
+      </span>
+    </div>
+    <div class="va-scroll-frame" data-overflow-end="false">
+      <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Physical-world bridge across five trust enclaves">
+        <svg class="qe-svg qe-svg-720" viewBox="0 0 780 180" role="img" aria-label="Five Trust Enclaves Physical-World Bridge">
+          <defs>
+            <marker id="ch6-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-primary)"/>
+            </marker>
+          </defs>
+          <rect x="10" y="24" width="136" height="118" rx="6" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="5,3"/>
+          <text x="78" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">1. HARDWARE</text>
+          <text x="78" y="64" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Car 60-Way + RO</text>
+          <text x="78" y="80" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">rom/inputs/ (RO)</text>
+          <text x="78" y="102" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--accent-focal)">Bench Flasher</text>
+          <text x="78" y="118" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Human-Only</text>
+
+          <rect x="166" y="24" width="136" height="118" rx="6" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="234" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">2. DATA LAKE</text>
+          <text x="234" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">62.5k SCI Poller</text>
+          <text x="234" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">30s Zstd Parquet</text>
+          <text x="234" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">SQLite Rollups</text>
+
+          <rect x="322" y="24" width="136" height="118" rx="6" fill="var(--bg-card)" stroke="var(--accent-focal)" stroke-width="1.5"/>
+          <text x="390" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">3. TWIN &amp; SIM</text>
+          <text x="390" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Splayed 68HC11</text>
+          <text x="390" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">0-LSB Py Twin</text>
+          <text x="390" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Sobol (&lt; 11 ms)</text>
+
+          <rect x="478" y="24" width="136" height="118" rx="6" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="546" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">4. KNOWLEDGE</text>
+          <text x="546" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">3-Tier Provenance</text>
+          <text x="546" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">29-Page Wiki</text>
+          <text x="546" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">FTS5 + vec RAG</text>
+
+          <rect x="634" y="24" width="136" height="118" rx="6" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="5,3"/>
+          <text x="702" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">5. STAGING PEN</text>
+          <text x="702" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Browser Cockpit</text>
+          <text x="702" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">3 MCPs (19 Tools)</text>
+          <text x="702" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">6-Check Gate</text>
+
+          <path d="M 146 83 L 164 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
+          <path d="M 302 83 L 320 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
+          <path d="M 458 83 L 476 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
+          <path d="M 614 83 L 632 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
+          <path d="M 702 142 L 702 164 L 78 164 L 78 144" fill="none" stroke="var(--accent-focal)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ch6-arr)"/>
+          <text x="390" y="159" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--accent-focal)">Human Audit + Pin 11 Check -&gt; Manual Bench Flash</text>
+        </svg>
+      </div>
+      <div class="va-scroll-cue" aria-hidden="true">Scroll &rarr;</div>
+    </div>
+    <noscript>
+      <p class="va-figure-caption">Fallback diagram flow: Enclave 1 (Driveway Car 62.5k RO SCI &amp; stock baselines) &rarr; Enclave 2 (SQLite + 30s Zstd Parquet lake) &rarr; Enclave 3 (68HC11 Twin &amp; &lt; 11 ms Sobol simulator) &rarr; Enclave 4 (29-page cleanroom Wiki &amp; hybrid RAG) &rarr; Enclave 5 (Browser workbench, 3 MCPs, 6-check staging pen) &rarr; Human-only manual bench programmer.</p>
+    </noscript>
+    <figcaption class="va-figure-caption">Read-only vehicle telemetry flows forward into the offline lake and twin; staged candidates pause in Enclave 5 until a human performs physical Pin 11 continuity verification and bench programming.</figcaption>
+  </figure>
+
+  <section class="va-card" aria-labelledby="ch6-enclaves-title">
+    <div class="card-hdr">
+      <h2 id="ch6-enclaves-title" class="card-title">Five Trust Enclaves</h2>
+      <span class="va-pill" data-variant="tag">Write Boundaries</span>
+    </div>
+    <div class="va-table-wrap" tabindex="0" role="region" aria-label="Five Trust Enclaves">
+      <table class="booktabs">
+        <thead>
+          <tr>
+            <th scope="col">Enclave</th>
+            <th scope="col">Scope</th>
+            <th scope="col">Write Authority</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">1. Hardware &amp; Baseline</th>
+            <td>Physical serial ports, bench flashers (<code>ostrich2</code>, <code>minipro</code>, <code>flash_ecu</code>), <code>rom/inputs/</code>, <code>rom/stock_baselines/</code></td>
+            <td><strong>Human-Only</strong> (AI strictly prohibited from writing or opening write ports)</td>
+          </tr>
+          <tr>
+            <th scope="row">2. Telemetry &amp; Data Lake</th>
+            <td><code>data/drives/</code>, <code>load_cell_rollups</code>, <code>tuning_issues</code></td>
+            <td>Automated append and rollup; raw GPS stripped before fixture export</td>
+          </tr>
+          <tr>
+            <th scope="row">3. Simulation &amp; Twin</th>
+            <td><code>rom/models/</code>, <code>rom/src/</code> splayed <code>.asm</code>, <code>src/logicaide/sim/</code></td>
+            <td>AI &amp; Human; gated by SHA-256 round-trip, 0-LSB twin parity, and <code>11 ms</code> ceiling</td>
+          </tr>
+          <tr>
+            <th scope="row">4. Cleanroom Knowledge</th>
+            <td><code>knowledge/</code> curated Markdown, <code>wiki/</code>, gitignored <code>data/heritage_raw/</code></td>
+            <td>Curated 3-tier provenance only; zero raw copyrighted FSM commits</td>
+          </tr>
+          <tr>
+            <th scope="row">5. Staging Pen &amp; Workbench</th>
+            <td><code>staging/candidates/&lt;build_id&gt;/</code>, local workbench, 3 offline MCPs</td>
+            <td>AI writes staged candidate artifacts and <code>REPORT.md</code>; Human executes final flash</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="va-card" aria-labelledby="ch6-specs-title">
+    <div class="card-hdr">
+      <h2 id="ch6-specs-title" class="card-title">Layer 7 &mdash; Deep Engineering Specifications &amp; 29-Page Living Heritage Wiki</h2>
+      <span class="va-pill" data-variant="tag">5 Specs &middot; 6 Wiki Portals</span>
+    </div>
+    <div class="grid-2">
+      <article class="va-card">
+        <div class="card-hdr"><h3 class="card-title">Formal Engineering Specifications</h3></div>
+        <ul class="list-check">
+          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/DATA_MODEL_AND_MCP.md"><code>DATA_MODEL_AND_MCP.md</code></a> &mdash; SQLite/Parquet schemas, Agent Briefs, and 19-tool FastMCP contracts.</li>
+          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/VEHICLE_AND_TURBO_SPEC.md"><code>VEHICLE_AND_TURBO_SPEC.md</code></a> &mdash; Mopar 3-tier drivetrain matrix, BATOFF injectors, and compressor thermodynamics.</li>
+          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/ROM_TWIN_AND_SAFETY_SPEC.md"><code>ROM_TWIN_AND_SAFETY_SPEC.md</code></a> &mdash; 68HC11 splaying, Behavioral Twins, Sobol sweeps, and 6-check staging gate.</li>
+          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/HERITAGE_RAG_AND_WIKI_SPEC.md"><code>HERITAGE_RAG_AND_WIKI_SPEC.md</code></a> &mdash; Web/PDF parsers, diagram review gate, chunking, embeddings, and RRF retrieval.</li>
+          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/UI_AND_VISUAL_CONTRACT.md"><code>UI_AND_VISUAL_CONTRACT.md</code></a> &mdash; Calm Cockpit workbench layout, dual themes, and responsive audit rules.</li>
+          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/ARCHITECTURE.md"><code>ARCHITECTURE.md</code></a> &mdash; Six-layer pipeline, five trust enclaves, and architectural invariant checklist.</li>
+        </ul>
+      </article>
+      <article class="va-card">
+        <div class="card-hdr"><h3 class="card-title">29-Page Living Heritage Wiki</h3></div>
+        <ul class="list-check">
+          <li><a href="https://github.com/turbo-mopar/logic-aide/wiki">GitHub Living Heritage Wiki</a> &mdash; Published 29-page Chrysler SMEC/SBEC heritage portal with 22 validated Mermaid diagrams.</li>
+          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/wiki/Home.md"><code>wiki/Home.md</code></a> &mdash; Cleanroom repository source covering 6/6 portals, 60-way pinouts, SCI offsets, and 3-tier provenance.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+</div>

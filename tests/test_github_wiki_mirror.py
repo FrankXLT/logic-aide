@@ -466,12 +466,21 @@ def test_build_action_required_preserves_mixed_case_owner_repo(monkeypatch: pyte
         )
 
     monkeypatch.setattr(github_wiki.subprocess, "run", _mock_gh_run)
-    remote = "https://github.com/FrankXLT/logic-aide.wiki.git"
+    remote = "https://github.com/Turbo-Mopar/logic-aide.wiki.git"
     msg = _build_action_required(remote, remote, "repository not found")
 
-    assert captured_cmds == [["gh", "repo", "view", "FrankXLT/logic-aide", "--json", "hasWikiEnabled,isPrivate"]]
-    assert "FrankXLT/logic-aide" in msg
-    assert "https://github.com/FrankXLT/logic-aide/wiki" in msg
-    assert "frankxlt" not in msg
+    assert captured_cmds == [["gh", "repo", "view", "Turbo-Mopar/logic-aide", "--json", "hasWikiEnabled,isPrivate"]]
+    assert "Turbo-Mopar/logic-aide" in msg
+    assert "https://github.com/Turbo-Mopar/logic-aide/wiki" in msg
+    assert "turbo-mopar" not in msg
     assert "Create the first page" in msg
+
+    captured_cmds.clear()
+    lower_remote = "https://github.com/turbo-mopar/logic-aide.wiki.git"
+    lower_msg = _build_action_required(lower_remote, lower_remote, "repository not found")
+
+    assert captured_cmds == [["gh", "repo", "view", "turbo-mopar/logic-aide", "--json", "hasWikiEnabled,isPrivate"]]
+    assert "turbo-mopar/logic-aide" in lower_msg
+    assert "https://github.com/turbo-mopar/logic-aide/wiki" in lower_msg
+    assert "Create the first page" in lower_msg
 

@@ -35,25 +35,30 @@ git ls-files --others --exclude-standard | grep -E '\.(bin|s19|rom|hex|parquet|e
 ## 2. Initial Clean Commit
 
 ```bash
-git add .gitignore .gitattributes .quiet-ui.md AGENTS.md CLAUDE.md .claude/ .vscode/ docs/
+git add .gitignore .gitattributes .quiet-ui.md AGENTS.md CLAUDE.md .claude/ .vscode/ docs/ src/logicaide/workbench/
 git commit -m "chore: seed LogicAIDE .claude harness, workflow specs, and repo guardrails"
 ```
 
 ---
 
-## 3. Create Private GitHub Repository via `gh`
+## 3. Create or Connect GitHub Repository (`turbo-mopar/logic-aide`)
 
 ```bash
 # Authenticate gh if needed
 gh auth status
 
-# Create a private repo under your GitHub account/org and push main
-gh repo create logic-aide \
+# Create a private repo under the turbo-mopar org and push main
+gh repo create turbo-mopar/logic-aide \
   --private \
   --source=. \
   --remote=origin \
+  --homepage "https://turbo-mopar.github.io/logic-aide/" \
   --description "LogicAIDE: Offline SMEC/SBEC 68HC11 ROM simulator, High-Speed SCI DuckDB lake, and Chrysler heritage workbench" \
   --push
+
+# Or point an existing checkout / fresh clone to the org remote
+git remote set-url origin https://github.com/turbo-mopar/logic-aide.git
+git clone https://github.com/turbo-mopar/logic-aide.git
 ```
 
 ---
@@ -63,7 +68,7 @@ gh repo create logic-aide \
 Enable branch protection so candidate ROM edits, UI changes, and telemetry schema updates always flow through PRs and verified checks:
 
 ```bash
-OWNER_REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
+OWNER_REPO="$(gh repo view turbo-mopar/logic-aide --json nameWithOwner -q .nameWithOwner)"
 
 gh api \
   --method PUT \
@@ -93,7 +98,7 @@ EOF
 
 ## 5. Parallel Agent Worktree Setup
 
-When running multiple coding agents (e.g., one on `rom/` + `emulator/`, another on `ui/` + `docs/showcase/`), isolate edits with `git worktree` instead of sharing one working tree:
+When running multiple coding agents (e.g., one on `src/logicaide/rom/` + `src/logicaide/sim/`, another on `src/logicaide/workbench/` + `docs/showcase/`), isolate edits with `git worktree` instead of sharing one working tree:
 
 ```bash
 # Create isolated feature worktrees alongside the repo

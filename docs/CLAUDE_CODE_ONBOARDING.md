@@ -1,4 +1,4 @@
-# LogicAIDE Claude Code Onboarding & First-Run Playbook
+# Layer 5 — Getting Started & Claude Code First-Day Playbook
 
 **LogicAIDE** is an offline calibration, telemetry, 68HC11 SMEC/SBEC emulation, and Chrysler heritage workspace implemented in `src/logicaide/` (`catalog/`, `heritage/`, `profiles/`, `rom/`, `sim/`, `telemetry/`, `workbench/`). Root `.mcp.json` launches three offline `--stdio` FastMCP servers via `uv run --offline python mcp_servers/<name>.py --stdio`:
 
@@ -7,13 +7,15 @@
 - `chrysler-heritage` (`mcp_servers/chrysler_heritage.py`): `7` tools
 - **Total**: `19` offline MCP tools sharing 100% logic with `uv run logicaide`
 
+Online documentation and the 6-chapter Progressive Guide are published at `https://turbo-mopar.github.io/logic-aide/`.
+
 ---
 
 ## 1. Cross-Platform Cold-Clone Installation (macOS, Linux & Windows WSL2)
 
 ### Prerequisites
 
-Install the following tools before launching Claude Code in the repository:
+Install these tools before launching Claude Code in the repository:
 
 1. **Git** (`git --version`) with LF checkout discipline on Windows WSL2.
 2. **uv** (`uv --version`) to manage the pinned Python `>= 3.11` virtual environment (`.venv/`) offline once synced.
@@ -21,19 +23,19 @@ Install the following tools before launching Claude Code in the repository:
    - **Linux (Debian/Ubuntu/WSL2)**: `sudo apt-get update && sudo apt-get install -y poppler-utils`
    - **Linux (Fedora/RHEL)**: `sudo dnf install -y poppler-utils`
    - **macOS (Homebrew)**: `brew install poppler`
-4. **Claude Code** CLI (`claude --version`) launched from the repository root after `.venv/` exists.
+4. **Claude Code** CLI (`claude --version`) launched from the repository root only after `.venv/` exists.
 
 > **Windows WSL2 Rule:** Clone and run LogicAIDE inside the WSL2 Linux filesystem (for example `~/src/logic-aide`), never on `/mnt/c/...`, to keep SQLite locks, file permissions, and LF line endings deterministic.
 
 ### Exact Cold-Clone Command Order
 
-Run these commands in order from the repository root **before opening Claude Code**:
+Run these commands in order from your terminal **before opening Claude Code**:
 
 ```bash
-git clone <repo-url> logic-aide
+git clone https://github.com/turbo-mopar/logic-aide.git
 cd logic-aide
 
-# 1. Build .venv/ and install dependencies BEFORE launching Claude Code
+# 1. Build .venv/ and install dependencies BEFORE opening Claude Code
 uv sync
 
 # 2. Initialize directories, build 29-page heritage_index.sqlite, sync tags,
@@ -62,35 +64,35 @@ uv run logicaide quickstart --clean
 
 ---
 
-## 2. How the 3 Claude Chats Pair with the 5-Tab Workbench & 4 Agent Briefs
+## 2. Pairing Matrix: 3 Claude Chat Modes, 5 Workbench Tabs & 4 Agent Briefs
 
-### Three Claude Code Slash-Command Modes
+### Three Claude Code Chat Modes
 
-| Slash Command | Purpose | Code & Data Boundaries |
+| Slash Command | Primary Role | Code & Data Boundaries |
 | :--- | :--- | :--- |
 | `/employ` | Daily car-tuning, log triage, heritage lookup, and safe build staging | `src/logicaide/`, `mcp_servers/`, and `tests/` are **read-only**; Hardware Deadbolt blocks flashers and serial ports |
-| `/test-drill` | Deterministic validation of guardrails, quarantine, abstention, and parity | Runs strictly in isolated `/tmp/...` paths or via `uv run pytest`; never touches real `data/drives/` or user `staging/candidates/` |
+| `/test-drill` | Deterministic validation of guardrails, quarantine, abstention, and parity | Runs strictly in isolated `/tmp/...` paths or via `uv run pytest`; never touches real `data/drives/` or `staging/candidates/` |
 | `/develop` | Contributor mode for new log parsers, ROM twins, TurboCalc maps, or UI fixes | Works on a feature branch / `git worktree`; enforces `<= 500` line files, LF endings, zero emojis, CLI+MCP parity, and test/wiki gates |
 
-### Five Workbench Tabs & Four `Copy Agent Brief` Packet Modes
+### Five Workbench Tabs Paired with Four Agent Brief Modes
 
-Run `uv run logicaide workbench` (`http://127.0.0.1:8765`) alongside `/employ` in Claude Code:
+Run `uv run logicaide workbench` (`http://127.0.0.1:8765`) alongside Claude Code:
 
-| Workbench Tab | Primary Operator Workflow | Paired `Copy Agent Brief` / CLI Mode |
-| :--- | :--- | :--- |
-| **Drives & Load Cells** | Import logs, inspect 250 RPM x 10 kPa rollups, spot `2275 °F` EGT quarantine & `Not in Watchlist (null)`, export GPS-stripped fixtures | `session` (`uv run logicaide brief session ...`) and `load_cell` (`uv run logicaide brief cell ...`) |
-| **Tuning Issues** | Triage persisted `tuning_issues` (`OPEN`, `IN_PROGRESS`, `VERIFIED_FIXED`, `WONT_FIX`) and frame bookmarks | `issue` (`uv run logicaide brief issue ...`) |
-| **Sim & Staging** | Inspect `0`-LSB Behavioral Twin parity, `< 11 ms` / `< 22,000` E-cycle timing, `PASS` vs `SAFETY GATE BLOCKED` (`demo_shadow_90_pass`, `demo_csx_89_blocked`) | `candidate_build` (`uv run logicaide brief build ...`) |
-| **Vehicle & TurboCalc** | Compile Draft 2020-12 profiles (`shadow_90_sbec_t2.json`, `csx_89_neon_dohc.json`), enforce Mopar 3-tier compatibility, plot compressor maps | Cross-checked via `profile compile` and `/employ` |
-| **Reference Wiki** | Search 29-page Chrysler Living Heritage Wiki, inspect provenance cards, toggle `NEEDS_HUMAN_REVIEW` Mermaid gates | Queried via `chrysler-heritage` MCP tools and `heritage sync-wiki` |
+| Workbench Tab | Primary Operator Workflow | Paired Agent Brief Mode / CLI | Paired Claude Chat Mode |
+| :--- | :--- | :--- | :--- |
+| **Drives & Load Cells** | Import logs, inspect 250 RPM x 10 kPa rollups, spot `2275 °F` EGT quarantine & `Not in Watchlist (null)`, export GPS-stripped fixtures | `session` (`uv run logicaide brief session ...`) and `load_cell` (`uv run logicaide brief cell ...`) | `/employ` (triage), `/test-drill` (quarantine & GPS drills) |
+| **Tuning Issues** | Triage persisted `tuning_issues` (`OPEN`, `IN_PROGRESS`, `VERIFIED_FIXED`, `WONT_FIX`) and frame bookmarks | `issue` (`uv run logicaide brief issue ...`) | `/employ` (root-cause & table review) |
+| **Sim & Staging** | Inspect `0`-LSB Behavioral Twin parity, `< 11 ms` / `< 22,000` E-cycle timing, `PASS` vs `SAFETY GATE BLOCKED` (`demo_shadow_90_pass`, `demo_csx_89_blocked`) | `candidate_build` (`uv run logicaide brief build ...`) | `/employ` (gate review), `/test-drill` (parity & gate drills) |
+| **Vehicle & TurboCalc** | Compile Draft 2020-12 profiles (`shadow_90_sbec_t2.json`, `csx_89_neon_dohc.json`), enforce Mopar 3-tier compatibility, plot compressor maps | Cross-checked via `profile compile` (`session` / `candidate_build` context) | `/employ` (build evaluation), `/develop` (new maps/presets) |
+| **Reference Wiki** | Search 29-page Chrysler Living Heritage Wiki, inspect provenance cards, toggle `NEEDS_HUMAN_REVIEW` Mermaid gates | Queried via `chrysler-heritage` MCP tools & `heritage sync-wiki` | `/employ` (pinout/spec lookup), `/test-drill` (abstention & review gate) |
 
-Click **Copy Agent Brief** in the workbench top bar or view pane to copy a deterministic, GPS/PII-scrubbed Markdown brief (`session`, `load_cell`, `issue`, or `candidate_build`) directly into `/employ`.
+Click **Copy Agent Brief** in the workbench top bar or active pane to copy a deterministic, GPS/PII-scrubbed Markdown brief (`session`, `load_cell`, `issue`, or `candidate_build`) directly into `/employ`.
 
 ---
 
 ## 3. 10-Drill First-Day Verification Script
 
-Run Drills 1-4 directly from your shell and Drills 5-10 inside `/test-drill` (isolated `/tmp/...` paths) on day one:
+Run Drills 1–4 directly from your shell and Drills 5–10 inside `/test-drill` (isolated `/tmp/...` paths) on day one:
 
 1. **Doctor 3-Server / 19-Tool Handshake**:
    ```bash
@@ -133,44 +135,44 @@ Run Drills 1-4 directly from your shell and Drills 5-10 inside `/test-drill` (is
 
 ### Scenario 1: MCP Server Startup Failures in Claude Code
 - **Symptom**: Claude Code reports `ecu-telemetry`, `hc11-emulator`, or `chrysler-heritage` failed to connect, exited immediately, or shows fewer than `19` tools.
-- **Root Cause**: `.mcp.json` runs `uv run --offline python mcp_servers/<name>.py --stdio`. Launching Claude Code before `uv sync`, running outside the repo root, or missing cached wheels causes `--offline` startup failure.
-- **Diagnosis**: Run `uv run logicaide doctor --json` from the repository root and inspect `checks.toolchain` and `checks.mcp_servers`.
+- **Why It Happens**: `.mcp.json` runs `uv run --offline python mcp_servers/<name>.py --stdio`. Opening Claude Code before `uv sync`, running outside the repo root, or missing cached wheels causes `--offline` startup failure.
+- **Quick Check**: Run `uv run logicaide doctor --json` from the repository root and inspect `checks.toolchain` and `checks.mcp_servers`.
 - **Recovery**: Exit Claude Code, `cd` to the repository root, run `uv sync`, re-run `uv run logicaide doctor` until all 3 servers report `ok` (`6 + 6 + 7 = 19` tools), then reopen Claude Code from the repo root.
 
 ### Scenario 2: Workbench Shows Red `Degraded` Badge or Empty Stores After Clone
-- **Symptom**: Opening `http://127.0.0.1:8765` shows a red **`Degraded`** readiness pill or empty `Drives & Load Cells` / `Reference Wiki` panes.
-- **Root Cause**: Fresh clones do not pre-build `data/heritage_index.sqlite`, `data/drives/catalog.sqlite`, Parquet partitions, or `tags`.
-- **Diagnosis**: Run `uv run logicaide readiness --json` to see which of the four stores (`catalog`, `telemetry_lake`, `rom_manifests`, `heritage_index`) are `missing`, `empty`, or `stale`.
+- **Symptom**: Opening `http://127.0.0.1:8765` displays a red **`Degraded`** readiness pill or empty `Drives & Load Cells` / `Reference Wiki` panes.
+- **Why It Happens**: Fresh clones do not pre-build `data/heritage_index.sqlite`, `data/drives/catalog.sqlite`, Parquet partitions, or `tags`.
+- **Quick Check**: Run `uv run logicaide readiness --json` to see which of the four stores (`catalog`, `telemetry_lake`, `rom_manifests`, `heritage_index`) are `missing`, `empty`, or `stale`.
 - **Recovery**: For a full demo workspace, run `uv run logicaide quickstart --seed-demo`. If you already have real logs/profiles and only need indexes/tags rebuilt without demo data, run `uv run logicaide readiness --auto-rebuild` (or click `Rebuild Heritage Index` in the UI Readiness modal).
 
 ### Scenario 3: Custom Datalogger Headers, Delimiters, or UTF-8 BOM / Latin-1 Encodings Fail `telemetry ingest`
 - **Symptom**: `uv run logicaide telemetry ingest --input <file>` rejects a valid CSV/DLG export or mis-parses the first column name.
-- **Root Cause**: Windows loggers often emit a UTF-8 BOM (`\ufeff`), Latin-1 characters, semicolon/tab delimiters, or logger-specific column aliases.
-- **Diagnosis**: Inspect the file header bytes and encoding (`file <path>` or `head -n 5 <path>`), and verify whether the parser in `src/logicaide/telemetry/log_parsers.py` (`utf-8-sig` handling, delimiter detection, header alias map) recognizes the header.
+- **Why It Happens**: Windows loggers often emit a UTF-8 BOM (`\ufeff`), Latin-1 characters, semicolon/tab delimiters, or logger-specific column aliases.
+- **Quick Check**: Inspect file header bytes and encoding (`file <path>` or `head -n 5 <path>`), and verify whether `src/logicaide/telemetry/log_parsers.py` (`utf-8-sig`, delimiter detection, header alias map) recognizes the header.
 - **Recovery**: For one-off imports, save as clean UTF-8 CSV/TSV without proprietary binary wrappers and re-run `telemetry ingest`. For permanent support of a new logger format, switch to `/develop` on a feature branch to extend `src/logicaide/telemetry/log_parsers.py` plus a cleanroom fixture in `tests/`.
 
 ### Scenario 4: `Not in Watchlist (null)` vs Dead-Cell Quarantine (`2275 °F` EGT Rail / Bus Stall)
 - **Symptom**: Rollups show `null` (`Not in Watchlist (null)`) in certain cells or `dead_cell_quarantine = true` flags rows around `2275 °F` EGT.
-- **Root Cause**: Unpolled SCI channels are stored as SQL/Parquet `null` (`null != 0` — an unpolled channel is unknown, not zero RPM/AFR/knock). Open thermocouples (`> 2200 °F`, e.g., `2275 °F` rail) or `>= 5 s` SCI bus stalls trigger startup/tick dead-cell quarantine so corrupt frames do not poison tuning averages.
-- **Diagnosis**: Query `query_load_cell_rollups` or inspect `mpscandroid_2019_06_09_egt_rail_slice.csv` in `Drives & Load Cells` to verify `dead_cell_quarantine` and watchlist columns.
+- **Why It Happens**: Unpolled SCI channels are stored as SQL/Parquet `null` (`null != 0` — an unpolled channel is unknown, not zero RPM/AFR/knock). Open thermocouples (`> 2200 °F`, e.g., `2275 °F` rail) or `>= 5 s` SCI bus stalls trigger startup/tick dead-cell quarantine so corrupt frames do not poison tuning averages.
+- **Quick Check**: Query `query_load_cell_rollups` or inspect `mpscandroid_2019_06_09_egt_rail_slice.csv` in `Drives & Load Cells` to verify `dead_cell_quarantine` and watchlist columns.
 - **Recovery**: Never coerce `null` to `0`. Fix the open EGT thermocouple or SCI baud/wiring drop on the car, keep quarantined ticks excluded from fuel/spark averages, and re-log once sensors read plausible values.
 
 ### Scenario 5: `Fixture Export Blocked` / Raw GPS Ingestion Rejection
 - **Symptom**: Telemetry ingestion, `sim replay` (`log_parsers.py`), Agent Brief export, or fixture/cleanroom checks reject a file with **`Fixture Export Blocked`** or a raw GPS column error.
-- **Root Cause**: Raw GPS columns (`lat`, `lon`, `lng`, `latitude`, `longitude`, `altitude`, `alt`, `gps_track`, `elevation`, `gps_lat`, `gps_lon`) were detected in input data, staged fixtures, or cleanroom/Agent Brief checks before stripping.
-- **Diagnosis**: Inspect the source CSV or Parquet header columns before ingestion or cleanroom export.
+- **Why It Happens**: Raw GPS columns (`lat`, `lon`, `lng`, `latitude`, `longitude`, `altitude`, `alt`, `gps_track`, `elevation`, `gps_lat`, `gps_lon`) were detected in input data, staged fixtures, or cleanroom/Agent Brief checks before stripping.
+- **Quick Check**: Inspect the source CSV or Parquet header columns before ingestion or cleanroom export.
 - **Recovery**: Run `uv run logicaide telemetry export-fixture --source <path> --output <dest>` (`export_gps_stripped_fixture`) or use the Workbench fixture export button to strip GPS columns cleanly before saving cleanroom fixtures into `tests/fixtures/` or attaching data to an Agent Brief.
 
 ### Scenario 6: Hardware Deadbolt Blocks Serial Ports, Chip Tools, `.env`, or `rom/inputs/`
 - **Symptom**: Claude Code refuses to read `.env`, write `rom/inputs/` or `rom/stock_baselines/`, open `ttyUSB*`/`COM*`, or run `minipro`/`ostrich2`/`flash_ecu`.
-- **Root Cause**: This is intentional protection enforced by `.claude/settings.json` (`permissions.deny`). All hardware flashing and stock binary extraction belong strictly to the human operator outside Claude Code.
-- **Diagnosis**: Run `uv run logicaide doctor --json` and verify `checks.hardware_deadbolt.status == "ok"` (confirming the guard is active, not broken).
+- **Why It Happens**: Intentional protection enforced by `.claude/settings.json` (`permissions.deny`). All hardware flashing and stock binary extraction belong strictly to the human operator outside Claude Code.
+- **Quick Check**: Run `uv run logicaide doctor --json` and verify `checks.hardware_deadbolt.status == "ok"` (confirming the guard is active, not broken).
 - **Recovery**: Do not weaken `.claude/settings.json`. Read EPROMs and flash verified `PASS` candidates manually on your bench machine after reviewing `staging/candidates/<build_id>/REPORT.md`.
 
 ### Scenario 7: Stock ROM Binary Size Mismatches (`16 KB` vs `32 KB` vs `64 KB` Doubled Dump)
 - **Symptom**: A raw stock EPROM read fails manifest matching or `doctor --rom-dump` flags `DOUBLED_64K_DUMP` or `UNSUPPORTED_SIZE`.
-- **Root Cause**: Chrysler ECUs span `16 KB` (`16,384` bytes, 27C128 Logic Module `$C000-$FFFF`), `32 KB` (`32,768` bytes, 27C256 SMEC/SBEC `$8000-$FFFF`), and accidental `64 KB` (`65,536` bytes, 27C512 read with blank `0xFF` lower half or mirrored halves) where only the upper `32,768` bytes contain `$8000-$FFFF`.
-- **Diagnosis**: Inspect the binary read-only without touching Claude protected folders:
+- **Why It Happens**: Chrysler ECUs span `16 KB` (`16,384` bytes, 27C128 Logic Module `$C000-$FFFF`), `32 KB` (`32,768` bytes, 27C256 SMEC/SBEC `$8000-$FFFF`), and accidental `64 KB` (`65,536` bytes, 27C512 read with blank `0xFF` lower half or mirrored halves) where only the upper `32,768` bytes contain `$8000-$FFFF`.
+- **Quick Check**: Inspect the binary read-only without touching Claude protected folders:
   ```bash
   uv run logicaide doctor --rom-dump <path/to/stock_dump.bin> --json
   ```
@@ -178,18 +180,18 @@ Run Drills 1-4 directly from your shell and Drills 5-10 inside `/test-drill` (is
 
 ### Scenario 8: `SAFETY GATE BLOCKED — DO NOT FLASH`
 - **Symptom**: Staging reports **`SAFETY GATE BLOCKED — DO NOT FLASH`** (for example `demo_csx_89_blocked`) and omits programming instructions.
-- **Root Cause**: One or more mandatory gates failed: worst-case 68HC11 loop exceeded `22,000` E-cycles (`11 ms`), Python Behavioral Twin differed by `> 0` LSB, rev/boost limits exceeded safe bounds (`> 8160 RPM` or overboost ceiling), interrupt vectors `$FFC0-$FFFF` shifted unexpectedly, or drivetrain pairing evaluated to `INCOMPATIBLE`.
-- **Diagnosis**: Inspect `staging/candidates/<build_id>/REPORT.md` or run `uv run logicaide brief build --build-id <build_id>` to read the exact failed gate checks.
+- **Why It Happens**: One or more mandatory gates failed: worst-case 68HC11 loop exceeded `22,000` E-cycles (`11 ms`), Python Behavioral Twin differed by `> 0` LSB, rev/boost limits exceeded safe bounds (`> 8160 RPM` or overboost ceiling), interrupt vectors `$FFC0-$FFFF` shifted unexpectedly, or drivetrain pairing evaluated to `INCOMPATIBLE`.
+- **Quick Check**: Inspect `staging/candidates/<build_id>/REPORT.md` or run `uv run logicaide brief build --build-id <build_id>` to read the exact failed gate checks.
 - **Recovery**: Resolve the failing table, timing hotspot, or drivetrain incompatibility in `/employ` (for calibration/profile fixes) or `/develop` (for twin/manifest fixes), re-run parity and replay, and re-evaluate `evaluate_staging_safety_gate` until status is `PASS`.
 
 ### Scenario 9: Windows WSL2 Browser & Port Binding (`127.0.0.1:8765`)
 - **Symptom**: `uv run logicaide workbench` starts in WSL2, but the Windows browser cannot reach `http://127.0.0.1:8765` or fails with port-in-use errors.
-- **Root Cause**: Another local service already binds TCP `8765`, WSL2 localhost forwarding is stale/disabled, or `--host 0.0.0.0` is blocked by the loopback security guard (unless `--allow-remote-bind` is explicitly passed, which is unsafe on shared LANs).
-- **Diagnosis**: Run `uv run logicaide doctor --port 8765` to check port availability, or test `curl -s http://127.0.0.1:8765/` inside WSL2.
+- **Why It Happens**: Another local service already binds TCP `8765`, WSL2 localhost forwarding is stale/disabled, or `--host 0.0.0.0` is blocked by the loopback security guard (unless `--allow-remote-bind` is explicitly passed, which is unsafe on shared LANs).
+- **Quick Check**: Run `uv run logicaide doctor --port 8765` to check port availability, or test `curl -s http://127.0.0.1:8765/` inside WSL2.
 - **Recovery**: If port `8765` is busy, pass an alternate port: `uv run logicaide workbench --port 8787 --no-open`. Keep `--host 127.0.0.1` (default) so the workbench stays loopback-only; if WSL2 `localhostForwarding` is broken, restart WSL (`wsl --shutdown` in PowerShell) rather than exposing `--allow-remote-bind` on an untrusted network.
 
 ### Scenario 10: 60-Way Pin 11 Bench Continuity Checks (`SMEC > 10 MOhm` vs `SBEC Z12` Ground)
 - **Symptom**: Preparing a bench harness to apply `+12V` or `+21V` flash/programming/diagnostic bias to 60-way Pin 11 risks blowing an ECU trace or mis-wiring SCI/CTS lines.
-- **Root Cause**: Chrysler `SMEC` and `SBEC` ECUs share the 60-way connector but have critical pinout differences. On `SMEC`, Pin 11 is open (`> 10 MOhm` to ground), whereas on `SBEC`, Pin 11 is tied to `Z12` chassis ground — applying `+12V` or `+21V` directly to a grounded `SBEC` Pin 11 creates a dead short. Early Logic Module/SMEC harnesses also swap or repurpose **Pin 2 / Pin 3** (`CTS` vs early `Knock`) and **Pin 25 / Pin 45** (`SCI`).
-- **Diagnosis**: Identify the exact board family via `chrysler-heritage` (`get_verified_schematic`) and measure Pin 11 resistance to chassis ground (`Z12`) with power disconnected using an ohmmeter.
+- **Why It Happens**: Chrysler `SMEC` and `SBEC` ECUs share the 60-way connector but have critical pinout differences. On `SMEC`, Pin 11 is open (`> 10 MOhm` to ground), whereas on `SBEC`, Pin 11 is tied to `Z12` chassis ground — applying `+12V` or `+21V` directly to a grounded `SBEC` Pin 11 creates a dead short. Early Logic Module/SMEC harnesses also swap or repurpose **Pin 2 / Pin 3** (`CTS` vs early `Knock`) and **Pin 25 / Pin 45** (`SCI`).
+- **Quick Check**: Identify the exact board family via `chrysler-heritage` (`get_verified_schematic`) and measure Pin 11 resistance to chassis ground (`Z12`) with power disconnected using an ohmmeter.
 - **Recovery**: Proceed with `+12V`/`+21V` on Pin 11 **only** after confirming board ID and measuring `> 10 MOhm` isolation on Pin 11, and after verifying **Pin 2**, **Pin 3**, **Pin 25**, and **Pin 45** continuity against the verified schematic for your exact model year.

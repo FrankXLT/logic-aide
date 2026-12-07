@@ -37,7 +37,7 @@ Any change touching splayed 68HC11 `.asm` sources, `rom_manifest.json`, or assem
 
 ## 4. Code Budget & Formatting Standards
 
-- **File Length Budget**: Every modular source, config, and technical documentation file must stay **`<= 500` lines** (`650` lines absolute ceiling), excluding compiled single-file HTML showcase bundles (`docs/showcase/index.html`) that inline SVG figures and tokens for offline use. Prefer small, single-responsibility modules.
+- **File Length Budget**: Every source, web asset (`docs/showcase/*.html`, `.css`, `.js`), config, and technical documentation file must stay **`<= 500` lines** (`650` lines absolute ceiling). Prefer small, single-responsibility modules.
 - **Function Length Budget**: Keep functions **`<= 100` lines** with shallow nesting and explicit types.
 - **Line Endings**: **LF (`\n`) only**, enforced repository-wide by `.gitattributes` for 68HC11 cross-assembler (`AS11`/`Blackfoot`/`A09`) and Python parity. Never commit CRLF line endings.
 - **CLI-First Parity**: Any new capability exposed through `mcp_servers/` (FastMCP) must also expose an equivalent `uv run logicaide ...` CLI command.

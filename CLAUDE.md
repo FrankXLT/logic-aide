@@ -34,7 +34,7 @@
     - `workbench/`: FastAPI Calm Cockpit server (`http://127.0.0.1:8765`), `quickstart`/`doctor`/`readiness` commands, `Copy Agent Brief` exports, and `workbench/static/` (`Quiet UI v9.5.0`).
   - **`rom/manifests/`**: 4 partitioned ECU family manifests (`lm_86_87_v13`, `lm_86_glhs_v1`, `smec_88_89_v19`, `sbec_90_93_v3_1`, indexed in `catalog.json`) plus root `tags` (`ctags`).
   - **`mcp_servers/`**: 3 offline `--stdio` FastMCP servers exposing 19 tools (`ecu-telemetry` 6, `hc11-emulator` 6, `chrysler-heritage` 7).
-  - **`docs/showcase/`**: Compiled static offline Architecture Reader & UI showcase (`docs/showcase/index.html`).
+  - **`docs/showcase/`**: Modular 6-chapter Progressive Documentation Guide (`index.html` plus chapter pages, each `<= 500` lines).
 
 ## Hardware Deadbolt & Claude Code Workflows
 

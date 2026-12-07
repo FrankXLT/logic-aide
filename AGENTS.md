@@ -27,7 +27,7 @@ Every core subsystem exposes both a deterministic CLI command (`uv run logicaide
 - **Slash Commands ([.claude/commands/](.claude/commands/))**: Use `/employ`, `/test-drill`, and `/develop` for standardized role dispatch, verification drills, and feature implementation (see [docs/CLAUDE_CODE_ONBOARDING.md](docs/CLAUDE_CODE_ONBOARDING.md)).
 
 ## 4. Module & Navigation Discipline
-- Keep modular code, config, and technical doc files `<= 500` lines (`650` hard ceiling) and functions `<= 100` lines (self-contained bundled HTML artifacts with inline `quiet-evidence` SVGs under `docs/showcase/` are compiled outputs exempt from the source cap).
+- Keep modular code, `docs/showcase/` HTML/CSS/JS assets, config, and technical doc files `<= 500` lines (`650` hard ceiling) and functions `<= 100` lines.
 - Run test suites sequentially via `uv run pytest` (sequential single-process execution by default; do not pass `-n 0` since `pytest-xdist` is intentionally absent) to avoid SQLite/serial/`m68hc11` concurrency races.
 - Generate `ctags` from `rom_manifest.json` so any IDE or agent can jump straight to 68HC11 labels and Python twin counterparts without scanning monolithic binaries.
 - Keep `docs/WORKFLOWS.md` and `docs/IMPLEMENTATION_ROADMAP.md` (`M1`–`M5`) synchronized as workflows evolve.
