@@ -12,6 +12,7 @@
   <script defer src="/static/views_telemetry_helpers.js"></script>
   <script defer src="/static/views_telemetry.js"></script>
   <script defer src="/static/views_issues.js"></script>
+  <script defer src="/static/views_sim_xdf.js"></script>
   <script defer src="/static/views_sim.js"></script>
   <script defer src="/static/views_wiki.js"></script>
   <script defer src="/static/views_drivetrain.js"></script>
@@ -189,15 +190,16 @@
           </select>
         </div>
         <div class="va-field">
-          <label class="va-field-label" for="wf02-import-file">Telemetry File (.csv, .txt, .jsonl, .dlg)</label>
-          <input id="wf02-import-file" class="va-input" type="file" name="file" accept=".csv,.txt,.jsonl,.dlg" required>
+          <label class="va-field-label" for="wf02-import-file">Telemetry File (.csv, .json, .txt, .jsonl, .dlg)</label>
+          <input id="wf02-import-file" class="va-input" type="file" name="file" accept=".csv,.txt,.jsonl,.json,.dlg" aria-describedby="wf02-import-help wf02-import-status" required>
+          <span id="wf02-import-help" class="va-field-hint">Supports Fast Browser SCI (.csv, .json), .jsonl, .txt, and .dlg logs.</span>
         </div>
         <div class="va-field">
           <span class="va-field-label">Upload &amp; Strip GPS</span>
           <button type="submit" id="wf02-import-btn" class="va-btn-primary">Import Drive Log</button>
         </div>
       </form>
-      <div id="wf02-import-status"></div>
+      <div id="wf02-import-status" role="status" aria-live="polite"></div>
     </div>
   </dialog>
 

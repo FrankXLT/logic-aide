@@ -326,15 +326,18 @@
       var data = await apiJson('/api/sim/fixtures');
       var fixtures = Array.isArray(data.fixtures) ? data.fixtures : [];
       st.fixtures = fixtures;
-      var tracked = fixtures.filter(function (f) { return f.source !== 'workbench_export'; });
+      var saved = fixtures.filter(function (f) { return f.source === 'saved_drive_log'; });
       var exported = fixtures.filter(function (f) { return f.source === 'workbench_export'; });
+      var tracked = fixtures.filter(function (f) { return f.source !== 'saved_drive_log' && f.source !== 'workbench_export'; });
       var optHtml = function (f) {
-        var lbl = (f.label || f.filename || f.fixture_path) + (f.car_id ? ' [' + f.car_id + ']' : '') + (f.extension ? ' (' + f.extension + ')' : '');
+        var hz = Number(f.sample_rate_hz) > 0 ? ' · ' + ((root.LogicAIDETelemetryHelpers && root.LogicAIDETelemetryHelpers.formatSampleRateHz(f.sample_rate_hz)) || (f.sample_rate_hz + ' Hz')) : '';
+        var lbl = (f.label || f.filename || f.fixture_path) + (f.car_id ? ' [' + f.car_id + ']' : '') + hz + (f.extension ? ' (' + f.extension + ')' : '');
         return '<option value="' + escHtml(f.fixture_path) + '">' + escHtml(lbl) + '</option>';
       };
       var html = '';
-      if (tracked.length) html += '<optgroup label="Tracked Telemetry Fixtures">' + tracked.map(optHtml).join('') + '</optgroup>';
+      if (tracked.length) html += '<optgroup label="Tracked Pull Clips">' + tracked.map(optHtml).join('') + '</optgroup>';
       if (exported.length) html += '<optgroup label="Exported Pull Clips (workbench_exports/)">' + exported.map(optHtml).join('') + '</optgroup>';
+      if (saved.length) html += '<optgroup label="Saved Drive Logs">' + saved.map(optHtml).join('') + '</optgroup>';
       presetSel.innerHTML = html + '<option value="__custom__">Custom fixture path…</option>';
       var stillExists = fixtures.some(function (f) { return f.fixture_path === prevVal; });
       if (stillExists) presetSel.value = prevVal;
@@ -406,59 +409,57 @@
     });
   }
 
-  function mountSim(panel) {
-    if (!panel) return;
-    if (panel.dataset.laMounted) {
-      populateReplayCars(panel);
-      loadSimFixtures(panel);
-      loadSimRuns(panel);
-      loadStaging(panel, st.selectedBuildId);
-      return;
-    }
-    panel.dataset.laMounted = '1';
-    var runFilter = '<select class="va-select" id="sim-run-kind">' +
-      '<option value="">All Sim &amp; Sweep Runs</option>' +
-      '<option value="SINGLE_REPLAY">SINGLE_REPLAY</option>' +
-      '<option value="MONTE_CARLO_SWEEP">MONTE_CARLO_SWEEP</option></select>';
-    panel.innerHTML = '<div class="va-split">' +
-      '<section class="va-split-pane" aria-label="Simulation runs and slice replay">' +
-        '<div class="va-pane-hdr"><h3 class="va-pane-title">Completed Sim &amp; Sweep Runs</h3><span class="va-pane-count" id="sim-runs-count">0 runs</span></div>' +
-        '<div class="la-filter-bar">' + fieldBox('sim-run-kind', 'Run Kind', runFilter) +
-        '<button type="button" class="va-btn-ghost" data-action="refresh-runs">Refresh Runs</button></div>' +
-        '<div id="sim-runs-table"></div>' +
-        '<div class="va-pane-hdr"><h4 class="va-pane-title">Recorded Pull Replay</h4><span class="va-meta-inline" id="sim-replay-status">Ready</span></div>' +
-        buildFixturePickerHtml() + '<div id="sim-replay-results"></div>' +
-      '</section>' +
-      '<section class="va-split-pane" aria-label="Staged candidate builds">' +
-        '<div class="va-pane-hdr"><h3 class="va-pane-title">Candidate ROM Builds</h3>' +
-        '<button type="button" class="va-btn-ghost" data-action="refresh-staging">Refresh</button></div>' +
-        '<div id="sim-staging-list" class="la-gate-checks"></div>' +
-        '<div id="sim-staging-detail"></div>' +
-      '</section></div>';
-    bindSimEvents(panel);
+  function resolveSelectedRomId(panel) {
+    var romSel = panel && panel.querySelector('#sim-rom-select');
+    if (romSel && romSel.value) return romSel.value;
+    var bs = (root.LogicApp && root.LogicApp.state && root.LogicApp.state.bootstrap) || {};
+    var carEl = panel && panel.querySelector('#sim-replay-car');
+    var carId = (carEl && carEl.value) || (root.LogicApp && root.LogicApp.state && root.LogicApp.state.carId) || '';
+    var match = (bs.vehicles || []).find(function (v) { return v && v.car_id === carId && v.rom_id; });
+    if (match) return match.rom_id;
+    var mans = (bs.rom_catalog && Array.isArray(bs.rom_catalog.manifests)) ? bs.rom_catalog.manifests : [];
+    return (mans[0] && mans[0].rom_id) || '';
+  }
+
+  function refreshSimData(panel, buildId) {
     populateReplayCars(panel);
     loadSimFixtures(panel);
     loadSimRuns(panel);
-    loadStaging(panel, null);
+    loadStaging(panel, buildId);
+    if (typeof root.initSimXdfInterop === 'function') {
+      root.initSimXdfInterop({
+        panel: panel,
+        getSelectedRomId: function () { return resolveSelectedRomId(panel); },
+        setStatus: function (m) { var el = panel && panel.querySelector('#sim-replay-status'); if (el && m) el.textContent = m; }
+      });
+    }
+  }
+
+  function mountSim(panel) {
+    if (!panel) return;
+    if (panel.dataset.laMounted) return refreshSimData(panel, st.selectedBuildId);
+    panel.dataset.laMounted = '1';
+    var runFilter = '<select class="va-select" id="sim-run-kind"><option value="">All Sim &amp; Sweep Runs</option>' +
+      '<option value="SINGLE_REPLAY">SINGLE_REPLAY</option><option value="MONTE_CARLO_SWEEP">MONTE_CARLO_SWEEP</option></select>';
+    panel.innerHTML = '<div class="va-split"><section class="va-split-pane" aria-label="Simulation runs and slice replay">' +
+      '<div class="va-pane-hdr"><h3 class="va-pane-title">Completed Sim &amp; Sweep Runs</h3><span class="va-pane-count" id="sim-runs-count">0 runs</span></div>' +
+      '<div class="la-filter-bar">' + fieldBox('sim-run-kind', 'Run Kind', runFilter) + '<button type="button" class="va-btn-ghost" data-action="refresh-runs">Refresh Runs</button></div>' +
+      '<div id="sim-runs-table"></div><div class="va-pane-hdr"><h4 class="va-pane-title">Recorded Pull Replay</h4><span class="va-meta-inline" id="sim-replay-status">Ready</span></div>' +
+      buildFixturePickerHtml() + '<div id="sim-replay-results"></div></section>' +
+      '<section class="va-split-pane" aria-label="Staged candidate builds"><div class="va-pane-hdr"><h3 class="va-pane-title">Candidate ROM Builds</h3>' +
+      '<button type="button" class="va-btn-ghost" data-action="refresh-staging">Refresh</button></div>' +
+      '<div id="sim-staging-list" class="la-gate-checks"></div><div id="sim-staging-detail"></div></section></div>';
+    bindSimEvents(panel);
+    refreshSimData(panel, null);
   }
 
   function onShow(arg) { mountSim(resolvePanel('panel-sim', arg)); }
   function onContextChange(arg) {
     var panel = resolvePanel('panel-sim', arg);
-    if (panel && panel.dataset.laMounted) {
-      populateReplayCars(panel);
-      loadSimRuns(panel);
-    }
+    if (panel && panel.dataset.laMounted) { populateReplayCars(panel); loadSimRuns(panel); }
   }
 
-  var viewHandler = {
-    mount: onShow,
-    render: onShow,
-    onActivate: onShow,
-    onShow: onShow,
-    onCarChange: onContextChange,
-    onSessionChange: onContextChange
-  };
+  var viewHandler = { mount: onShow, render: onShow, onActivate: onShow, onShow: onShow, onCarChange: onContextChange, onSessionChange: onContextChange };
 
   function registerAll() {
     var app = root.LogicApp;

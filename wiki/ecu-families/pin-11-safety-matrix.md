@@ -101,6 +101,16 @@ flowchart TD
 - **Bootstrap Path Separation**: Keep any manual SMEC `Pin 11` programming switch physically separated from `Pin 25`/`Pin 45` logic rails and engage it **only** after confirming SMEC board identity and `OL` ground isolation on `Pin 11`.
 - **Agent Read-Only ECU Protection**: LogicAIDE software agents remain strictly read-only (`0xF2`/`0xF4`/`0xF6` SCI telemetry and offline simulation) and never issue serial bootloader writes, probe live COM/USB hardware ports, or alter stock ROM baselines.
 
+## 7. `1995–1999` OBD-II `SBEC3` `+20V` Flash Bootloader Generation Boundary
+
+> [!CAUTION]
+> **Hard Era Boundary — NEVER Apply `+20V` to `1986–1993` `60-Way` Pins or Harnesses**: `1995–1999` `SBEC3` flash programming voltages are strictly incompatible with `1986–1993` `6803` / `68HC11` EPROM hardware (`LM`, `SMEC`, `SBEC`, and `SBEC2`). Injecting `+20V` onto `1986–1993` `60-way` harnesses—especially grounded `Pin 11` (`Z12`) or `5V` SCI cavities—causes immediate dead-shorts or permanent controller damage.
+
+| Era & ECU Family | Years | Memory & Burn Workflow | SCI / Pin Interface | `+20V` Flash Pulse & LogicAIDE Scope |
+| :--- | :--- | :--- | :--- | :--- |
+| **`1986–1993` `LM` (`27C128` `16K`), `SMEC`, `SBEC` / `SBEC2` (`27C256` `32K`)** | `1986–1993` | UV-erasable / socketed EPROM (`Manual Bench Burn Only` out of the vehicle). | Standard `60-way` `5V` SCI (`Pin 25` / `Pin 45` on `SBEC`/`SBEC2`; `Pin 51` / `Pin 31` on `SMEC`) plus the `Pin 11` `Z12` ground-short hazard. | **NEVER apply `+20V`** to `1986–1993` `60-way` pins or harnesses. Supported strictly read-only by LogicAIDE's `68HC11` EPROM simulator & telemetry scope. |
+| **Later-Generation `SBEC3`** | `1995–1999` | Internal flash bootloader (no socketed `27C128` / `27C256` EPROM). | Flash-era architecture requiring a `+20V` programming enable pulse on Chrysler diagnostic pins to enter bootloader write mode. | **OUT OF SCOPE & UNSAFE FOR `1986–1993`**: Outside LogicAIDE's read-only `1986–1993` `68HC11` EPROM simulator scope; never bridge `SBEC3` `+20V` bootstrap tooling onto `SMEC`/`SBEC` hardware. |
+
 ## Related Pages
 
 - [Chrysler SBEC & SBEC-II (`68HC11`) ECU Architecture](sbec-68hc11.md)

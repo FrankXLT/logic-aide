@@ -15,7 +15,8 @@ import webbrowser
 
 from logicaide.catalog.sqlite_store import DEFAULT_CATALOG_DB
 from logicaide.heritage.rag_index import DEFAULT_INDEX_DB, build_heritage_index
-from logicaide.rom.manifest import DEFAULT_CATALOG_PATH
+from logicaide.interop import export_xdf_from_manifest, parse_xdf_tables
+from logicaide.rom.manifest import DEFAULT_CATALOG_PATH, load_rom_manifest
 from logicaide.telemetry.watch_cli import DEFAULT_LAKE_DIR
 from logicaide.workbench.briefs import DEFAULT_STAGING_ROOT
 from logicaide.workbench.readiness import check_workbench_readiness
@@ -98,6 +99,62 @@ def _handle_heritage_rebuild(cfg: WorkbenchConfig, body: Mapping[str, Any]) -> d
     return {"rebuilt": True, "rebuild": rebuild, "readiness": readiness}
 
 
+def _load_target_rom_manifest(cfg: WorkbenchConfig, rom_id: str | None) -> dict[str, Any]:
+    """Load the requested ROM manifest by ID or default to the first catalog entry."""
+    target = rom_id
+    if not target:
+        manifests = _load_rom_catalog_payload(cfg.rom_catalog_path).get("manifests") or []
+        if not manifests or not isinstance(manifests[0], Mapping) or not manifests[0].get("rom_id"):
+            if not cfg.rom_catalog_path.is_file():
+                raise FileNotFoundError(f"ROM manifest catalog not found: {cfg.rom_catalog_path}")
+            raise ValueError(f"No ROM manifests found in {cfg.rom_catalog_path}")
+        target = str(manifests[0]["rom_id"])
+    if target.endswith(".json") or "/" in target or "\\" in target or ".." in target:
+        raise ValueError(f"Invalid rom_id: {target!r}")
+    return load_rom_manifest(target, catalog_path=cfg.rom_catalog_path)
+
+
+def _handle_sim_xdf_get(cfg: WorkbenchConfig, query: dict[str, list[str]]) -> dict[str, Any]:
+    """Export a ROM manifest to TunerPro XDF XML and return parsed table metadata."""
+    manifest = _load_target_rom_manifest(cfg, _param_str(query, "rom_id"))
+    xdf_xml = export_xdf_from_manifest(manifest)
+    parsed = parse_xdf_tables(xdf_xml, rom_manifest=manifest)
+    return {
+        "rom_id": manifest["rom_id"],
+        "ecu_family": manifest.get("ecu_family"),
+        "rom_size_bytes": manifest.get("rom_size_bytes"),
+        "base_address": manifest.get("base_address"),
+        "filename": f"{manifest['rom_id']}.xdf",
+        "xdf_xml": xdf_xml,
+        "tables": parsed["tables"],
+        "table_count": len(parsed["tables"]),
+    }
+
+
+def _handle_sim_xdf_post(cfg: WorkbenchConfig, body: Mapping[str, Any]) -> dict[str, Any]:
+    """Parse and validate posted TunerPro XDF XML against a ROM manifest."""
+    xdf_xml = body.get("xdf_xml")
+    if not isinstance(xdf_xml, str) or not xdf_xml.strip():
+        raise ValueError("xdf_xml must be a non-empty string.")
+    raw_rom_id = body.get("rom_id")
+    if raw_rom_id is not None and not isinstance(raw_rom_id, str):
+        raise ValueError("rom_id must be a string.")
+    manifest = _load_target_rom_manifest(cfg, _param_str(body, "rom_id"))
+    parsed = parse_xdf_tables(xdf_xml, rom_manifest=manifest)
+    return {
+        "ok": True,
+        "rom_id": manifest.get("rom_id"),
+        "ecu_family": manifest.get("ecu_family"),
+        "rom_size_bytes": parsed.get("rom_size_bytes"),
+        "base_offset": parsed.get("base_offset"),
+        "xdf_version": parsed.get("xdf_version"),
+        "title": parsed.get("title"),
+        "description": parsed.get("description"),
+        "tables": parsed["tables"],
+        "table_count": len(parsed["tables"]),
+    }
+
+
 def _dispatch_get(cfg: WorkbenchConfig, path: str, query: dict[str, list[str]]) -> dict[str, Any]:
     if path == "/api/bootstrap":
         return _handle_bootstrap(cfg)
@@ -116,7 +173,9 @@ def _dispatch_get(cfg: WorkbenchConfig, path: str, query: dict[str, list[str]]) 
         payload["limit"] = _param_int(query, "limit")
         return manage_issues_and_bookmarks(action="list", db_path=cfg.db_path, payload=payload)
     if path == "/api/sim/fixtures":
-        return list_sim_fixtures(fixtures_dir=cfg.fixtures_dir, db_path=cfg.db_path)
+        return list_sim_fixtures(fixtures_dir=cfg.fixtures_dir, db_path=cfg.db_path, lake_dir=cfg.lake_dir)
+    if path == "/api/sim/xdf":
+        return _handle_sim_xdf_get(cfg, query)
     if path == "/api/staging":
         return list_staging_candidates(db_path=cfg.db_path, staging_dir=cfg.staging_dir)
     if path.startswith("/api/staging/"):
@@ -156,6 +215,8 @@ def _dispatch_post(cfg: WorkbenchConfig, handler: BaseHTTPRequestHandler, path: 
         return manage_issues_and_bookmarks(action=_param_str(body, "action", "create") or "create", db_path=cfg.db_path, payload=body)
     if path == "/api/sim/replay":
         return run_workbench_replay(body, db_path=cfg.db_path, lake_dir=cfg.lake_dir, rom_catalog_path=cfg.rom_catalog_path, fixtures_dir=cfg.fixtures_dir, staging_dir=cfg.staging_dir)
+    if path == "/api/sim/xdf":
+        return _handle_sim_xdf_post(cfg, body)
     if path == "/api/drivetrain/evaluate":
         return evaluate_drivetrain_build(body, presets_dir=cfg.presets_dir, turbo_catalog_path=cfg.turbo_catalog_path, examples_dir=cfg.examples_dir)
     raise _HTTPError(404, f"Unknown POST endpoint: {path}")

@@ -46,6 +46,14 @@ flowchart LR
     p11_sbec --> gate
 ```
 
+## `1995–1999` OBD-II `SBEC3` `+20V` Flash Bootloader Generation Boundary
+
+> [!CAUTION]
+> **Hard Era Separation (`1986–1993` EPROM vs. `1995–1999` `SBEC3`)**: NEVER apply `+20V` to `1986–1993` `60-way` pins or harnesses. Applying an `SBEC3` `+20V` flash-enable pulse to a `1986–1993` `SMEC`, `SBEC`, or `SBEC2` harness creates an immediate dead-short on grounded `Pin 11` (`Z12`) or destroys `5V` SCI/logic silicon.
+
+- **`1986–1993` Pre-1995 EPROM Era (`LM` `27C128` `16K`, `SMEC`, `SBEC` / `SBEC2` `27C256` `32K`)**: Uses UV/socketed EPROMs (`Manual Bench Burn Only` out of the car) and standard `60-way` `5V` SCI (`Pin 25`/`Pin 45` on `SBEC`/`SBEC2`, `Pin 51`/`Pin 31` on `SMEC`, plus the `Pin 11` ground-short hazard). LogicAIDE operates strictly within this read-only `1986–1993` `68HC11` EPROM simulator and telemetry boundary.
+- **`1995–1999` `SBEC3` Flash Era**: Uses an internal flash bootloader requiring a `+20V` programming enable pulse on Chrysler diagnostic pins—completely outside LogicAIDE's read-only `1986–1993` `68HC11` EPROM simulator scope and strictly unsafe for `1986–1993` `SMEC`/`SBEC` hardware.
+
 ## Verified Wave B Reference Articles
 
 - **[LM + PM 6803](lm-pm-6803.md)** — `1984–1987` dual-module hardware map, `lm_86_87_v13` vs. `lm_86_glhs_v1` EPROM/BBRAM layouts, `MC146823` / `ADC0808` registers, and `976` to `7812.5` baud polling.

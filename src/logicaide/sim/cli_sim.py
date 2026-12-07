@@ -11,6 +11,8 @@ from typing import Any
 
 import click
 
+from logicaide.interop import export_xdf_from_manifest, parse_xdf_tables
+from logicaide.rom.manifest import DEFAULT_CATALOG_PATH, load_rom_manifest
 from logicaide.sim.assembler import AssembledRom, AssemblyError, assemble_tree
 from logicaide.sim.hc11_runner import TwinParitySummary, run_twin_parity
 from logicaide.sim.monte_carlo import SweepSummary, run_monte_carlo_sweep
@@ -27,7 +29,25 @@ from logicaide.sim.splay import (
 
 _ROM_SIZE_BYTES = 32768
 _BASE_ADDRESS = 0x8000
+_OS_SYSTEM_LINK_PREFIXES = frozenset({"/tmp", "/var", "/var/tmp"})
 _HANDLED_ERRORS = (AssemblyError, FileNotFoundError, KeyError, ValueError, OSError, RuntimeError, sqlite3.Error)
+
+
+def _validate_no_symlink(raw_path: Path | str, label: str) -> Path:
+    """Reject paths that are symlinks or traverse any existing symlinked parent."""
+    path = Path(raw_path)
+    if path.is_symlink():
+        raise ValueError(f"{label} must not be a symlink: {raw_path}")
+    cur, parts = (Path(path.anchor), path.parts[1:]) if path.is_absolute() else (
+        (Path.cwd(), path.parts) if ".." in path.parts else (Path("."), path.parts)
+    )
+    for part in parts:
+        if part in ("", "."):
+            continue
+        cur = cur.parent if part == ".." else (cur / part)
+        if str(cur) not in _OS_SYSTEM_LINK_PREFIXES and cur.is_symlink():
+            raise ValueError(f"{label} must not traverse a symlink: {raw_path}")
+    return path
 
 
 def _compact_kwargs(**kwargs: Any) -> dict[str, Any]:
@@ -374,11 +394,74 @@ def sim_splay(rom_path: Path | None, asm_path: Path, splay_dir: Path, output_jso
     _emit_json(tree) if output_json else _print_splay_summary(tree)
 
 
+@click.command(name="xdf-export")
+@click.option("--rom", "rom_spec", default="smec_88_89_v19", show_default=True, help="ROM manifest ID or .json path.")
+@click.option("--catalog", "catalog_path", type=click.Path(path_type=Path), default=DEFAULT_CATALOG_PATH, show_default=True, help="ROM manifest catalog JSON path.")
+@click.option("--out", "out_path", type=click.Path(path_type=Path), default=None, help="Optional destination .xdf file path.")
+@click.option("--json", "output_json", is_flag=True, default=False, help="Emit XDF export metadata and XML as JSON.")
+def sim_xdf_export(rom_spec: str, catalog_path: Path, out_path: Path | None, output_json: bool) -> None:
+    """Export a TunerPro v1.70 .xdf definition from a LogicAIDE ROM manifest."""
+    try:
+        manifest = load_rom_manifest(rom_spec, catalog_path=catalog_path)
+        xdf_xml = export_xdf_from_manifest(manifest)
+        parsed = parse_xdf_tables(xdf_xml, rom_manifest=manifest)
+        written_path: str | None = None
+        if out_path is not None:
+            _validate_no_symlink(out_path, "out")
+            safe_out = ensure_writable_sim_path(out_path)
+            safe_out.parent.mkdir(parents=True, exist_ok=True)
+            safe_out.write_text(xdf_xml, encoding="utf-8")
+            written_path = str(safe_out)
+    except _HANDLED_ERRORS as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if output_json:
+        _emit_json({
+            "ok": True,
+            "rom_id": manifest.get("rom_id"),
+            "ecu_family": manifest.get("ecu_family"),
+            "table_count": parsed["table_count"],
+            "out_path": written_path,
+            "xdf_xml": xdf_xml,
+            "tables": parsed["tables"],
+        })
+    elif written_path is not None:
+        click.echo(f"Exported {parsed['table_count']} XDF tables for {manifest.get('rom_id')} -> {written_path}")
+    else:
+        click.echo(xdf_xml, nl=False)
+
+
+@click.command(name="xdf-parse")
+@click.option("--xdf", "xdf_path", type=click.Path(path_type=Path), required=True, help="Path to TunerPro .xdf XML file.")
+@click.option("--rom", "rom_spec", default=None, help="Optional ROM manifest ID or .json path for strict bounds checking.")
+@click.option("--catalog", "catalog_path", type=click.Path(path_type=Path), default=DEFAULT_CATALOG_PATH, show_default=True, help="ROM manifest catalog JSON path.")
+@click.option("--json", "output_json", is_flag=True, default=False, help="Emit parsed XDF table metadata as JSON.")
+def sim_xdf_parse(xdf_path: Path, rom_spec: str | None, catalog_path: Path, output_json: bool) -> None:
+    """Parse and validate a TunerPro .xdf file against optional ROM manifest bounds."""
+    try:
+        safe_xdf = _validate_no_symlink(xdf_path, "xdf")
+        if not safe_xdf.is_file():
+            raise FileNotFoundError(f"XDF file not found: {safe_xdf}")
+        manifest = load_rom_manifest(rom_spec, catalog_path=catalog_path) if rom_spec else None
+        parsed = parse_xdf_tables(safe_xdf.read_bytes(), rom_manifest=manifest)
+    except _HANDLED_ERRORS as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if output_json:
+        _emit_json({"ok": True, **parsed})
+        return
+    click.echo(f"Parsed {parsed['table_count']} XDF tables from {xdf_path} (rom_id={parsed.get('rom_id') or 'unbounded'}, base={parsed['base_offset']['offset']})")
+    for tbl in parsed["tables"]:
+        click.echo(f"  - {tbl['title']} | offset={tbl['cpu_address_hex']} (file {tbl['file_offset_hex']}) | {tbl['rows']}x{tbl['cols']} ({tbl['cell_size_bits']}b) | {tbl.get('units') or 'raw'}")
+
+
 def register_sim_commands(sim_group: click.Group) -> None:
-    """Register M3 simulation, parity, sweep, staging, replay, splay, and roundtrip commands onto ``sim``."""
+    """Register M3 simulation, parity, sweep, staging, replay, splay, roundtrip, and XDF commands onto ``sim``."""
     sim_group.add_command(sim_parity, name="parity")
     sim_group.add_command(sim_sweep, name="sweep")
     sim_group.add_command(sim_stage, name="stage")
     sim_group.add_command(sim_replay, name="replay")
     sim_group.add_command(sim_splay, name="splay")
     sim_group.add_command(sim_verify_sha256, name="verify-sha256")
+    sim_group.add_command(sim_xdf_export, name="xdf-export")
+    sim_group.add_command(sim_xdf_parse, name="xdf-parse")

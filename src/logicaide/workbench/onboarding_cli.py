@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 import sqlite3
@@ -82,6 +83,13 @@ def _register_doctor_command(main_group: click.Group) -> None:
         "--rom-dump", "rom_dumps", multiple=True, type=click.Path(path_type=Path),
         help="Inspect optional stock ROM binary size (16 KB / 32 KB / 64 KB).",
     )
+    @click.option("--sticker-sheet", type=click.Path(path_type=Path), default=None, help="Path to DRB-II / MT2500 case sticker sheet (JSON or key-value text).")
+    @click.option("--case-part-number", type=str, default=None, help="ECU case sticker part number (e.g. P5234890).")
+    @click.option("--readout-part-number", type=str, default=None, help="DRB-II / MT2500 readout calibration part number.")
+    @click.option("--eprom-sticker-code", type=str, default=None, help="EPROM window sticker code.")
+    @click.option("--pcb-revision", type=str, default=None, help="Logic/power board PCB revision string.")
+    @click.option("--transmission-type", type=str, default=None, help="Transmission/transaxle code on case sticker.")
+    @click.option("--emissions-package", type=str, default=None, help="Emissions calibration package on case sticker.")
     @click.option("--skip-mcp-handshake", is_flag=True, default=False, help="Skip live MCP stdio JSON-RPC handshake probes.")
     @click.option("--strict", is_flag=True, help="Exit with code 2 when any warning or failure is detected.")
     @click.option("--json", "as_json", is_flag=True, help="Emit doctor diagnostics as JSON.")
@@ -89,16 +97,41 @@ def _register_doctor_command(main_group: click.Group) -> None:
         repo_root: Path, mcp_config_path: Path | None, db_path: Path | None, lake_dir: Path | None,
         rom_catalog_path: Path | None, tags_path: Path | None, heritage_db_path: Path | None,
         knowledge_dir: Path | None, wiki_dir: Path | None, port: int, host: str,
-        rom_dumps: tuple[Path, ...], skip_mcp_handshake: bool, strict: bool, as_json: bool,
+        rom_dumps: tuple[Path, ...], sticker_sheet: Path | None, case_part_number: str | None,
+        readout_part_number: str | None, eprom_sticker_code: str | None, pcb_revision: str | None,
+        transmission_type: str | None, emissions_package: str | None,
+        skip_mcp_handshake: bool, strict: bool, as_json: bool,
     ) -> None:
         """Inspect toolchain, MCP servers, stores, LF endings, port availability, and ROM dumps."""
+        sticker_meta = {
+            key: val
+            for key, val in (
+                ("case_part_number", case_part_number),
+                ("readout_part_number", readout_part_number),
+                ("eprom_sticker_code", eprom_sticker_code),
+                ("pcb_revision", pcb_revision),
+                ("transmission_type", transmission_type),
+                ("emissions_package", emissions_package),
+            )
+            if val is not None
+        }
+        doc_params = inspect.signature(run_doctor).parameters
+        accepts_sticker = (
+            "sticker_sheet" in doc_params
+            or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in doc_params.values())
+        )
+        sticker_kwargs: dict[str, object] = {}
+        if accepts_sticker or sticker_sheet is not None:
+            sticker_kwargs["sticker_sheet"] = sticker_sheet
+        if accepts_sticker or sticker_meta:
+            sticker_kwargs["case_sticker_metadata"] = sticker_meta or None
         try:
             report = run_doctor(
                 repo_root=repo_root, mcp_config_path=mcp_config_path, db_path=db_path,
                 lake_dir=lake_dir, rom_catalog_path=rom_catalog_path, tags_path=tags_path,
                 heritage_db_path=heritage_db_path, knowledge_dir=knowledge_dir,
                 wiki_dir=wiki_dir, port=port, host=host, rom_dumps=rom_dumps,
-                skip_mcp_handshake=skip_mcp_handshake,
+                skip_mcp_handshake=skip_mcp_handshake, **sticker_kwargs,
             )
         except (ValueError, TypeError, OSError, sqlite3.Error) as exc:
             raise click.ClickException(str(exc)) from exc

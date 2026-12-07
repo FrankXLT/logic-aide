@@ -163,11 +163,23 @@
     return { baseList: baseList, cmpList: cmpList };
   }
 
+  /**
+   * Format a positive sample rate in Hz with up to 2 decimals, trimming trailing zeros.
+   */
+  function formatSampleRateHz(hz) {
+    var n = posNum(hz);
+    if (!Number.isFinite(n)) return '';
+    var rounded = Number(n.toFixed(2));
+    return (rounded > 0 ? String(rounded) : String(Number(n.toPrecision(2)))) + ' Hz';
+  }
+
   root.LogicTelemetryHelpers = {
     resolveVehicleLimits: resolveVehicleLimits,
     buildDrivesKpiHtml: buildDrivesKpiHtml,
     buildActiveFrameTableHtml: buildActiveFrameTableHtml,
-    filterSessionsForControls: filterSessionsForControls
+    filterSessionsForControls: filterSessionsForControls,
+    formatSampleRateHz: formatSampleRateHz
   };
+  root.LogicAIDETelemetryHelpers = Object.assign({}, root.LogicAIDETelemetryHelpers, root.LogicTelemetryHelpers);
   if (typeof module === 'object' && module.exports) module.exports = root.LogicTelemetryHelpers;
 }(typeof window !== 'undefined' ? window : globalThis));

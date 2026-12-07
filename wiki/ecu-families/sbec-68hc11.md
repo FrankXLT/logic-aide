@@ -68,7 +68,40 @@ flowchart LR
     fast -->|"1-byte BB"| host
 ```
 
-## 3. Core Fuel Calibration Regions & Single-Board Integration (`T-SBEC_v3_1.asm`)
+## 3. Instruction-Level SBEC2 68HC11 SCI & Peripheral Reference
+
+All register equates and routine anchors below are verified directly against `rom/src/main.asm` and `rom/manifests/sbec_90_93_v3_1/rom_manifest.json` (`sbec_90_93_v3_1`):
+
+| Symbol / Equate | Address / Value | Source Anchor | Instruction-Level SCI & Peripheral Behavior |
+| :--- | :--- | :--- | :--- |
+| **`REG_BAUD`** | `$102B` (`0x102B`) | `rom/src/main.asm` | `68HC11` SCI Baud Rate Register; written with `0x01` by `SetupHiSpeedDataTransfer` to switch from `7812.5` baud to `62,500` baud zero-echo mode. |
+| **`REG_SCSR`** | `$102E` (`0x102E`) | `rom/src/main.asm` | `68HC11` SCI Status Register; `SetupHiSpeedDataTransfer` polls Transmit Complete (`TC`, mask `0x40`) before modifying `REG_BAUD`, and `SCI_POLL_STEP` polls `RDRF` (`0x20`). |
+| **`REG_SCDR`** | `$102F` (`0x102F`) | `rom/src/main.asm` | `68HC11` SCI Data Register; echoes `0x12` at `7812.5` baud and streams `0xF2`/`0xF6` RAM bytes at `62,500` baud. |
+| **`SetupHiSpeedDataTransfer`** | `0xA530` (`L3788`) | `rom_manifest.json` | Dispatched by `DRBFunctionTable` (`0xA373` / `L3531`) on command `0x12` (`L3534`); echoes `0x12`, sets `FastSerial` flag (`0x80` / `bit_7` in `0x00D7` / `0xD7`), waits for `TC` (`0x40`) in `$102E`, and writes `0x01` to `$102B` (`62,500` baud zero-echo mode). |
+| **`XmitRequestedRamLocation`** | `0x9198` (`L1181`) | `rom_manifest.json` | High-speed `62,500` baud loop: `0xF2` reads direct zero-page RAM bytes (`$0000`–`$00FF`), `0xF6` runs indexed table bursts, and `0xFE` exits back to `7812.5` baud echoed mode. |
+| **`FastDataOutputAddressTable`** | `0x8819` (`L1220`, `FASTDA`) | `rom_manifest.json` | Indexed by `0xF6` with an `0x18` (`24`-entry) table-index bounds guard (returning `0xFF` if out-of-bounds); points to 16-bit RAM addresses such as `EngineRpm_HB` (`0x0079`), `EngineRpm_LB` (`0x007A`), `MapValue` (`0x0082`), and `TpsVolts` (`0x0086`). |
+
+```mermaid
+sequenceDiagram
+    participant Host as "Host Scan Tool (7812.5 / 62,500 baud)"
+    participant SCI as "68HC11 SCI ($102B / $102E / $102F)"
+    participant Setup as "SetupHiSpeedDataTransfer (0xA530)"
+    participant Xmit as "XmitRequestedRamLocation (0x9198)"
+
+    Host->>SCI: Send 0x12 at 7812.5 baud
+    SCI-->>Host: Echo 0x12 via $102F (REG_SCDR)
+    SCI->>Setup: Dispatch 0x12 via DRBFunctionTable (0xA373)
+    Setup->>SCI: Set FastSerial 0x80 and poll TC 0x40 in $102E (REG_SCSR)
+    Setup->>SCI: Write 0x01 to $102B (REG_BAUD) for 62,500 baud zero-echo
+    Host->>Xmit: Send 0xF2 + zero-page offset at 62,500 baud
+    Xmit-->>Host: Stream direct RAM byte via $102F (zero-echo)
+    Host->>Xmit: Send 0xF6 + table index into FastDataOutputAddressTable (0x8819)
+    Xmit-->>Host: Guard index against 0x18 limit (stream RAM byte or 0xFF)
+    Host->>Xmit: Send 0xFE exit command
+    Xmit->>SCI: Restore 7812.5 baud echoed diagnostic mode
+```
+
+## 4. Core Fuel Calibration Regions & Single-Board Integration (`T-SBEC_v3_1.asm`)
 
 Calibration templates between `T-SMEC` and `T-SBEC` are **not interchangeable** due to distinct ROM table layouts and data-section offsets:
 
@@ -83,7 +116,7 @@ Calibration templates between `T-SMEC` and `T-SBEC` are **not interchangeable** 
   - **Charging & Voltage Regulation**: `VerifyOperationOfBatteryVoltage_MM` (`L1246`) and `WOTBAT_WOTBatteryVoltsTarget` manage alternator field duty directly from the main board (`Pin 20` `K20`), eliminating the SMEC power-board regulator split.
   - **ASD, AIS & Actuator Tests (`ATMFunctionTable`)**: `VerifyOperationOfASDRelayAndO2Sensor_MM` (`L5454`) supervises Auto Shutdown (`Pin 51` / `Pin 3`) and O2 feedback, AIS bipolar stepper control (`AISTEP_BitPatternForAisControl`) pairs with `UsingSparkScatterToControlIdle` (`L6379`), and `ATMFunctionTable` (`L3566`) exposes `0x13` actuator tests (`ATM_ASDRelay`, `ATM_AISMotorOpenClose`, `ATM_WGSolenoid`, `ATM_InjBank1`–`4`).
 
-## 4. `SMEC` to `SBEC` / `SBEC-II` Harness Conversion Differences
+## 5. `SMEC` to `SBEC` / `SBEC-II` Harness Conversion Differences
 
 When adapting a `1988–1989` SMEC chassis to a `1990–1993` SBEC/SBEC-II controller (or swapping between `1991` SBEC and `1992` SBEC-II), verify every critical `60-way` cavity against the vehicle FSM before key-on:
 
@@ -93,7 +126,7 @@ When adapting a `1988–1989` SMEC chassis to a `1990–1993` SBEC/SBEC-II contr
 4. **AIS Stepper & SCI Cavities**: SBEC drives the 4-wire bipolar AIS stepper on **`Pin 39`** (`K39`, #3), **`Pin 40`** (`K40`, #1), **`Pin 59`** (`K59`, #4), and **`Pin 60`** (`K60`, #2). SCI telemetry resides on **`Pin 25`** (`D21 20PK`, TX) and **`Pin 45`** (`D20 20LG`, RX)—verify `Pin 45` is not `C20` A/C clutch on early `1988–89` Turbo I harnesses.
 5. **`1991` SBEC vs. `1992` SBEC-II (`P/G/J/AA`-Body Deltas)**: `1992` SBEC-II swaps `Pin 8` (`A61` Fuel Pump on `1991` supplement) / `Pin 57` (`A142` ASD Voltage Sense), switches Cruise Control to a single-wire three-step resistive mux (dropping `Pin 48/49/50`), and relies on `Pin 25`/`45` SCI where CCD bus (`Pin 26` `D01`, `Pin 46` `D02`) is absent on P-bodies.
 
-## 5. Offline Emulation & Candidate Staging Gate
+## 6. Offline Emulation & Candidate Staging Gate
 
 - **Moates Ostrich 2.0 (`28-Pin` vs. `32-Pin` Alignment)**: On socketed `32 KB` SBEC/SMEC test benches, align the red Pin 1 stripe on the Ostrich 2.0 `28-pin` ribbon header strictly with the ECU DIP-28 socket Pin 1 notch/dot, set side switches to `28-pin` mode, and load the `32,768`-byte `.bin` **top/end-justified** (`$8000`–`$FFFF`). Never center a `28-pin` cable blindly in a `32-pin` socket.
 - **Deterministic Build Sign-Off**: Before any human operator loads a candidate ROM to bench hardware or an emulator, LogicAIDE verifies SHA-256 checksums, `$FFC0`–`$FFFF` interrupt vectors, `<= 11.0 ms` (`<= 22,000` E-cycles) loop bounds, and Python Calibration Model parity under `staging/candidates/<build_id>/`, leaving `rom/inputs/` and `rom/stock_baselines/` immutable.

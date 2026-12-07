@@ -45,34 +45,17 @@ def turbo() -> None:
     help="Also run injector preset extraction after TurboCalc import.",
 )
 def import_turbocalc(
-    source_dir: Path | None,
-    output_dir: Path | None,
-    figures_dir: Path | None,
-    sql_path: Path | None,
-    presets_dir: Path | None,
-    private_root: Path | None,
-    include_presets: bool,
+    source_dir: Path | None, output_dir: Path | None, figures_dir: Path | None,
+    sql_path: Path | None, presets_dir: Path | None, private_root: Path | None, include_presets: bool,
 ) -> None:
     """Import TurboCalc calibration data and optionally extract injector presets."""
     from logicaide.profiles.turbo_importer import run_import_turbocalc
 
-    run_import_turbocalc(
-        **_compact_kwargs(
-            source_dir=source_dir,
-            output_dir=output_dir,
-            figures_dir=figures_dir,
-            sql_path=sql_path,
-        )
-    )
+    run_import_turbocalc(**_compact_kwargs(source_dir=source_dir, output_dir=output_dir, figures_dir=figures_dir, sql_path=sql_path))
     if include_presets:
         from logicaide.profiles.injector_presets import run_extract_presets
 
-        run_extract_presets(
-            **_compact_kwargs(
-                private_root=private_root,
-                output_presets_dir=presets_dir,
-            )
-        )
+        run_extract_presets(**_compact_kwargs(private_root=private_root, output_presets_dir=presets_dir))
 
 
 @turbo.command(name="extract-presets")
@@ -251,6 +234,28 @@ def telemetry() -> None:
     """62.5k SCI telemetry poller, Zstd Parquet lake, and DuckDB rollup commands."""
 
 
+def _parse_ingest_sessions(
+    path: Path, *, car_id: str, parse_car: str, build_id: str, run_kind: str, private_root: Path | None,
+) -> list[Any]:
+    """Parse standard Chrysler logs or fast-browser SCI JSON/CSV/TSV telemetry logs."""
+    from logicaide.interop import parse_fast_sci_log
+    from logicaide.telemetry import parse_telemetry_file
+
+    suffix = path.suffix.lower()
+    if suffix != ".json":
+        try:
+            return parse_telemetry_file(path, car_id=parse_car, build_id=build_id, run_kind=run_kind, private_root=private_root)
+        except ValueError as exc:
+            if suffix not in {".csv", ".tsv"}:
+                raise
+            head = next((ln.strip() for ln in path.read_text(encoding="utf-8-sig", errors="replace").splitlines() if ln.strip()), "")
+            if "Unsupported telemetry log format" not in str(exc) and head.startswith(("TimeStamp", "Date/Time", "time,LM1_O2", "Session:")):
+                raise
+    sess, _ = parse_fast_sci_log(path.read_bytes(), source_name=path.name, car_id=None if car_id == "auto" else car_id, run_kind=run_kind)
+    sess.build_id = build_id
+    return [sess]
+
+
 @telemetry.command(name="ingest")
 @click.option("--input", "input_path", type=click.Path(path_type=Path), default=Path("private_references"), show_default=True, help="Telemetry log file or root directory to ingest.")
 @click.option("--lake-dir", type=click.Path(path_type=Path), default=Path("data/drives"), show_default=True, help="Destination Hive-partitioned Zstd Parquet lake directory.")
@@ -265,7 +270,7 @@ def telemetry_ingest(
     build_id: str, run_kind: str, deduplicate: bool, as_json: bool,
 ) -> None:
     """Ingest empirical telemetry logs into 30s Zstd Parquet chunks and SQLite catalog."""
-    from logicaide.telemetry import discover_private_logs, parse_telemetry_file, write_session_parquet_chunks
+    from logicaide.telemetry import discover_private_logs, write_session_parquet_chunks
 
     if not input_path.exists():
         raise click.ClickException(f"Telemetry input path not found: {input_path}")
@@ -282,11 +287,13 @@ def telemetry_ingest(
     seen_cars: set[str] = set()
     try:
         for path in files:
-            sessions = parse_telemetry_file(
-                path, car_id=parse_car, build_id=build_id, run_kind=run_kind, private_root=private_root
-            )
-            for sess in sessions:
-                sess.car_id = _resolve_car_id(car_id, sess.source_format)
+            for sess in _parse_ingest_sessions(
+                path, car_id=car_id, parse_car=parse_car, build_id=build_id, run_kind=run_kind, private_root=private_root
+            ):
+                if car_id != "auto":
+                    sess.car_id = car_id
+                elif not sess.car_id or sess.car_id == "CHRYSLER_UNKNOWN":
+                    sess.car_id = _resolve_car_id(car_id, sess.source_format)
                 res = write_session_parquet_chunks(sess, lake_dir=lake_dir, db_path=db_path)
                 totals["session_count"] += 1
                 totals["chunk_count"] += res["chunk_count"]
@@ -434,13 +441,8 @@ def sim_manifest_sync(
 @click.option("--strict/--no-strict", default=True, show_default=True, help="Require source-verified watchlist corroboration.")
 @click.option("--json", "as_json", is_flag=True, help="Emit lookup result as JSON.")
 def sim_lookup_sci(
-    rom_id: str,
-    sci_table: str | None,
-    offset: str | None,
-    var_name: str | None,
-    catalog_path: Path,
-    strict: bool,
-    as_json: bool,
+    rom_id: str, sci_table: str | None, offset: str | None, var_name: str | None,
+    catalog_path: Path, strict: bool, as_json: bool,
 ) -> None:
     """Look up a source-verified SCI offset or variable in a partitioned ROM manifest."""
     if var_name is not None and not var_name.strip():
@@ -451,14 +453,7 @@ def sim_lookup_sci(
     from logicaide.rom.manifest import lookup_sci
 
     try:
-        result = lookup_sci(
-            rom_id,
-            offset=offset,
-            var_name=var_name,
-            sci_table=sci_table,
-            strict=strict,
-            catalog_path=catalog_path,
-        )
+        result = lookup_sci(rom_id, offset=offset, var_name=var_name, sci_table=sci_table, strict=strict, catalog_path=catalog_path)
     except (FileNotFoundError, KeyError, ValueError) as exc:
         raise click.ClickException(str(exc)) from exc
 

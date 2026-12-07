@@ -13,12 +13,16 @@ import sqlite3
 from typing import Any
 
 from logicaide.catalog.sqlite_store import (
-    DEFAULT_CATALOG_DB, get_candidate_build, get_vehicle_and_latest_revision, list_candidate_builds,
+    DEFAULT_CATALOG_DB, get_candidate_build, get_vehicle_and_latest_revision, list_candidate_builds, list_sessions,
 )
 from logicaide.heritage.wiki_sync import _has_symlink_under
+from logicaide.interop import compute_sample_rate_hz, enrich_sessions_sample_rate, parse_fast_sci_log
 from logicaide.rom.manifest import DEFAULT_CATALOG_PATH
 from logicaide.sim.hc11_peripherals import HC11_CLOCK_HZ, MAX_MAIN_LOOP_CYCLES, MAX_MAIN_LOOP_MS
 from logicaide.sim.replay import run_single_replay
+from logicaide.telemetry.log_parsers import PSI_TO_KPA, STANDARD_BARO_KPA, parse_telemetry_file
+from logicaide.telemetry.rollups import query_drive_timeseries
+from logicaide.telemetry.watch_cli import DEFAULT_LAKE_DIR
 from logicaide.workbench.briefs import DEFAULT_STAGING_ROOT, _validate_no_symlink
 
 _BUILD_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -38,13 +42,29 @@ _ISA101_CHECKS: tuple[tuple[str, str], ...] = (
 __all__ = ["get_staging_candidate_detail", "list_sim_fixtures", "list_staging_candidates", "run_workbench_replay"]
 
 
-def _validate_candidate_id(build_id: str) -> str:
-    if not isinstance(build_id, str):
-        raise ValueError(f"build_id must be a string, got {type(build_id).__name__}")
-    cleaned = build_id.strip()
+def _validate_safe_id(raw_id: Any, label: str) -> str:
+    if not isinstance(raw_id, str):
+        raise ValueError(f"{label} must be a string, got {type(raw_id).__name__}")
+    cleaned = raw_id.strip()
     if not cleaned or cleaned in {".", ".."} or ".." in cleaned or cleaned.startswith(".") or not _BUILD_ID_RE.fullmatch(cleaned):
-        raise ValueError(f"Invalid build_id {build_id!r}")
+        raise ValueError(f"Invalid {label} {raw_id!r}")
     return cleaned
+
+
+def _validate_session_id(raw_id: Any) -> str:
+    if not isinstance(raw_id, str):
+        raise ValueError(f"session_id must be a string, got {type(raw_id).__name__}")
+    cleaned = raw_id.strip()
+    if (
+        not cleaned or len(cleaned) > 128 or cleaned in {".", ".."} or ".." in cleaned or cleaned.startswith(".")
+        or any(ch in cleaned for ch in ("/", "\\", "=", "\x00")) or any(ord(ch) < 32 for ch in cleaned)
+    ):
+        raise ValueError(f"Invalid session_id {raw_id!r}")
+    return cleaned
+
+
+def _validate_candidate_id(build_id: str) -> str:
+    return _validate_safe_id(build_id, "build_id")
 
 
 def _resolve_safe_child(root_arg: Path | str, child_arg: str, label: str, *, allow_abs_under_root: bool = False) -> tuple[Path, Path]:
@@ -271,8 +291,28 @@ def _match_fixture_meta(entry: Path, resolved: Path, rel_posix: str, by_path: Ma
     return by_name.get(entry.name, {})
 
 
-def list_sim_fixtures(*, fixtures_dir: Path | str = Path("tests/fixtures/telemetry"), db_path: Path | str | None = None) -> dict[str, Any]:
-    """Scan tracked fixtures and workbench_exports safely, enriching with SQLite metadata when present."""
+def _estimate_fixture_sample_rate_hz(path: Path) -> float | None:
+    ext = path.suffix.lower()
+    try:
+        raw = path.read_bytes()
+        if ext == ".dlg" or (ext == ".csv" and next(
+            (ln.strip() for ln in raw.decode("utf-8-sig", errors="replace").splitlines() if ln.strip()), ""
+        ).lower().startswith(("session:", "time,lm1_o2", "timestamp,rpm,", "date/time,rpm,"))):
+            return compute_sample_rate_hz([s.ts_utc_ns for sess in parse_telemetry_file(path) for s in sess.samples])
+        if ext in {".csv", ".json"}:
+            return getattr(parse_fast_sci_log(raw, source_name=path.name)[0], "sample_rate_hz", None)
+        if ext in {".jsonl", ".ndjson"}:
+            rows = [json.loads(ln) for ln in raw.decode("utf-8-sig", errors="replace").splitlines() if ln.strip()]
+            return getattr(parse_fast_sci_log(json.dumps(rows).encode("utf-8"), source_name=f"{path.stem}.json")[0], "sample_rate_hz", None)
+    except (OSError, ValueError, KeyError, json.JSONDecodeError):
+        return None
+    return None
+
+def list_sim_fixtures(
+    *, fixtures_dir: Path | str = Path("tests/fixtures/telemetry"),
+    db_path: Path | str | None = None, lake_dir: Path | str = DEFAULT_LAKE_DIR,
+) -> dict[str, Any]:
+    """Scan tracked fixtures, workbench_exports, and saved drive logs safely with sample rates."""
     root = _validate_no_symlink(fixtures_dir, "fixtures_dir")
     resolved_root = root.resolve()
     by_path, by_name = _load_fixture_db_metadata(db_path)
@@ -294,10 +334,19 @@ def list_sim_fixtures(*, fixtures_dir: Path | str = Path("tests/fixtures/telemet
                 "fixture_path": rel_posix, "filename": entry.name, "label": entry.stem.replace("_", " ") or entry.name,
                 "source": source, "extension": ext, "size_bytes": entry.stat().st_size,
                 "session_id": meta.get("session_id"), "car_id": meta.get("car_id"),
+                "sample_rate_hz": _estimate_fixture_sample_rate_hz(resolved),
             })
-    fixtures.sort(key=lambda f: (0 if f["source"] == "tracked" else 1, f["fixture_path"]))
+    if db_path is not None and not Path(db_path).is_symlink() and Path(db_path).is_file():
+        for sess in enrich_sessions_sample_rate(list_sessions(db_path), lake_dir):
+            if sid := str(sess.get("session_id") or "").strip():
+                fixtures.append({
+                    "label": f"Saved Drive Log: {sid}", "fixture_path": f"session:{sid}", "source": "saved_drive_log",
+                    "session_id": sid, "car_id": sess.get("car_id"), "sample_count": sess.get("sample_count"),
+                    "sample_rate_hz": sess.get("sample_rate_hz"), "format": sess.get("source_format"),
+                })
+    rank = {"tracked": 0, "workbench_export": 1, "saved_drive_log": 2}
+    fixtures.sort(key=lambda f: (rank.get(str(f["source"]), 3), f["fixture_path"]))
     return {"fixtures": fixtures, "count": len(fixtures), "fixtures_dir": str(root)}
-
 
 def _build_synthetic_points(payload: Mapping[str, Any], *, max_points: int = 2000) -> list[dict[str, Any]] | None:
     if isinstance(payload.get("operating_points"), list):
@@ -328,6 +377,34 @@ def _build_synthetic_points(payload: Mapping[str, Any], *, max_points: int = 200
         return [pt]
     return None
 
+def _load_saved_session_points(lake_dir: Path, session_id: str, max_frames: int) -> tuple[list[dict[str, Any]], str | None]:
+    ts_res = query_drive_timeseries(lake_dir, session_id=session_id, include_quarantined=False, limit=max_frames)
+    rows = ts_res.get("rows") or []
+    if not rows:
+        raise ValueError(f"Saved drive log session {session_id!r} was not found or has no valid non-quarantined samples.")
+    t0_ns = int(rows[0]["ts_utc_ns"]) if rows[0].get("ts_utc_ns") is not None else 0
+    points: list[dict[str, Any]] = []
+    for r in rows:
+        ts_val = r.get("ts_utc_ns")
+        pt: dict[str, Any] = {"t_ms": round((int(ts_val) - t0_ns) / 1_000_000.0, 3) if ts_val is not None else 0.0}
+        if ts_val is not None:
+            pt["ts_utc_ns"] = int(ts_val)
+        for key in ("rpm", "map_kpa", "tps_pct", "act_c", "cts_c", "batt_v", "afr", "knock_counts", "raw_knock_b", "baro_kpa"):
+            if r.get(key) is not None:
+                pt[key] = r[key]
+        if pt.get("map_kpa") is None and r.get("boost_psi") is not None:
+            pt["map_kpa"] = float(pt.get("baro_kpa") or STANDARD_BARO_KPA) + float(r["boost_psi"]) * PSI_TO_KPA
+        points.append(pt)
+    if not any(pt.get("rpm") is not None and pt.get("map_kpa") is not None for pt in points):
+        raise ValueError(f"Saved drive log session {session_id!r} has no samples with both rpm and map_kpa.")
+    return points, (str(rows[0]["car_id"]) if rows[0].get("car_id") else None)
+
+def _try_json_dict(raw_text: str) -> dict[str, Any] | None:
+    try:
+        parsed = json.loads(raw_text)
+        return parsed if isinstance(parsed, dict) else None
+    except json.JSONDecodeError:
+        return None
 
 def _resolve_replay_target(data: Mapping[str, Any], *, db_path: Path | str, staging_dir: Path | str | None) -> tuple[str, str | None, Mapping[str, Any] | None, Path | None]:
     raw_build = data.get("build_id")
@@ -344,43 +421,37 @@ def _resolve_replay_target(data: Mapping[str, Any], *, db_path: Path | str, stag
                 gs, _, resolved_rom_path = _read_candidate_files(build_dir)
                 prof_path = build_dir / "profile.json"
                 if eff_profile is None and prof_path.is_file() and not prof_path.is_symlink() and prof_path.resolve().is_relative_to(build_dir):
-                    try:
-                        parsed_prof = json.loads(prof_path.read_text(encoding="utf-8"))
-                        if isinstance(parsed_prof, dict):
-                            eff_profile = parsed_prof
-                    except json.JSONDecodeError:
-                        pass
+                    eff_profile = _try_json_dict(prof_path.read_text(encoding="utf-8"))
     if eff_car_id is None and eff_build_id != "STOCK":
         eff_car_id = (gs or {}).get("car_id") or (get_candidate_build(eff_build_id, db_path) or {}).get("car_id")
     if eff_profile is None and eff_car_id:
         rev = (get_vehicle_and_latest_revision(eff_car_id, db_path) or {}).get("latest_revision")
         if isinstance(rev, Mapping) and isinstance(rev.get("profile_json"), str) and rev["profile_json"].strip():
-            try:
-                parsed_rev = json.loads(rev["profile_json"])
-                if isinstance(parsed_rev, dict):
-                    eff_profile = parsed_rev
-            except json.JSONDecodeError:
-                pass
+            eff_profile = _try_json_dict(rev["profile_json"])
     return eff_build_id, eff_car_id, eff_profile, resolved_rom_path
-
 
 def run_workbench_replay(
     payload: dict[str, Any], *, db_path: Path | str = DEFAULT_CATALOG_DB, lake_dir: Path | str | None = None,
     rom_catalog_path: Path | str = DEFAULT_CATALOG_PATH, fixtures_dir: Path | str = Path("tests/fixtures/telemetry"),
     staging_dir: Path | str | None = None,
 ) -> dict[str, Any]:
-    """Run deterministic Python Twin vs m68hc11 replay from a validated fixture, staged build, or synthetic payload."""
+    """Run deterministic Python Twin vs m68hc11 replay from a validated fixture, saved drive log, staged build, or synthetic payload."""
     data = dict(payload or {})
     max_frames = int(data.get("max_frames", 250))
     if not (1 <= max_frames <= 2000):
         raise ValueError(f"max_frames must be within [1, 2000], got {max_frames}.")
     raw_fixture = data.get("fixture_path") or data.get("fixture")
+    raw_fixture_str = str(raw_fixture).strip() if raw_fixture is not None and str(raw_fixture).strip() else ""
+    selected_sid: str | None = None
     fixture_abs: Path | None = None
-    if raw_fixture:
-        _, fixture_abs = _resolve_safe_child(fixtures_dir, str(raw_fixture), "fixture", allow_abs_under_root=True)
+    if raw_fixture_str.startswith("session:"):
+        selected_sid = _validate_session_id(raw_fixture_str.removeprefix("session:"))
+    elif raw_fixture_str:
+        _, fixture_abs = _resolve_safe_child(fixtures_dir, raw_fixture_str, "fixture", allow_abs_under_root=True)
         if not fixture_abs.is_file():
             raise FileNotFoundError(f"Fixture not found: {raw_fixture}")
-    op_points = None if fixture_abs is not None else _build_synthetic_points(data, max_points=max_frames)
+    elif data.get("session_id") is not None and (not isinstance(data["session_id"], str) or data["session_id"].strip()):
+        selected_sid = _validate_session_id(data["session_id"])
     base_lake = _validate_no_symlink(lake_dir if lake_dir is not None else Path(db_path).parent, "lake_dir").resolve()
     eff_lake = base_lake
     if data.get("lake_dir"):
@@ -389,6 +460,12 @@ def run_workbench_replay(
         if cand != base_lake and not cand.is_relative_to(base_lake):
             raise ValueError(f"Replay lake_dir escapes configured lake root: {req_lake!r}")
         eff_lake = cand
+    if selected_sid is not None:
+        op_points, sess_car = _load_saved_session_points(eff_lake, selected_sid, max_frames)
+        if sess_car and not (data.get("car_id") and str(data["car_id"]).strip()):
+            data["car_id"] = sess_car
+    else:
+        op_points = None if fixture_abs is not None else _build_synthetic_points(data, max_points=max_frames)
     eff_build_id, eff_car_id, eff_profile, resolved_rom_path = _resolve_replay_target(data, db_path=db_path, staging_dir=staging_dir)
     raw_wp = data.get("write_parquet", False)
     write_parquet = raw_wp.strip().lower() in {"1", "true", "yes"} if isinstance(raw_wp, str) else bool(raw_wp)
@@ -403,6 +480,7 @@ def run_workbench_replay(
     )
     return {
         **summary.as_dict(), "loop_ms": summary.max_loop_ms, "max_e_cycles": summary.max_loop_cycles,
+        "fixture_path": raw_fixture_str or (f"session:{selected_sid}" if selected_sid else None), "source_session_id": selected_sid,
         "rom_catalog_available": Path(rom_catalog_path).is_file(),
         "comparison_summary": {
             "parity_ok": summary.parity_ok, "max_lsb_diff": summary.max_lsb_diff, "vectors_ok": summary.vectors_ok,

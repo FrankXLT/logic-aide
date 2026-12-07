@@ -11,7 +11,7 @@
     matrixDirty: true, sReq: 0, mReq: 0, importBound: false
   };
 
-  var getApp = function () { return root.LogicApp || {}; }, getH = function () { return root.LogicTelemetryHelpers || {}; };
+  var getApp = function () { return root.LogicApp || {}; }, getH = function () { return root.LogicTelemetryHelpers || root.LogicAIDETelemetryHelpers || {}; };
   var getBs = function (st) { return (st && st.bootstrap) || (getApp().state && getApp().state.bootstrap) || {}; };
   var isNil = function (v) { return v == null || v === '' || typeof v === 'boolean' || (typeof v === 'number' && !Number.isFinite(v)); }, plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
   var byId = function (p, id) { return p ? p.querySelector('#' + id) : null; }, setHtml = function (p, id, h) { var n = byId(p, id); if (n) n.innerHTML = h; };
@@ -20,6 +20,13 @@
   function syncDrivesBrief(state) { var app = getApp(); if (((state && state.activeTab) || (app.state && app.state.activeTab)) === 'drives') app.setBriefContext?.(drives.sessionId ? { kind: 'session', session_id: drives.sessionId } : null); }
   function escHtml(v) { var app = getApp(); return typeof app.escHtml === 'function' ? app.escHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmtVal(v, dec) { if (isNil(v)) return 'Not in Watchlist (null)'; var n = Number(v); return !Number.isFinite(n) ? String(v) : (Math.abs(n) < 1e-12 ? (dec > 0 ? (0).toFixed(dec) : '0') : (dec != null ? n.toFixed(dec) : String(Math.round(n)))); }
+  function fmtHz(hz) {
+    var H = getH();
+    if (typeof H.formatSampleRateHz === 'function') return H.formatSampleRateHz(hz);
+    if (hz == null || typeof hz === 'boolean' || hz === '') return '';
+    var n = Number(hz);
+    return Number.isFinite(n) && n > 0 ? String(Number(n.toFixed(2))) + ' Hz' : '';
+  }
   function resolveCtx(arg, st) { var isEl = arg && arg.nodeType === 1; return { panel: isEl ? arg : (arg && (arg.panel || arg.container)), state: (isEl ? st : (arg && arg.state)) || st || getApp().state || {} }; }
   function filterCtrls(sessions) {
     var H = getH();
@@ -36,7 +43,12 @@
     if (!sel) return;
     sel.innerHTML = (emptyLbl != null ? '<option value="">' + escHtml(emptyLbl) + '</option>' : '') + items.map(function (it) { var v = typeof it === 'string' ? it : it[0], l = typeof it === 'string' ? it : it[1]; return '<option value="' + escHtml(v) + '"' + (v === selected ? ' selected' : '') + '>' + escHtml(l) + '</option>'; }).join('');
   }
-  var sessOpts = function (list, withKind) { return list.map(function (s) { return [s.session_id, s.session_id + ' (' + (withKind ? s.run_kind + ' · ' : '') + s.car_id + ')']; }); };
+  var sessOpts = function (list, withKind) {
+    return list.map(function (s) {
+      var hz = fmtHz(s && s.sample_rate_hz);
+      return [s.session_id, s.session_id + ' (' + (withKind ? s.run_kind + ' · ' : '') + s.car_id + ')' + (hz ? ' (' + hz + ')' : '')];
+    });
+  };
   function collectCars(bs) { var set = Object.create(null); (bs.vehicles || []).concat(bs.sessions || []).forEach(function (x) { if (x && x.car_id) set[x.car_id] = true; }); ((bs.lake_summary && bs.lake_summary.car_ids) || []).forEach(function (c) { if (c) set[c] = true; }); return Object.keys(set).sort(); }
   var toQuery = function (pairs, base) { var out = base ? [base] : []; pairs.forEach(function (p) { if (p[1]) out.push(p[0] + '=' + encodeURIComponent(p[1])); }); return out.join('&'); };
   var exState = function (v, warn, crit, low) { return isNil(v) ? '' : (low ? (v < crit ? 'crit' : (v < warn ? 'warn' : '')) : (v >= crit ? 'crit' : (v >= warn ? 'warn' : ''))); };
@@ -64,31 +76,50 @@
   function syncImportDialogFields(state) {
     var doc = root.document, form = doc && doc.getElementById('drives-import-form');
     if (!form) return;
-    var cars = collectCars(getBs(state)), carEl = form.querySelector('#drives-import-car, [name="car_id"]');
-    var kindEl = form.querySelector('#drives-import-kind, [name="run_kind"]'), listEl = doc.getElementById('drives-car-list') || form.querySelector('datalist');
+    var cars = collectCars(getBs(state)), carEl = form.querySelector('#wf02-import-car, #drives-import-car, [name="car_id"]');
+    var kindEl = form.querySelector('#wf02-import-kind, #drives-import-kind, [name="run_kind"]');
+    var listEl = (doc && (doc.getElementById('wf02-car-list') || doc.getElementById('drives-car-list'))) || form.querySelector('datalist');
     if (kindEl && !kindEl.options.length) fillOpts(kindEl, RUN_KINDS, 'VEHICLE_SCI');
     if (listEl) listEl.innerHTML = cars.map(function (c) { return '<option value="' + escHtml(c) + '"></option>'; }).join('');
     if (carEl && !carEl.value && (drives.carId || cars[0])) carEl.value = drives.carId || cars[0];
   }
+  function setImportStatus(statusEl, fieldEl, kind, title, msg) {
+    var isErr = kind === 'crit';
+    if (fieldEl) fieldEl.setAttribute('aria-invalid', isErr ? 'true' : 'false');
+    if (statusEl) {
+      statusEl.setAttribute('role', isErr ? 'alert' : 'status');
+      statusEl.setAttribute('aria-live', isErr ? 'assertive' : 'polite');
+      statusEl.innerHTML = msg ? ('<div class="state-' + escHtml(kind) + '"><div class="state-title">' + escHtml(title) + '</div><div class="state-body">' + escHtml(msg) + '</div></div>') : '';
+    }
+    if (isErr && msg) getApp().announce?.(title + ': ' + msg);
+  }
   function openImportDialog() {
-    var app = getApp(), doc = root.document;
+    var app = getApp(), doc = root.document, form = doc && doc.getElementById('drives-import-form');
+    var fileEl = form && form.querySelector('#wf02-import-file, #drives-import-file, [name="file"]');
+    var statusEl = (doc && (doc.getElementById('wf02-import-status') || doc.getElementById('drives-import-status'))) || form?.nextElementSibling;
+    setImportStatus(statusEl, fileEl, 'pass', '', '');
     syncImportDialogFields(app.state || {});
     if (typeof app.openImportDialog === 'function') { app.openImportDialog(); syncImportDialogFields(app.state || {}); return; }
-    var form = doc && doc.getElementById('drives-import-form'), dlg = form && form.closest('dialog');
+    var dlg = form && form.closest('dialog');
     if (dlg && typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
-    form?.querySelector('#drives-import-file, [name="file"]')?.focus();
+    fileEl?.focus();
   }
   async function handleImport(form) {
     var doc = root.document, app = getApp(), state = app.state || {};
-    var carEl = form.querySelector('#drives-import-car, [name="car_id"]'), kindEl = form.querySelector('#drives-import-kind, [name="run_kind"]');
-    var fileEl = form.querySelector('#drives-import-file, [name="file"]'), btn = form.querySelector('#drives-import-btn, [type="submit"]');
-    var statusEl = (doc && doc.getElementById('drives-import-status')) || form.parentElement?.querySelector('[id$="-import-status"]') || form.nextElementSibling;
+    var carEl = form.querySelector('#wf02-import-car, #drives-import-car, [name="car_id"]'), kindEl = form.querySelector('#wf02-import-kind, #drives-import-kind, [name="run_kind"]');
+    var fileEl = form.querySelector('#wf02-import-file, #drives-import-file, [name="file"]'), btn = form.querySelector('#wf02-import-btn, #drives-import-btn, [type="submit"]');
+    var statusEl = (doc && (doc.getElementById('wf02-import-status') || doc.getElementById('drives-import-status'))) || form.parentElement?.querySelector('[id$="-import-status"]') || form.nextElementSibling;
     var carId = (carEl && carEl.value ? carEl.value : '').trim(), file = fileEl && fileEl.files && fileEl.files[0];
     if (!carId || !file) {
-      var msg = !carId ? 'Enter a non-empty car_id before importing.' : 'Select a .csv, .txt, .jsonl, or .dlg file.';
-      if (statusEl) statusEl.innerHTML = bannerHtml('crit', 'Invalid Upload Input', msg); else app.showToast?.(msg);
+      var msg = !carId ? 'Enter a non-empty car_id before importing.' : 'Select a .csv, .json, .txt, .jsonl, or .dlg file.';
+      if (carEl) carEl.setAttribute('aria-invalid', !carId ? 'true' : 'false');
+      setImportStatus(statusEl, !carId ? null : fileEl, 'crit', 'Invalid Upload Input', msg);
+      if (!carId && fileEl) fileEl.setAttribute('aria-invalid', 'false');
+      if (!statusEl) app.showToast?.(msg);
       return;
     }
+    carEl?.setAttribute('aria-invalid', 'false');
+    setImportStatus(statusEl, fileEl, 'pass', '', '');
     var fd = new FormData(); fd.append('car_id', carId); fd.append('run_kind', (kindEl && kindEl.value) || 'VEHICLE_SCI'); fd.append('file', file);
     if (btn) btn.disabled = true;
     try {
@@ -97,7 +128,7 @@
       if (drives.runKind && first.run_kind && drives.runKind !== first.run_kind) drives.runKind = '';
       resetDrivesSess(first.session_id, true); state.issuesDirty = true; if (fileEl) fileEl.value = '';
       var okMsg = plural(res.count || 1, 'session') + ' ingested (' + plural(first.sample_count || 0, 'sample') + '; GPS stripped: ' + (sg.length ? sg.join(', ') : 'none') + ').';
-      if (statusEl) statusEl.innerHTML = bannerHtml('pass', 'Drive Log Imported', okMsg);
+      setImportStatus(statusEl, fileEl, 'pass', 'Drive Log Imported', okMsg);
       var dlg = form.closest('dialog');
       if (dlg && dlg.open && typeof dlg.close === 'function') dlg.close(); else app.closeModal?.();
       await syncBootstrap(state, { skipRender: true, carId: drives.carId, sessionId: drives.sessionId });
@@ -106,7 +137,8 @@
       if (curState.activeTab === 'drives') { if (panel) renderDrives(panel, curState); } else if (curState) curState.drivesDirty = true;
     } catch (err) {
       var errMsg = err.message || String(err);
-      if (statusEl) statusEl.innerHTML = bannerHtml('crit', 'Drive Import Failed', errMsg); app.showToast?.('Drive import failed: ' + errMsg);
+      setImportStatus(statusEl, fileEl, 'crit', 'Drive Import Failed', errMsg);
+      app.showToast?.('Drive import failed: ' + errMsg);
     } finally { if (btn) btn.disabled = false; }
   }
   function bindGlobalImportListener() {
@@ -115,6 +147,7 @@
     drives.importBound = true;
     doc.addEventListener('submit', function (ev) { if (ev.target && ev.target.id === 'drives-import-form') { ev.preventDefault(); handleImport(ev.target); } });
     doc.addEventListener('focusin', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('#drives-import-form')) syncImportDialogFields(getApp().state || {}); });
+    doc.addEventListener('change', function (ev) { var t = ev.target; if (t && (t.id === 'wf02-import-file' || t.id === 'drives-import-file')) t.setAttribute('aria-invalid', 'false'); });
   }
 
   function mountDrives(panel) {
@@ -125,7 +158,7 @@
       selField('drives-car-filter', 'Vehicle Filter') + selField('drives-session-select', 'Active Session') + selField('drives-compare-select', 'Compare Session') +
       selField('drives-run-kind', 'Baseline Run Kind') + selField('drives-cmp-run-kind', 'Compare Run Kind') + '</div><div id="drives-action-status"></div></section>';
     var leftPane = '<section class="va-split-pane" aria-label="Datalog Signal Traces and SCI Bookmarks"><div class="va-pane-hdr"><h3 class="va-pane-title">Datalog Signal Traces</h3>' +
-      '<span class="va-pane-count" id="drives-sample-meta">0 samples</span></div><div class="la-filter-bar">' + inField('drives-sample-scrubber', 'Active Sample Frame', 'range', 'min="0" max="0" value="0" disabled') +
+      '<span class="va-toolbar-joined"><span class="va-pane-count" id="drives-sample-meta">0 samples</span><span id="drives-hz-badge" class="hz-badge" hidden></span></span></div><div class="la-filter-bar">' + inField('drives-sample-scrubber', 'Active Sample Frame', 'range', 'min="0" max="0" value="0" disabled') +
       '<button type="button" id="drives-btn-prev" class="va-btn-ghost" data-action="step-sample" data-delta="-1" disabled>Prev</button><button type="button" id="drives-btn-next" class="va-btn-ghost" data-action="step-sample" data-delta="1" disabled>Next</button></div>' +
       '<div class="la-filter-bar">' + inField('drives-bmk-note', 'Bookmark Note', 'text', 'placeholder="Excursion note"') + selField('drives-bmk-sev', 'Severity') +
       '<button type="button" id="drives-btn-bookmark" class="btn-bookmark" aria-pressed="false" disabled>Bookmark Frame <span class="va-kbd-hint">Space</span></button></div><div id="drives-strip-host"></div><div id="drives-frame-table"></div><div id="drives-bookmarks-host"></div></section>';
@@ -191,6 +224,13 @@
     var limits = typeof H.resolveVehicleLimits === 'function' ? H.resolveVehicleLimits((bs && bs.vehicles) || [], effCarId, baroKpa) : null;
     return typeof H.buildDrivesKpiHtml === 'function' ? H.buildDrivesKpiHtml(st, cs, limits, { fmtVal: fmtVal, exState: exState, escHtml: escHtml, isNil: isNil }) : '';
   }
+  function updateHzBadge(panel, hzVal) {
+    var badge = byId(panel, 'drives-hz-badge');
+    if (!badge) return;
+    var txt = fmtHz(hzVal);
+    badge.textContent = txt;
+    badge.hidden = !txt;
+  }
   function setSampleControls(panel, disabled, maxIdx, val) {
     ['drives-btn-prev', 'drives-btn-next'].forEach(function (id) { var b = byId(panel, id); if (b) b.disabled = disabled; });
     var scrub = byId(panel, 'drives-sample-scrubber');
@@ -201,12 +241,13 @@
     if (!filt.length || !drives.detail) {
       if (bmk) bmk.disabled = true; if (brf) brf.disabled = true;
       setSampleControls(panel, true, 0, 0);
+      updateHzBadge(panel, null);
       [['drives-kpi-wrap', ''], ['drives-sample-meta', '0 samples'], ['drives-frame-table', ''], ['drives-bookmarks-host', ''],
         ['drives-manifest-meta', 'No Manifest Resolved'], ['drives-watchlist-host', '<p class="va-field-hint">Select or import a drive session to inspect ROM watchlist channels.</p>']
       ].forEach(function (x) { setHtml(panel, x[0], x[1]); });
       if (!filt.length) {
         var emptyTitle = drives.carId ? 'No Sessions for ' + escHtml(drives.carId) : (drives.runKind ? 'No Sessions for ' + escHtml(drives.runKind) : 'No Drive Logs Imported Yet');
-        setHtml(panel, 'drives-strip-host', emptyHtml('empty', emptyTitle, 'Import a drive log (.csv, .txt, .jsonl, .dlg) using the Import Drive Log dialog, or run <code>uv run logicaide telemetry watch</code>.', 'open-import', 'va-btn-primary', 'Import Drive Log'));
+        setHtml(panel, 'drives-strip-host', emptyHtml('empty', emptyTitle, 'Import a drive log (.csv, .json, .txt, .jsonl, .dlg) using the Import Drive Log dialog, or run <code>uv run logicaide telemetry watch</code>.', 'open-import', 'va-btn-primary', 'Import Drive Log'));
       }
       return;
     }
@@ -241,6 +282,7 @@
     if (state) state.selectedSampleIdx = drives.activeIdx;
     var d = drives.detail, series = d.series || [], row = series[drives.activeIdx] || null, bms = d.bookmarks || [], btn = byId(panel, 'drives-btn-bookmark'), man = d.rom_manifest, manMap = Object.create(null), H = getH();
     byId(panel, 'drives-sample-meta').textContent = row ? ('Frame #' + drives.activeIdx + ' / ' + series.length + ' (' + fmtVal(row.t_ms, 1) + ' ms)') : '0 samples';
+    updateHzBadge(panel, (d.stats && d.stats.sample_rate_hz != null) ? d.stats.sample_rate_hz : (d.session && d.session.sample_rate_hz));
     if (btn) { var mk = bms.some(function (b) { return Number(b.sample_idx) === drives.activeIdx; }); btn.classList.toggle('is-bookmarked', mk); btn.setAttribute('aria-pressed', String(mk)); }
     if (man) {
       (man.sci_watchlist || []).forEach(function (w) { if (w && w.channel_name) manMap[w.channel_name] = (w.sci_table || 'SCI') + ' ' + w.high_offset + (w.low_offset ? '/' + w.low_offset : ''); });

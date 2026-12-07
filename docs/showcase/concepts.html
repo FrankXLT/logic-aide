@@ -161,7 +161,8 @@
         holding verified chip binaries and a pre-burn safety report ready for your EPROM
         programmer or Ostrich ROM emulator. Under <strong>Read-Only ECU Protection</strong>
         and <strong>Manual Bench Burn Only</strong>, software never writes to your
-        diagnostic cable or runs a chip burner.
+        diagnostic cable or runs a chip burner, while keeping raw OEM binaries local in
+        <code>rom/inputs/</code> with automatic read-only VIN checks.
       </p>
     </article>
 
@@ -176,6 +177,34 @@
       </p>
     </article>
   </div>
+
+  <section class="va-card" aria-labelledby="ch2-boundaries-heading">
+    <div class="card-hdr">
+      <h3 id="ch2-boundaries-heading" class="card-title">Five Safety Boundaries: OEM ROM Privacy &amp; Hardware Generation Guardrails</h3>
+      <span class="va-pill" data-variant="tag">Read-Only ECU Protection</span>
+    </div>
+    <ul class="list-check">
+      <li>
+        <strong>Embedded VIN Check &amp; DRB-II/MT2500 Case-Sticker Metadata:</strong>
+        An automatic read-only scan of <code>16K</code>/<code>32K</code>/<code>64K</code> ROM
+        binaries detects 17-character ASCII VINs and masks serial tails
+        (<code>1B3**************</code>) by default (<strong>Embedded VIN Detected</strong>
+        caution vs. <strong>No Embedded VIN Found</strong>). Raw OEM binaries stay local in
+        <code>rom/inputs/</code> alongside optional 6-field hardware case-sticker tags
+        (<code>Case Part Number</code>, <code>Readout Part Number</code>,
+        <code>EPROM Sticker Code</code>, <code>PCB Revision</code>,
+        <code>Transmission Type</code>, and <code>Emissions Package</code>).
+      </li>
+      <li>
+        <strong>1995&ndash;1999 SBEC3 +20V Generation Boundary:</strong>
+        1986&ndash;1993 controllers use socketed <code>27C128</code>/<code>27C256</code>
+        EPROMs programmed out-of-vehicle (<strong>Manual Bench Burn Only</strong>), whereas
+        1995&ndash;1999 SBEC3 sealed flash controllers require a <code>+20V</code>
+        programming enable voltage that must <strong>NEVER</strong> touch 1986&ndash;1993
+        60-way pins.
+      </li>
+    </ul>
+  </section>
 </div>
 
       <nav class="chapter-pager" aria-label="Chapter Progression">

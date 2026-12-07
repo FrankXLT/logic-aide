@@ -19,6 +19,7 @@ from logicaide.catalog.sqlite_store import DEFAULT_CATALOG_DB
 from logicaide.heritage.rag_index import DEFAULT_INDEX_DB
 from logicaide.rom.manifest import DEFAULT_CATALOG_PATH
 from logicaide.workbench.readiness import _validate_no_symlink, check_workbench_readiness
+from logicaide.workbench.rom_diagnostics import enrich_rom_inspection
 
 PROTOCOL_VERSION = "2024-11-05"
 EXPECTED_MCP_SERVERS: dict[str, int] = {
@@ -46,7 +47,12 @@ _ROM_16K, _ROM_32K, _ROM_64K = 16384, 32768, 65536
 _MAX_ROM_READ_BYTES = 1_048_576
 
 
-def inspect_rom_dump(rom_path: Path | str) -> dict[str, Any]:
+def inspect_rom_dump(
+    rom_path: Path | str,
+    *,
+    case_sticker_metadata: Mapping[str, str | None] | None = None,
+    sticker_sheet: Path | str | None = None,
+) -> dict[str, Any]:
     """Inspect a ROM dump read-only and classify 16K, 32K, 64K doubled, or invalid dumps."""
     path = _validate_no_symlink(rom_path, "rom_path")
     base: dict[str, Any] = {"path": str(path), "exists": path.exists(), "size_bytes": 0, "sha256": None}
@@ -64,12 +70,15 @@ def inspect_rom_dump(rom_path: Path | str) -> dict[str, Any]:
     data = path.read_bytes()
     size_bytes, sha256 = len(data), hashlib.sha256(data).hexdigest()
     info = {**base, "size_bytes": size_bytes, "sha256": sha256}
+    kw = {"case_sticker_metadata": case_sticker_metadata, "sticker_sheet": sticker_sheet}
     if size_bytes == _ROM_16K:
         reset_hex = data[-2:].hex().upper()
-        return {**info, "status": "ok", "classification": "LOGIC_MODULE_16K", "reset_vector": f"0x{reset_hex}", "message": f"27C128 16 KB Logic Module ($C000-$FFFF), reset vector 0x{reset_hex}.", "remediation": None}
+        res = {**info, "status": "ok", "classification": "LOGIC_MODULE_16K", "reset_vector": f"0x{reset_hex}", "message": f"27C128 16 KB Logic Module ($C000-$FFFF), reset vector 0x{reset_hex}.", "remediation": None}
+        return enrich_rom_inspection(res, data, **kw)
     if size_bytes == _ROM_32K:
         reset_hex = data[-2:].hex().upper()
-        return {**info, "status": "ok", "classification": "SMEC_SBEC_32K", "reset_vector": f"0x{reset_hex}", "message": f"27C256 32 KB SMEC/SBEC ($8000-$FFFF), reset vector (0xFFFE-0xFFFF) = 0x{reset_hex}.", "remediation": None}
+        res = {**info, "status": "ok", "classification": "SMEC_SBEC_32K", "reset_vector": f"0x{reset_hex}", "message": f"27C256 32 KB SMEC/SBEC ($8000-$FFFF), reset vector (0xFFFE-0xFFFF) = 0x{reset_hex}.", "remediation": None}
+        return enrich_rom_inspection(res, data, **kw)
     if size_bytes == _ROM_64K:
         ff_half = b"\xff" * _ROM_32K
         blank_lower, blank_upper = data[:_ROM_32K] == ff_half, data[_ROM_32K:] == ff_half
@@ -83,12 +92,13 @@ def inspect_rom_dump(rom_path: Path | str) -> dict[str, Any]:
             kind = "blank_lower_half (0xFF)" if blank_lower else ("mirrored_halves" if mirrored else "non-uniform lower half")
             msg = f"64 KB doubled dump ({kind}); upper 32 KB reset vector 0x{active_reset}."
             remed = "Slice the upper 32 KB ($8000-$FFFF, bytes [32768:65536]) before baseline assembly."
-        return {
+        res = {
             **info, "status": "warn", "classification": "DOUBLED_64K_DUMP",
             "blank_lower_half": blank_lower, "blank_upper_half": blank_upper,
             "mirrored_halves": mirrored, "reset_vector": f"0x{active_reset}",
             "message": msg, "remediation": remed,
         }
+        return enrich_rom_inspection(res, data, **kw)
     return {**info, "status": "fail", "classification": "UNSUPPORTED_SIZE", "message": f"Unsupported ROM dump size {size_bytes} bytes; expected 16384, 32768, or 65536 bytes.", "remediation": "Re-read the EPROM as 16384 (27C128), 32768 (27C256), or 65536 (doubled 27C512) bytes."}
 
 
@@ -327,14 +337,19 @@ def _check_hardware_deadbolt(root: Path) -> dict[str, Any]:
     }
 
 
-def _check_rom_dumps(rom_dumps: Sequence[Path | str]) -> dict[str, Any]:
+def _check_rom_dumps(
+    rom_dumps: Sequence[Path | str],
+    *,
+    case_sticker_metadata: Mapping[str, str | None] | None = None,
+    sticker_sheet: Path | str | None = None,
+) -> dict[str, Any]:
     """Inspect any supplied ROM dump paths read-only."""
     if not rom_dumps:
         return {"status": "ok", "count": 0, "dumps": [], "remediation": None}
     dumps: list[dict[str, Any]] = []
     for raw_path in rom_dumps:
         try:
-            dumps.append(inspect_rom_dump(raw_path))
+            dumps.append(inspect_rom_dump(raw_path, case_sticker_metadata=case_sticker_metadata, sticker_sheet=sticker_sheet))
         except (OSError, ValueError) as exc:
             dumps.append({
                 "path": str(raw_path), "exists": False, "size_bytes": 0, "sha256": None,
@@ -362,6 +377,8 @@ def run_doctor(
     port: int = 8765,
     host: str = "127.0.0.1",
     rom_dumps: Sequence[Path | str] = (),
+    case_sticker_metadata: Mapping[str, str | None] | None = None,
+    sticker_sheet: Path | str | None = None,
     skip_mcp_handshake: bool = False,
 ) -> dict[str, Any]:
     """Run all read-only LogicAIDE environment, MCP, store, and ROM diagnostics."""
@@ -379,20 +396,15 @@ def run_doctor(
         "line_endings": check_lf_line_endings(root),
         "port_check": check_port_availability(host=host, port=port),
         "hardware_deadbolt": _check_hardware_deadbolt(root),
-        "rom_dumps": _check_rom_dumps(rom_dumps),
+        "rom_dumps": _check_rom_dumps(rom_dumps, case_sticker_metadata=case_sticker_metadata, sticker_sheet=sticker_sheet),
     }
     statuses = [c["status"] for c in checks.values()]
-    warnings_count = sum(1 for s in statuses if s == "warn")
-    failures_count = sum(1 for s in statuses if s == "fail")
+    warnings_count, failures_count = sum(1 for s in statuses if s == "warn"), sum(1 for s in statuses if s == "fail")
     overall = "unhealthy" if failures_count > 0 else ("warnings" if warnings_count > 0 else "healthy")
     return {
-        "ok": failures_count == 0,
-        "overall_status": overall,
-        "warnings_count": warnings_count,
-        "failures_count": failures_count,
-        "checked_at_utc": datetime.now(timezone.utc).isoformat(),
-        "repo_root": str(root),
-        "checks": checks,
+        "ok": failures_count == 0, "overall_status": overall, "warnings_count": warnings_count,
+        "failures_count": failures_count, "checked_at_utc": datetime.now(timezone.utc).isoformat(),
+        "repo_root": str(root), "checks": checks,
     }
 
 
@@ -422,6 +434,18 @@ def format_doctor_text(report: Mapping[str, Any]) -> str:
     lines.append(f"{tags.get(rd.get('status', 'fail'), '[FAIL]')} rom_dumps: {rd.get('count', 0)} inspected")
     for dump in rd.get("dumps") or []:
         lines.append(f"  {tags.get(dump.get('status', 'fail'), '[FAIL]')} {dump.get('path')}: {dump.get('classification')} ({dump.get('size_bytes', 0)}B) - {dump.get('message')}")
+        if vin_status := dump.get("vin_status"):
+            vin_badge = "[WARN]" if dump.get("vin_detected") else "[PASS]"
+            matches = (dump.get("vin_check") or {}).get("matches") or []
+            detail = ", ".join(f"{m.get('masked_vin')}@{m.get('offset_hex')}" for m in matches)
+            lines.append(f"    {vin_badge} {vin_status}" + (f": {detail}" if detail else ""))
+            if dump.get("vin_warning"):
+                lines.append(f"    [WARN] {dump['vin_warning']}")
+        sticker = dump.get("case_sticker")
+        if isinstance(sticker, Mapping) and sticker.get("configured_count", 0) > 0:
+            labels = sticker.get("labels") or {}
+            parts = [f"{labels.get(k, k)}={v}" for k, v in (sticker.get("fields") or {}).items() if v is not None]
+            lines.append(f"    [INFO] Case Sticker ({sticker['configured_count']}/6): {'; '.join(parts)}")
     tips = [f"  * [{name}] {c['remediation']}" for name, c in checks.items() if isinstance(c, Mapping) and c.get("remediation")]
     if tips:
         lines.extend(["Remediation:", *tips])

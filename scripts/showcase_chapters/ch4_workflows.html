@@ -15,7 +15,7 @@
     <ul class="list-check">
       <li><strong>Theme Toggle (<code>Sunlight High-Contrast</code> vs. <code>Garage Dark</code>):</strong> Switch between glare-resistant driveway legibility and low-glare night tuning without losing your active vehicle or tab state.</li>
       <li><strong><code>Readiness</code> Pill:</strong> Displays <code>Ready</code>, <code>Partial</code>, or <code>Degraded</code>; click anytime to inspect bench health or trigger <strong>Rebuild Heritage Index</strong>.</li>
-      <li><strong><code>Import Log</code>:</strong> Ingests a new drive recording from any screen while stripping GPS columns before telemetry enters the bench.</li>
+      <li><strong><code>Import Log</code>:</strong> Ingests fast browser SCI CSV and JSON logs (<code>62,500</code> baud rate) alongside <code>.txt</code>/<code>.jsonl</code>/<code>.dlg</code> drives from any screen, computing an accurate <code>Hz</code> sample-rate pill while stripping GPS columns before telemetry enters the bench.</li>
       <li><strong><code>Copy Agent Brief</code>:</strong> Compiles the active tab, selected load cell, tuning issue, or candidate ROM build into a clean, location-free packet ready for Claude Code.</li>
     </ul>
   </section>
@@ -34,8 +34,8 @@
         <tbody>
           <tr>
             <th scope="row">Drives &amp; Load Cells</th>
-            <td data-label="What You See &amp; Click">Datalog Signal Traces, <strong>Prev</strong> / <strong>Next</strong> steppers, <strong>Bookmark Frame</strong>, and a 16&times;16 RPM &times; Boost matrix with watchlist status.</td>
-            <td data-label="What You Compare &amp; Decide">Compare baseline vs. current air-fuel behavior, verify live vs. unpolled (<code>null</code>) sensors, and export a GPS-free pull slice.</td>
+            <td data-label="What You See &amp; Click">Datalog Signal Traces, fast browser SCI CSV/JSON imports (<code>62,500</code> baud / <code>Hz</code> sample-rate pill), <strong>Prev</strong> / <strong>Next</strong> steppers, <strong>Bookmark Frame</strong>, and a 16&times;16 RPM &times; Boost matrix with watchlist status.</td>
+            <td data-label="What You Compare &amp; Decide">Compare baseline vs. current air-fuel behavior, inspect session cadence via the <code>Hz</code> sample-rate pill, verify live vs. unpolled (<code>null</code>) sensors, and export a GPS-free pull slice.</td>
           </tr>
           <tr>
             <th scope="row">Tuning Issues</th>
@@ -44,8 +44,8 @@
           </tr>
           <tr>
             <th scope="row">Sim &amp; Staging</th>
-            <td data-label="What You See &amp; Click"><strong>Recorded Pull Replay</strong>, completed sweep runs, and <strong>Candidate ROM Builds</strong> with a 6-check safety matrix.</td>
-            <td data-label="What You Compare &amp; Decide">Confirm bit-exact Python Calibration Model parity and timing gate clearance, then review the human 60-way Pin 11 checklist before manual chip burning.</td>
+            <td data-label="What You See &amp; Click"><strong>Recorded Pull Replay</strong> (with <strong>Saved Drive Logs</strong> &amp; <code>Hz</code> sample-rate pills), completed sweep runs, <strong>Candidate ROM Builds</strong> with a 6-check safety matrix, and <strong>TunerPro XDF Map Interop</strong>.</td>
+            <td data-label="What You Compare &amp; Decide">Confirm bit-exact Python Calibration Model parity and timing gate clearance, inspect &amp; export 2D fuel/spark tables against verified <code>rom_manifest.json</code> bounds, and review the human 60-way Pin 11 checklist before manual chip burning.</td>
           </tr>
           <tr>
             <th scope="row">Vehicle &amp; TurboCalc</th>
@@ -54,12 +54,24 @@
           </tr>
           <tr>
             <th scope="row">Reference Wiki</th>
-            <td data-label="What You See &amp; Click"><strong>Heritage Search &amp; Schematics</strong> modes (<strong>Hybrid Search</strong>, <strong>60-Way Pin</strong>, <strong>SCI Offset</strong>, <strong>Verified Schematics</strong>) alongside the <strong>Wiki Index</strong>.</td>
-            <td data-label="What You Compare &amp; Decide">Verify factory pinouts, wiring notes, and vetted schematics before probing a harness or trusting a sensor channel.</td>
+            <td data-label="What You See &amp; Click"><strong>Heritage Search &amp; Schematics</strong> modes (<strong>Hybrid Search</strong>, <strong>60-Way Pin</strong>, <strong>SCI Offset</strong>, <strong>Verified Schematics</strong>) alongside the <strong>Wiki Index</strong> (including <code>hardware-bench</code>).</td>
+            <td data-label="What You Compare &amp; Decide">Verify factory pinouts, ATtiny84 crank/cam stimulators, Chrysler <code>69/49/29/9 deg BTDC</code> &amp; <code>36-2+2</code> triggers, SBEC2 SCI offsets (<code>$102E</code>/<code>$102F</code>/<code>$102B</code>), and vetted schematics before probing a harness.</td>
           </tr>
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section class="va-card" aria-labelledby="ch4-interop-heading">
+    <div class="card-hdr">
+      <h3 id="ch4-interop-heading" class="card-title">SCI Imports, TunerPro XDF Map Interop &amp; Hardware Bench Reference</h3>
+      <span class="va-pill" data-variant="tag">Bench Interop</span>
+    </div>
+    <ul class="list-check">
+      <li><strong>Fast Browser SCI CSV &amp; JSON Imports:</strong> Streamlined ingestion handles <code>62,500</code> baud SCI captures directly in the browser, tagging each session with an accurate <code>Hz</code> sample-rate pill in both <strong>Drives &amp; Load Cells</strong> and <strong>Saved Drive Logs</strong> under <strong>Recorded Pull Replay</strong>.</li>
+      <li><strong>TunerPro XDF Map Interop:</strong> Inside <strong>Sim &amp; Staging</strong>, inspect and export 2D fuel and spark tables paired with verified <code>rom_manifest.json</code> bounds checking so external editor definitions stay aligned with simulator limits.</li>
+      <li><strong>Hardware Bench &amp; Reference Wiki:</strong> Covers ATtiny84 Hall-effect crank/cam stimulators, Chrysler <code>69/49/29/9 deg BTDC</code> and <code>36-2+2</code> trigger geometry, and SBEC2 instruction-level SCI (<code>$102E</code>/<code>$102F</code>/<code>$102B</code>) alongside the 1995&ndash;1999 SBEC3 <code>+20V</code> boundary.</li>
+    </ul>
   </section>
 
   <section aria-labelledby="ch4-modes-heading">
