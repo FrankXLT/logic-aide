@@ -31,6 +31,11 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --locked
 
+      - name: Install system PDF utilities (pdftotext)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+
       - name: Run sequential pytest suite
         run: uv run --no-sync pytest
 
