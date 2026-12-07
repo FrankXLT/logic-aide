@@ -392,16 +392,19 @@
   @media (min-width: 680px) { .builder-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .field-wrap { display: flex; flex-direction: column; gap: 0.25rem; min-inline-size: 0; }
   .field-label { font-size: var(--ts-xs); font-weight: 600; color: var(--text-secondary); }
-  .va-select {
+  .va-select, .va-input {
     min-block-size: max(36px, var(--res-touch-min)); padding: 0.35rem 0.55rem; border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--text-primary); font-size: var(--ts-xs); font-weight: 600; inline-size: 100%;
   }
+  .va-input { font-variant-numeric: var(--font-nums); }
+  .field-hint { font-size: var(--ts-xs); color: var(--text-muted); }
   .sim-readout {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.55rem;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 0.55rem;
     background: var(--bg-elevated); border: 1px solid var(--border-hairline); border-radius: var(--radius-inner); padding: 0.65rem;
   }
-  .sim-stat-lbl { font-size: var(--ts-xs); color: var(--text-muted); }
-  .sim-stat-val { font-family: var(--font-mono); font-variant-numeric: var(--font-nums); font-size: var(--ts-sm); font-weight: 700; color: var(--text-primary); }
+  .sim-readout > * { min-inline-size: 0; }
+  .sim-stat-lbl { font-size: var(--ts-xs); color: var(--text-muted); overflow-wrap: anywhere; }
+  .sim-stat-val { font-family: var(--font-mono); font-variant-numeric: var(--font-nums); font-size: var(--ts-sm); font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
 
   .list-check { display: flex; flex-direction: column; gap: 0.45rem; font-size: var(--ts-sm); color: var(--text-secondary); }
   .list-check li { padding-inline-start: 0.65rem; border-inline-start: 2px solid var(--border-strong); }

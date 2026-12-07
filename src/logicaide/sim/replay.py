@@ -178,6 +178,12 @@ def _resolve_replay_rom(
                                      rev_limit_rpm=rev_limit_rpm, overboost_cut_kpa=overboost_cut_kpa)[1]
 
 
+def _parse_sessions_as_rows(path: Path) -> tuple[list[dict[str, Any]], str | None, float | None]:
+    sessions = parse_telemetry_file(path, run_kind=RUN_KIND_SINGLE_REPLAY)
+    fix_car = sessions[0].car_id if sessions and sessions[0].car_id != "CHRYSLER_UNKNOWN" else None
+    return [asdict(s) for sess in sessions for s in sess.samples], fix_car, (sessions[0].baro_kpa if sessions else None)
+
+
 def _load_csv_fixture(path: Path) -> tuple[list[dict[str, Any]], str | None, float | None]:
     lines = [ln for ln in path.read_text(encoding="utf-8-sig").splitlines() if ln.strip()]
     if not lines:
@@ -189,12 +195,28 @@ def _load_csv_fixture(path: Path) -> tuple[list[dict[str, Any]], str | None, flo
         if row and row[0].strip() == "time":
             _assert_no_gps_keys([c.strip() for c in row], str(path))
     if is_lasky or first[0] in {"TimeStamp", "Date/Time"}:
-        sessions = parse_telemetry_file(path, run_kind=RUN_KIND_SINGLE_REPLAY)
-        fix_car = sessions[0].car_id if sessions and sessions[0].car_id != "CHRYSLER_UNKNOWN" else None
-        return [asdict(s) for sess in sessions for s in sess.samples], fix_car, (sessions[0].baro_kpa if sessions else None)
+        return _parse_sessions_as_rows(path)
     reader = csv.DictReader(lines)
     _assert_no_gps_keys(reader.fieldnames or (), str(path))
     return [dict(rec) for rec in reader], None, None
+
+
+def _load_dlg_fixture(path: Path) -> tuple[list[dict[str, Any]], str | None, float | None]:
+    """Load a `.dlg` telemetry fixture after validating headers for forbidden GPS keys."""
+    lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    if not any(ln.strip() for ln in lines):
+        return [], None, None
+    for ln in lines:
+        if not ln.strip():
+            continue
+        cols = [c.strip() for c in (ln.split("\t") if "\t" in ln else ln.split())]
+        if len({"Time", "RPM", "MAP"} & set(cols)) >= 2:
+            _assert_no_gps_keys(cols, str(path))
+            break
+    else:
+        if len(lines) >= 3:
+            _assert_no_gps_keys([c.strip() for c in lines[2].split("\t")], str(path))
+    return _parse_sessions_as_rows(path)
 
 
 def _load_json_fixture(path: Path) -> list[dict[str, Any]]:
@@ -239,10 +261,12 @@ def _load_replay_inputs(
         rows = table.to_pylist()
     elif suffix == ".csv":
         rows, fix_car, fix_baro = _load_csv_fixture(path)
+    elif suffix == ".dlg":
+        rows, fix_car, fix_baro = _load_dlg_fixture(path)
     elif suffix in {".json", ".jsonl", ".ndjson"}:
         rows = _load_json_fixture(path)
     else:
-        raise ValueError(f"Unsupported fixture extension {path.suffix!r}; expected .csv, .parquet, or .json")
+        raise ValueError(f"Unsupported fixture extension {path.suffix!r}; expected .csv, .dlg, .parquet, or .json")
     if fix_car is None and rows and rows[0].get("car_id"):
         fix_car = str(rows[0]["car_id"])
     return rows[:max_frames], fix_car, fix_baro

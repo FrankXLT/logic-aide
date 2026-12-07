@@ -123,29 +123,45 @@
       <div class="field-wrap">
         <label for="sel-block" class="field-label">Engine Block</label>
         <select id="sel-block" class="va-select">
-          <optgroup label="K-Car &amp; Common Blocks"><option value="b22" selected>2.2L K-Block (87.5 &times; 92.0 mm)</option><option value="b25">2.5L K-Block Long-Stroke (87.5 &times; 104.0 mm)</option></optgroup>
-          <optgroup label="ECC &amp; EDZ DOHC Blocks"><option value="b20">2.0L ECC Block (87.5 &times; 83.0 mm)</option><option value="b24">2.4L EDZ Tall-Deck Block (87.5 &times; 101.0 mm)</option></optgroup>
+          <optgroup label="K-Car &amp; Common Blocks"><option value="2.2L_K" selected>2.2L K-Block (87.5 &times; 92.0 mm)</option><option value="2.5L_K">2.5L K-Block Long-Stroke (87.5 &times; 104.0 mm)</option></optgroup>
+          <optgroup label="ECC &amp; EDZ DOHC Blocks"><option value="2.0L_ECC">2.0L ECC Block (87.5 &times; 83.0 mm)</option><option value="2.4L_EDZ">2.4L EDZ Tall-Deck Block (87.5 &times; 101.0 mm)</option></optgroup>
         </select>
       </div>
       <div class="field-wrap">
         <label for="sel-head" class="field-label">Cylinder Head</label>
         <select id="sel-head" class="va-select">
-          <optgroup label="8-Valve SOHC"><option value="h8v445">8V SOHC Open (#445 Bathtub)</option><option value="h8v782">8V SOHC Fast-Burn Swirl (#782)</option></optgroup>
-          <optgroup label="K-Footprint 16V DOHC"><option value="h16v" selected>1991&ndash;1993 Lotus 16V DOHC (Turbo III)</option><option value="hmas">1988&ndash;1991 Maserati 16V DOHC (Chrysler TC)</option></optgroup>
-          <optgroup label="ECC / EDZ 16V DOHC"><option value="hecc">Neon ECC 2.0L 16V DOHC Head</option><option value="hedz">2.4L EDZ / SRT-4 16V DOHC Head</option></optgroup>
+          <optgroup label="8-Valve SOHC"><option value="8V_445_BATHTUB">8V SOHC Open (#445 Bathtub)</option><option value="8V_782_SWIRL">8V SOHC Fast-Burn Swirl (#782)</option></optgroup>
+          <optgroup label="K-Footprint 16V DOHC"><option value="LOTUS_16V_T3" selected>1991&ndash;1993 Lotus 16V DOHC (Turbo III)</option><option value="MASERATI_16V_TC">1988&ndash;1991 Maserati 16V DOHC (Chrysler TC)</option></optgroup>
+          <optgroup label="ECC / EDZ 16V DOHC"><option value="NEON_ECC_20_DOHC">Neon ECC 2.0L 16V DOHC Head</option><option value="EDZ_24_DOHC">2.4L EDZ / SRT-4 16V DOHC Head</option></optgroup>
         </select>
       </div>
       <div class="field-wrap">
         <label for="sel-trans" class="field-label">Transaxle &amp; Final Drive</label>
         <select id="sel-trans" class="va-select">
-          <optgroup label="Manual &amp; Automatic"><option value="a525">A525 5-Speed (3.87 FD)</option><option value="a555">A555 Getrag 5-Speed (3.85 FD)</option><option value="a568" selected>A568 HD 5-Speed (3.85 FD)</option><option value="nvt350">NV-T350 5-Speed (3.94 FD)</option><option value="a413">A413 3-Speed Auto (3.22 FD)</option></optgroup>
+          <optgroup label="Manual &amp; Automatic"><option value="A525">A525 5-Speed (3.56 FD)</option><option value="A555">A555 Getrag 5-Speed (3.85 FD)</option><option value="A568" selected>A568 HD 5-Speed (3.85 FD)</option><option value="NV_T350">NV-T350 5-Speed (3.94 FD)</option><option value="A413">A413 3-Speed Auto (3.02 FD)</option></optgroup>
         </select>
       </div>
       <div class="field-wrap">
         <label for="sel-fuel" class="field-label">Fuel &amp; Charge Cooling</label>
         <select id="sel-fuel" class="va-select">
-          <optgroup label="Pump &amp; Ethanol"><option value="e10">93 Octane E10</option><option value="e85" selected>E85 Ethanol Blend</option></optgroup>
+          <optgroup label="Pump &amp; Ethanol"><option value="93_E10">93 Octane E10</option><option value="91_E10">91 Octane E10</option><option value="E85" selected>E85 Ethanol Blend</option></optgroup>
+          <optgroup label="Race Unleaded"><option value="RACE_100">100 Octane Race Fuel</option></optgroup>
         </select>
+      </div>
+      <div class="field-wrap">
+        <label for="sel-turbo" class="field-label">Turbocharger (TurboCalc v5)</label>
+        <select id="sel-turbo" class="va-select">
+          <option value="garrett_t3_40_trim">Garrett T3 40-Trim &middot; Stock Chrysler T1 / Early T03</option>
+          <option value="garrett_t3_50_trim">Garrett T3 50-Trim &middot; Stock Chrysler T2 (42 mm T03)</option>
+          <option value="mitsubishi_te04h_13c11">Mitsubishi TE04H-13C11 &middot; OEM 1988&ndash;93 Mopar</option>
+          <option value="mitsubishi_td04_15g">Mitsubishi TD04H-15G &middot; Bolt-On Upgrade</option>
+          <option value="garrett_t3_60_trim_super60" selected>Garrett T3 Super 60 &middot; Chrysler Upgrade</option>
+        </select>
+      </div>
+      <div class="field-wrap">
+        <label for="in-boost" class="field-label">Boost Target / psi</label>
+        <input id="in-boost" class="va-input" type="number" min="4" max="28" step="0.5" value="15" aria-describedby="boost-hint" />
+        <span id="boost-hint" class="field-hint">Manifold gauge target (4&ndash;28 psi)</span>
       </div>
     </div>
     <div class="sim-readout" aria-live="polite">
@@ -161,18 +177,18 @@
 
   <figure class="va-figure-card qe-figure" data-diagram="compressor-map">
     <div class="va-figure-hdr">
-      <h3 class="qe-fig-title">Calibrated Compressor Map Preview (Surge, Island &amp; Choke Limits)</h3>
-      <span class="va-pill" data-variant="tag">TurboCalc Preview</span>
+      <h3 class="qe-fig-title">TurboCalc v5 Compressor Map (Surge, Island &amp; Choke Limits)</h3>
+      <span class="va-pill" data-variant="tag">Live TurboCalc v5</span>
     </div>
     <div class="va-scroll-frame" data-overflow-end="false">
-      <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Calibrated compressor map preview showing pressure ratio versus corrected airflow">
+      <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Live synchronized TurboCalc v5 compressor map showing surge and choke boundaries, efficiency islands, and calculated engine mass-airflow trajectory">
         <div class="diagram-mount"></div>
       </div>
       <div class="va-scroll-cue" aria-hidden="true">Swipe diagram &rarr;</div>
     </div>
     <figcaption class="va-figure-caption">
-      Calibrated efficiency islands, surge line, and overboost boundary overlaid with recorded road-pull points.
+      Live synchronized TurboCalc v5 surge and choke boundaries, efficiency islands, and calculated engine mass-airflow trajectory.
     </figcaption>
-    <noscript><p>Compressor map preview plots corrected airflow against pressure ratio with surge and choke limits.</p></noscript>
+    <noscript><p>Live synchronized TurboCalc v5 compressor map plots surge and choke boundaries, efficiency islands, and calculated engine mass-airflow trajectory.</p></noscript>
   </figure>
 </div>

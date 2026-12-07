@@ -27,6 +27,7 @@ from logicaide.telemetry.rollups import _build_rollups_view_sql, _is_gps_column,
 from logicaide.telemetry.sci_channels import HIGH_SPEED_SCI_BAUD, resolve_manifest_watchlist
 from logicaide.telemetry.watch_cli import DEFAULT_LAKE_DIR
 from logicaide.workbench.briefs import NOT_IN_WATCHLIST, _intervals_overlap, _validate_no_symlink, _weighted_mean
+from logicaide.workbench.services_telemetry_limits import enrich_vehicles_with_compiled_limits
 
 MAX_IMPORT_BYTES = 32 * 1024 * 1024
 ALLOWED_LOG_EXTENSIONS: frozenset[str] = frozenset({".csv", ".txt", ".jsonl", ".dlg"})
@@ -207,7 +208,7 @@ def list_vehicles_and_sessions(
     car_id: str | None = None, ecu_family: str | None = None, limit: int = 200,
 ) -> dict[str, Any]:
     """Return catalog vehicles, telemetry sessions, and Parquet lake summary."""
-    vehicles = list_vehicles(db_path, car_id=car_id, ecu_family=ecu_family)
+    vehicles = enrich_vehicles_with_compiled_limits(list_vehicles(db_path, car_id=car_id, ecu_family=ecu_family), db_path)
     if ecu_family is not None and car_id is None:
         allowed_cars = {str(v["car_id"]) for v in vehicles}
         sessions = [s for s in list_sessions(db_path, limit=None) if str(s.get("car_id")) in allowed_cars][:limit]
@@ -397,7 +398,7 @@ def query_load_cell_matrix(
     base_rows = _fetch_rollup_rows(lake_dir, car_id=car_id, session_id=session_id, run_kind=run_kind, include_quarantined=include_quarantined)
     has_compare = compare_session_id is not None or compare_run_kind is not None
     cmp_rows = _fetch_rollup_rows(
-        lake_dir, car_id=car_id, session_id=compare_session_id or session_id,
+        lake_dir, car_id=None if compare_session_id else car_id, session_id=compare_session_id or session_id,
         run_kind=compare_run_kind or run_kind, include_quarantined=include_quarantined,
     ) if has_compare else []
     base_by_bin, cmp_by_bin = {}, {}

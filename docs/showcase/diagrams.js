@@ -228,126 +228,234 @@
   }
 
   function addPlotBadge(parent, x, y, w, h, label, color) {
+    const nx = Number(x), ny = Number(y), nw = Number(w), nh = Number(h);
     parent.appendChild(svgEl('rect', {
-      x, y, width: w, height: h, rx: '3', fill: 'var(--bg-surface)', 'fill-opacity': '0.96', stroke: color, 'stroke-width': '1',
+      x: nx.toFixed(1), y: ny.toFixed(1), width: nw, height: nh, rx: '3',
+      fill: 'var(--bg-surface)', 'fill-opacity': '0.96', stroke: color, 'stroke-width': '1',
     }));
-    svgText(parent, x + w / 2, y + h / 2 + 4, label, { mono: true, fill: color });
+    svgText(parent, (nx + nw / 2).toFixed(1), (ny + nh / 2 + 4).toFixed(1), label, { mono: true, fill: color });
   }
 
-  function drawCompressorLegendAndAxes(svg, frame, px, py) {
-    const w = frame.xr - frame.xl, h = frame.yb - frame.yt;
-    const legend = svgEl('g', { class: 'qe-legend-series' });
+  function toFlowPrPts(rawList) {
+    return (Array.isArray(rawList) ? rawList : []).map((p) => {
+      if (Array.isArray(p) && p.length >= 2) return Number.isFinite(+p[0]) && Number.isFinite(+p[1]) ? { flow: +p[0], pr: +p[1] } : null;
+      if (p && p.flow_lb_min != null && p.pressure_ratio != null) return Number.isFinite(+p.flow_lb_min) && Number.isFinite(+p.pressure_ratio) ? { flow: +p.flow_lb_min, pr: +p.pressure_ratio, rpm: p.rpm, zone: p.zone, eff: p.compressor_efficiency } : null;
+      return null;
+    }).filter(Boolean);
+  }
+
+  function interpBoundaryFlow(pts, pr) {
+    if (pts.length < 2) return null;
+    const ord = [...pts].sort((a, b) => a.pr - b.pr);
+    if (pr <= ord[0].pr) return ord[0].flow;
+    if (pr >= ord[ord.length - 1].pr) return ord[ord.length - 1].flow;
+    const idx = ord.findIndex((p, i) => i < ord.length - 1 && p.pr <= pr && pr <= ord[i + 1].pr);
+    if (idx < 0) return null;
+    const span = ord[idx + 1].pr - ord[idx].pr;
+    return ord[idx].flow + (span > 0 ? ((pr - ord[idx].pr) / span) * (ord[idx + 1].flow - ord[idx].flow) : 0);
+  }
+
+  function resolveDefaultCompressorSpec() {
+    const data = window.LOGIC_SHOWCASE_DATA;
+    if (!data || !data.turbos) {
+      return { turbo: { display_name: 'TurboCalc v5 Compressor Map', flow_min_lb_min: 0, flow_max_lb_min: 40, pr_min: 1.0, pr_max: 3.0, surge_line: [], choke_boundary: [], efficiency_islands: [] }, boostPsi: 15, operatingLine: [] };
+    }
+    const turboId = 'garrett_t3_60_trim_super60', turbo = data.turbos[turboId] || Object.values(data.turbos)[0], th = data.thermo || {};
+    const blk = data.blocks?.['2.2L_K'] || { displacement_l: 2.213 }, hd = data.heads?.LOTUS_16V_T3 || { cam_architecture: 'DOHC', default_ve_peak: 0.92 };
+    const pAmb = Number(th.p_ref_kpa || 101.325), p1 = Math.max(20, pAmb - Number(th.intake_tract_loss_kpa ?? 4));
+    const icDp = Number(th.ic_pressure_drop_kpa ?? 7.5), psiKpa = Number(th.psi_to_kpa || 6.894757293168361);
+    const corr = 1 / (p1 / pAmb), kgToLb = 60 / 0.45359237, redline = hd.cam_architecture === 'DOHC' ? 6800 : 6200;
+    const surgePts = toFlowPrPts(turbo.surge_line), chokePts = toFlowPrPts(turbo.choke_boundary), rpms = [];
+    for (let r = 2000; r <= redline; r += 250) rpms.push(r);
+    if (redline % 250 !== 0) rpms.push(redline);
+    const operatingLine = rpms.map((rpm) => {
+      const boost = 15 * Math.min(1, Math.max(0.2, (rpm - 1400) / 2000)), pMan = pAmb + boost * psiKpa, pr = (pMan + icDp) / p1;
+      const ve = Math.max(0.55, Number(hd.default_ve_peak || 0.92) * (1 - 0.12 * Math.min(1.2, Math.pow((rpm - 5200) / 4800, 2))));
+      const flow = ((Number(blk.displacement_l || 2.213) / 1000 * (rpm / 120) * pMan * ve) / (Number(th.r_air_kj_kg_k || 0.287058) * 318.15)) * corr * kgToLb;
+      const sf = interpBoundaryFlow(surgePts, pr), cf = interpBoundaryFlow(chokePts, pr);
+      const zone = (sf !== null && flow < sf) ? 'SURGE_RISK' : ((cf !== null && flow > cf) ? 'CHOKE_RISK' : (flow > Number(turbo.flow_max_lb_min ?? 999) || pr > Number(turbo.pr_max ?? 99) ? 'OUT_OF_MAP_BOUNDS' : 'IN_ENVELOPE'));
+      return { rpm, flow_lb_min: flow, pressure_ratio: pr, boost_psi: boost, compressor_efficiency: 0.72, zone };
+    });
+    return { turbo, turboId, boostPsi: 15, fuel: data.fuels?.E85, operatingLine };
+  }
+
+  function computeCompressorDomain(turbo, surgePts, chokePts, islands, opPts) {
+    const allPts = [...surgePts, ...chokePts, ...opPts, ...islands.flatMap((i) => i.pts)];
+    const turboFMax = Number(turbo.flow_max_lb_min ?? 40), maxCurveF = allPts.reduce((m, p) => Math.max(m, p.flow), 0);
+    const maxOpF = opPts.reduce((m, p) => Math.max(m, p.flow), 0);
+    const rawFMax = Math.max(turboFMax, maxCurveF, maxOpF > turboFMax ? maxOpF * 1.06 : turboFMax);
+    let xStep = 5;
+    while (Math.ceil(rawFMax / xStep) > 9) xStep = xStep === 5 ? 10 : xStep + 10;
+    const xMin = Math.floor(Math.max(0, Number(turbo.flow_min_lb_min ?? 0)) / xStep) * xStep;
+    const xMax = Math.max(xMin + xStep, Math.ceil(rawFMax / xStep) * xStep), xTicks = [];
+    for (let v = xMin; v <= xMax + 1e-9; v += xStep) xTicks.push(Math.round(v));
+    const rawPMax = Math.max(Number(turbo.pr_max ?? 3.0), allPts.reduce((m, p) => Math.max(m, p.pr), 1.0));
+    const yStep = rawPMax - 1.0 > 3.5 ? 1.0 : 0.5;
+    const yMax = rawPMax <= 3.02 && yStep === 0.5 ? 3.2 : Math.max(rawPMax + 0.12, 1.0 + Math.ceil((rawPMax - 1.0 + 0.08) / yStep) * yStep);
+    const yTicks = [];
+    for (let pr = 1.0; pr <= yMax + 1e-6; pr += yStep) yTicks.push(Number(pr.toFixed(1)));
+    return { xMin, xMax, xTicks, yMin: 1.0, yMax, yTicks };
+  }
+
+  function drawCompressorChrome(svg, frame, dom, px, py, meta) {
+    const w = frame.xr - frame.xl, h = frame.yb - frame.yt, legend = svgEl('g', { class: 'qe-legend-series' });
     const items = [
-      { kind: 'line', x: 92, color: 'var(--status-danger)', dash: '5 3', text: 'Surge / Choke' },
-      { kind: 'rect', x: 222, color: 'var(--status-ok)', text: '68% / 74% islands' },
-      { kind: 'dot', x: 376, color: 'var(--accent-primary)', text: '18 psi pull (nominal)' },
-      { kind: 'dot', x: 544, color: 'var(--status-danger)', text: 'High-boost excursion' },
+      { kind: 'line', x: 82, color: 'var(--status-danger)', dash: '5 3', text: 'Surge limit' },
+      { kind: 'line', x: 188, color: 'var(--status-warn)', dash: '5 3', text: 'Choke limit' },
+      { kind: 'rect', x: 294, color: 'var(--status-ok)', text: 'Efficiency islands' },
+      { kind: 'dot', x: 434, color: 'var(--accent-primary)', text: 'Operating line' },
+      { kind: 'dot', x: 556, color: 'var(--status-danger)', text: 'Limit excursion' },
     ];
-    for (const item of items) {
-      const tx = item.kind === 'line' ? item.x + 24 : item.kind === 'rect' ? item.x + 22 : item.x + 17;
-      if (item.kind === 'line') legend.appendChild(svgEl('line', { x1: item.x, y1: 28, x2: item.x + 18, y2: 28, stroke: item.color, 'stroke-width': '2.2', 'stroke-dasharray': item.dash }));
-      else if (item.kind === 'rect') legend.appendChild(svgEl('rect', { x: item.x, y: 22, width: '16', height: '12', rx: '2', fill: 'var(--status-ok-bg)', stroke: item.color, 'stroke-width': '1.6' }));
-      else legend.appendChild(svgEl('circle', { cx: item.x + 6, cy: 28, r: '5', fill: item.color }));
-      svgText(legend, tx, 32, item.text, { anchor: 'start', size: '11.5', weight: '600', fill: 'var(--text-secondary)' });
+    for (const it of items) {
+      const tx = it.kind === 'line' ? it.x + 22 : it.kind === 'rect' ? it.x + 21 : it.x + 16;
+      if (it.kind === 'line') legend.appendChild(svgEl('line', { x1: it.x, y1: 22, x2: it.x + 17, y2: 22, stroke: it.color, 'stroke-width': '2.2', 'stroke-dasharray': it.dash }));
+      else if (it.kind === 'rect') legend.appendChild(svgEl('rect', { x: it.x, y: 16, width: '15', height: '11', rx: '2', fill: 'var(--status-ok-bg)', stroke: it.color, 'stroke-width': '1.6' }));
+      else legend.appendChild(svgEl('circle', { cx: it.x + 6, cy: 22, r: '4.5', fill: it.color }));
+      svgText(legend, tx, 26, it.text, { anchor: 'start', size: '11.5', weight: '600', fill: 'var(--text-secondary)' });
     }
     svg.appendChild(legend);
-    svg.appendChild(svgEl('rect', {
-      class: 'qe-plot-frame', 'data-role': 'frame', x: frame.xl, y: frame.yt, width: w, height: h,
-      fill: 'var(--bg-card)', stroke: 'var(--border-strong)', 'stroke-width': '1.5',
-    }));
-
+    svgText(svg, frame.xl, 49, `${meta.turboName} \u00b7 ${meta.boostTxt} psi target`, { anchor: 'start', size: '11', weight: '600', fill: 'var(--text-secondary)' });
+    svgText(svg, frame.xr, 49, `${meta.statusTxt} \u00b7 NIST SP 811`, { anchor: 'end', mono: true, size: '10.5', fill: meta.hasFault ? 'var(--status-danger)' : 'var(--text-muted)' });
+    const clip = svgEl('clipPath', { id: 'qe-comp-plot-clip' });
+    clip.appendChild(svgEl('rect', { x: frame.xl + 1, y: frame.yt + 1, width: w - 2, height: h - 2 }));
+    svg.querySelector('defs').appendChild(clip);
+    svg.appendChild(svgEl('rect', { class: 'qe-plot-frame', 'data-role': 'frame', x: frame.xl, y: frame.yt, width: w, height: h, fill: 'var(--bg-card)', stroke: 'var(--border-strong)', 'stroke-width': '1.5' }));
     const axisGroup = svgEl('g', { 'data-axis': 'true' });
-    for (let flow = 10; flow <= 40; flow += 5) {
-      svg.appendChild(svgEl('line', { x1: px(flow).toFixed(1), y1: frame.yt, x2: px(flow).toFixed(1), y2: frame.yb, stroke: 'var(--border-hairline)', 'stroke-width': '1' }));
-    }
-    for (let flow = 5; flow <= 45; flow += 5) {
+    for (const flow of dom.xTicks) {
       const tx = px(flow).toFixed(1);
+      if (flow > dom.xMin && flow < dom.xMax) svg.appendChild(svgEl('line', { x1: tx, y1: frame.yt, x2: tx, y2: frame.yb, stroke: 'var(--border-hairline)', 'stroke-width': '1' }));
       axisGroup.appendChild(svgEl('line', { x1: tx, y1: frame.yb, x2: tx, y2: frame.yb + 5, stroke: 'var(--border-strong)', 'stroke-width': '1.2' }));
       svgText(axisGroup, tx, frame.yb + 20, flow, { mono: true, weight: '500', cls: 'tick', fill: 'var(--text-muted)' });
     }
-    for (const pr of [1.0, 1.5, 2.0, 2.5, 3.0]) {
+    for (const pr of dom.yTicks) {
       const gy = py(pr).toFixed(1);
-      if (pr > 1.0) svg.appendChild(svgEl('line', { x1: frame.xl, y1: gy, x2: frame.xr, y2: gy, stroke: 'var(--border-hairline)', 'stroke-width': '1' }));
+      if (pr > dom.yMin) svg.appendChild(svgEl('line', { x1: frame.xl, y1: gy, x2: frame.xr, y2: gy, stroke: 'var(--border-hairline)', 'stroke-width': '1' }));
       axisGroup.appendChild(svgEl('line', { x1: frame.xl - 5, y1: gy, x2: frame.xl, y2: gy, stroke: 'var(--border-strong)', 'stroke-width': '1.2' }));
       svgText(axisGroup, frame.xl - 10, (py(pr) + 4).toFixed(1), pr.toFixed(1), { anchor: 'end', mono: true, weight: '500', cls: 'tick', fill: 'var(--text-muted)' });
     }
-    svgText(axisGroup, frame.xl + w / 2, 416, 'Corrected Airflow / lb·min\u207B\u00B9', { size: '12.5' });
-    svgText(axisGroup, 26, frame.yt + h / 2, 'PR / 1', { size: '12.5', transform: `rotate(-90 26 ${frame.yt + h / 2})` });
+    svgText(axisGroup, frame.xl + w / 2, 418, 'Corrected Airflow / lb\u00B7min\u207B\u00B9', { size: '12.5' });
+    svgText(axisGroup, 24, frame.yt + h / 2, 'PR / 1', { size: '12.5', transform: `rotate(-90 24 ${frame.yt + h / 2})` });
     svg.appendChild(axisGroup);
   }
 
-  function buildCompressorMap() {
-    const svg = createSvg(
-      '0 0 760 440', 'qe-svg qe-svg-720',
-      'Calibrated TurboCalc compressor map preview plotting pressure ratio PR / 1 against corrected airflow in lb·min^-1 with surge boundary, choke boundary, 68% and 74% efficiency islands, 18 psi nominal pull point inside the 74% island, and high-boost surge excursion',
-      'Calibrated TurboCalc Compressor Map (NIST SP 811)'
-    );
-    const frame = { xl: 92, xr: 712, yt: 62, yb: 366 };
-    const px = (flow) => frame.xl + ((flow - 5) / 40) * (frame.xr - frame.xl);
-    const py = (pr) => frame.yb - ((pr - 1.0) / 2.2) * (frame.yb - frame.yt);
-    drawCompressorLegendAndAxes(svg, frame, px, py);
+  function hitsPlaced(placed, b) {
+    return placed.some((p) => b.x < p.x + p.w + 4 && b.x + b.w + 4 > p.x && b.y < p.y + p.h + 4 && b.y + b.h + 4 > p.y);
+  }
 
-    const mapPts = (coords) => coords.map(([f, p]) => [px(f), py(p)]);
-    const island68 = mapPts([[15.5, 1.95], [17.8, 2.52], [23.8, 2.74], [30.8, 2.54], [32.6, 2.02], [29.5, 1.54], [22.4, 1.46], [16.8, 1.62]]);
-    const island74 = mapPts([[19.2, 2.04], [21.0, 2.40], [25.6, 2.44], [28.4, 2.16], [27.4, 1.82], [22.6, 1.76]]);
-    const surgePts = mapPts([[8.5, 1.25], [10.5, 1.55], [12.8, 1.90], [15.2, 2.28], [17.8, 2.65], [20.5, 2.95]]);
-    const chokePts = mapPts([[28.0, 2.95], [32.5, 2.60], [36.2, 2.15], [38.8, 1.70], [40.5, 1.25]]);
-    const nominalPull = mapPts([[13.5, 1.35], [18.5, 1.85], [24.2, 2.22]]);
-    const excursionPull = mapPts([[18.5, 1.85], [16.2, 2.26], [14.0, 2.62]]);
+  function placeBox(placed, frame, cx, cy, w, h, offsets) {
+    const clamp = (bx, by) => ({ x: Math.max(frame.xl + 6, Math.min(frame.xr - w - 6, bx)), y: Math.max(frame.yt + 6, Math.min(frame.yb - h - 6, by)), w, h });
+    for (const [dx, dy] of offsets) {
+      const cand = clamp(cx + dx - w / 2, cy + dy - h / 2);
+      if (!hitsPlaced(placed, cand)) { placed.push(cand); return cand; }
+    }
+    const fb = clamp(cx - w / 2, cy - h / 2);
+    placed.push(fb);
+    return fb;
+  }
 
-    svg.appendChild(svgEl('path', { d: smoothSpline(island68, true), fill: 'var(--status-ok-bg)', 'fill-opacity': '0.58', stroke: 'var(--status-ok)', 'stroke-width': '1.6' }));
-    svg.appendChild(svgEl('path', { d: smoothSpline(island74, true), fill: 'var(--status-ok)', 'fill-opacity': '0.18', stroke: 'var(--status-ok)', 'stroke-width': '2' }));
-    svg.appendChild(svgEl('path', { d: smoothSpline(surgePts, false), fill: 'none', stroke: 'var(--status-danger)', 'stroke-width': '2.4', 'stroke-dasharray': '7 4' }));
-    svg.appendChild(svgEl('path', { d: smoothSpline(chokePts, false), fill: 'none', stroke: 'var(--status-warn)', 'stroke-width': '2.4', 'stroke-dasharray': '7 4' }));
-    svg.appendChild(svgEl('path', { d: smoothSpline(nominalPull, false), fill: 'none', stroke: 'var(--accent-primary)', 'stroke-width': '2.5' }));
-    svg.appendChild(svgEl('path', { d: smoothSpline(excursionPull, false), fill: 'none', stroke: 'var(--status-danger)', 'stroke-width': '2.2', 'stroke-dasharray': '4 3' }));
+  function placeIslandLabel(svg, placed, frame, isl, idx, allIslands, opRawSvg) {
+    const pts = isl.svgPts, cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    const label = `${Math.round(isl.eff * 100)}%`, w = Math.max(36, Math.ceil(label.length * 7 + 12)), h = 19;
+    const innerPts = allIslands.slice(idx + 1).flatMap((inn) => inn.svgPts);
+    const cands = (idx === allIslands.length - 1 ? [[cx, cy]] : []).concat(pts.flatMap((p) => [[p[0] + (cx - p[0]) * 0.16, p[1] + (cy - p[1]) * 0.16], p]));
+    let best = null, bestScore = -Infinity;
+    for (const [ax, ay] of cands) {
+      const box = { x: Math.max(frame.xl + 6, Math.min(frame.xr - w - 6, ax - w / 2)), y: Math.max(frame.yt + 6, Math.min(frame.yb - h - 6, ay - h / 2)), w, h };
+      if (hitsPlaced(placed, box)) continue;
+      const mx = box.x + w / 2, my = box.y + h / 2;
+      const dInner = innerPts.length ? Math.min(...innerPts.map((q) => Math.hypot(mx - q[0], my - q[1]))) : 80;
+      const dOp = opRawSvg.length ? Math.min(...opRawSvg.map((q) => Math.hypot(mx - q[0], my - q[1]))) : 80;
+      const score = Math.min(dInner, 60) + Math.min(dOp, 45) * 0.6;
+      if (score > bestScore) { bestScore = score; best = box; }
+    }
+    if (best) { placed.push(best); addPlotBadge(svg, best.x.toFixed(1), best.y.toFixed(1), w, h, label, 'var(--status-ok)'); }
+  }
 
-    const nomPt = nominalPull[nominalPull.length - 1], excPt = excursionPull[excursionPull.length - 1];
-    svg.appendChild(svgEl('circle', { cx: nomPt[0].toFixed(1), cy: nomPt[1].toFixed(1), r: '5.5', fill: 'var(--accent-primary)', stroke: 'var(--bg-card)', 'stroke-width': '1.8' }));
-    svg.appendChild(svgEl('circle', { cx: excPt[0].toFixed(1), cy: excPt[1].toFixed(1), r: '5.5', fill: 'var(--status-danger)', stroke: 'var(--bg-card)', 'stroke-width': '1.8' }));
-    svg.appendChild(svgEl('line', { x1: nomPt[0].toFixed(1), y1: (nomPt[1] - 5).toFixed(1), x2: '416', y2: '170', stroke: 'var(--accent-primary)', 'stroke-width': '1.2' }));
-    svg.appendChild(svgEl('line', { x1: excPt[0].toFixed(1), y1: (excPt[1] - 5).toFixed(1), x2: '212', y2: '126', stroke: 'var(--status-danger)', 'stroke-width': '1.2' }));
+  function buildCompressorMap(stateSpec) {
+    const spec = stateSpec && stateSpec.turbo ? stateSpec : resolveDefaultCompressorSpec(), turbo = spec.turbo || {};
+    const boostPsi = Number.isFinite(Number(spec.boostPsi)) ? Number(spec.boostPsi) : 15, opPts = toFlowPrPts(spec.operatingLine);
+    const surgePts = toFlowPrPts(turbo.surge_line), chokePts = toFlowPrPts(turbo.choke_boundary);
+    const islands = (Array.isArray(turbo.efficiency_islands) ? turbo.efficiency_islands : [])
+      .map((isl) => ({ eff: +isl.efficiency > 1 ? +isl.efficiency / 100 : +isl.efficiency, pts: toFlowPrPts(isl.points || isl.contour) }))
+      .filter((isl) => Number.isFinite(isl.eff) && isl.pts.length >= 3).sort((a, b) => a.eff - b.eff);
+    const dom = computeCompressorDomain(turbo, surgePts, chokePts, islands, opPts), frame = { xl: 82, xr: 722, yt: 68, yb: 368 };
+    const px = (f) => frame.xl + ((f - dom.xMin) / Math.max(1e-9, dom.xMax - dom.xMin)) * (frame.xr - frame.xl);
+    const py = (pr) => frame.yb - ((pr - dom.yMin) / Math.max(1e-9, dom.yMax - dom.yMin)) * (frame.yb - frame.yt);
+    const toSvg = (pts) => pts.map((p) => [px(p.flow), py(p.pr)]);
 
-    addPlotBadge(svg, 100, 70, 94, 22, 'Surge limit', 'var(--status-danger)');
-    addPlotBadge(svg, 594, 70, 94, 22, 'Choke limit', 'var(--status-warn)');
-    addPlotBadge(svg, 100, 104, 144, 22, 'High-boost excursion', 'var(--status-danger)');
-    addPlotBadge(svg, 412, 148, 94, 22, '18 psi pull', 'var(--accent-primary)');
-    addPlotBadge(svg, 387, 227, 48, 20, '74%', 'var(--status-ok)');
-    addPlotBadge(svg, 428, 269, 48, 20, '68%', 'var(--status-ok)');
+    const peakPt = opPts.reduce((b, p) => (!b || p.flow > b.flow ? p : b), opPts[0]), faultPt = opPts.find((p) => p.zone && p.zone !== 'IN_ENVELOPE');
+    const faultTag = faultPt ? (faultPt.zone === 'SURGE_RISK' ? 'SURGE' : faultPt.zone === 'CHOKE_RISK' ? 'CHOKE' : 'OUT OF MAP') : null;
+    const turboName = turbo.display_name || turbo.turbo_id || 'TurboCalc Compressor', boostTxt = Number.isInteger(boostPsi) ? String(boostPsi) : boostPsi.toFixed(1);
+    const statusTxt = peakPt ? (faultTag ? `${faultTag} \u00b7 PR ${peakPt.pr.toFixed(2)}` : `IN ENVELOPE \u00b7 PR ${peakPt.pr.toFixed(2)}`) : 'No operating curve';
+    const svg = createSvg('0 0 760 440', 'qe-svg qe-svg-720', `${turboName} compressor map plotting PR / 1 against corrected airflow in lb\u00b7min^-1`, `${turboName} (NIST SP 811)`);
+    drawCompressorChrome(svg, frame, dom, px, py, { turboName, boostTxt, statusTxt, hasFault: Boolean(faultPt) });
+
+    const plotLayer = svgEl('g', { 'clip-path': 'url(#qe-comp-plot-clip)' });
+    islands.forEach((isl, idx) => {
+      isl.svgPts = toSvg(isl.pts);
+      const isOuter = idx === 0, isInner = idx === islands.length - 1;
+      plotLayer.appendChild(svgEl('path', { d: smoothSpline(isl.svgPts, true), fill: isOuter ? 'var(--status-ok-bg)' : 'var(--status-ok)', 'fill-opacity': isOuter ? '0.52' : (isInner ? '0.20' : (0.08 + 0.05 * idx).toFixed(2)), stroke: 'var(--status-ok)', 'stroke-width': isInner ? '2.0' : '1.5' }));
+    });
+    if (surgePts.length >= 2) plotLayer.appendChild(svgEl('path', { d: smoothSpline(toSvg(surgePts), false), fill: 'none', stroke: 'var(--status-danger)', 'stroke-width': '2.4', 'stroke-dasharray': '7 4' }));
+    if (chokePts.length >= 2) plotLayer.appendChild(svgEl('path', { d: smoothSpline(toSvg(chokePts), false), fill: 'none', stroke: 'var(--status-warn)', 'stroke-width': '2.4', 'stroke-dasharray': '7 4' }));
+    const opSvg = opPts.map((p) => ({ x: px(p.flow), y: py(p.pr), p, fault: Boolean(p.zone && p.zone !== 'IN_ENVELOPE') }));
+    for (let i = 0; i < opSvg.length - 1; i += 1) {
+      const a = opSvg[i], b = opSvg[i + 1];
+      plotLayer.appendChild(svgEl('line', { x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1), stroke: (a.fault || b.fault) ? 'var(--status-danger)' : 'var(--accent-primary)', 'stroke-width': '2.5', 'stroke-linecap': 'round' }));
+    }
+    opSvg.forEach((pt, idx) => plotLayer.appendChild(svgEl('circle', { cx: pt.x.toFixed(1), cy: pt.y.toFixed(1), r: (idx === 0 || idx === opSvg.length - 1) ? '5' : '3.6', fill: pt.fault ? 'var(--status-danger)' : 'var(--accent-primary)', stroke: 'var(--bg-card)', 'stroke-width': '1.6' })));
+    svg.appendChild(plotLayer);
+
+    const placed = [];
+    if (surgePts.length >= 2) { placed.push({ x: frame.xl + 10, y: frame.yt + 8, w: 90, h: 22 }); addPlotBadge(svg, frame.xl + 10, frame.yt + 8, 90, 22, 'Surge limit', 'var(--status-danger)'); }
+    if (chokePts.length >= 2) { placed.push({ x: frame.xr - 100, y: frame.yt + 8, w: 90, h: 22 }); addPlotBadge(svg, frame.xr - 100, frame.yt + 8, 90, 22, 'Choke limit', 'var(--status-warn)'); }
+    if (opSvg.length) {
+      const peakNode = opSvg[opSvg.length - 1], startNode = opSvg[0], effPct = Math.round((peakNode.p.eff ?? 0.72) * 100);
+      const peakLabel = peakNode.fault ? `${peakNode.p.zone === 'CHOKE_RISK' ? 'CHOKE' : peakNode.p.zone === 'SURGE_RISK' ? 'SURGE' : 'OUT OF MAP'} \u00b7 ${boostTxt} psi \u00b7 PR ${peakNode.p.pr.toFixed(2)}` : `${boostTxt} psi \u00b7 PR ${peakNode.p.pr.toFixed(2)} \u00b7 ${effPct}%`;
+      const peakColor = peakNode.fault ? 'var(--status-danger)' : 'var(--accent-primary)', pw = Math.ceil(peakLabel.length * 6.8 + 16);
+      const pb = placeBox(placed, frame, peakNode.x, peakNode.y, pw, 22, [[-pw * 0.45, -28], [pw * 0.45, -28], [-pw * 0.55, 28], [0, -34], [0, 32]]);
+      svg.appendChild(svgEl('line', { x1: peakNode.x.toFixed(1), y1: peakNode.y.toFixed(1), x2: (pb.x + pb.w / 2).toFixed(1), y2: (peakNode.y > pb.y + pb.h ? pb.y + pb.h : pb.y).toFixed(1), stroke: peakColor, 'stroke-width': '1.2' }));
+      addPlotBadge(svg, pb.x.toFixed(1), pb.y.toFixed(1), pw, 22, peakLabel, peakColor);
+      const startLabel = startNode.p.rpm ? `${(startNode.p.rpm / 1000).toFixed(1)}k` : '2.0k', sw = Math.max(40, Math.ceil(startLabel.length * 7 + 12));
+      const sb = placeBox(placed, frame, startNode.x, startNode.y, sw, 19, [[-26, 22], [28, 22], [-30, -18], [30, -18]]);
+      addPlotBadge(svg, sb.x.toFixed(1), sb.y.toFixed(1), sw, 19, startLabel, startNode.fault ? 'var(--status-danger)' : 'var(--accent-primary)');
+      const surgeNode = opSvg.find((n) => n.p.zone === 'SURGE_RISK');
+      if (surgeNode && !peakNode.fault) { const ab = placeBox(placed, frame, surgeNode.x, surgeNode.y, 64, 20, [[44, -22], [-44, -22], [44, 22]]); addPlotBadge(svg, ab.x.toFixed(1), ab.y.toFixed(1), 64, 20, 'SURGE', 'var(--status-danger)'); }
+    } else svgText(svg, frame.xl + (frame.xr - frame.xl) / 2, frame.yt + (frame.yb - frame.yt) / 2, 'Load turbocalc_data.js to render calibrated compressor contours', { fill: 'var(--text-muted)' });
+    for (let i = islands.length - 1; i >= 0; i -= 1) placeIslandLabel(svg, placed, frame, islands[i], i, islands, opSvg.map((n) => [n.x, n.y]));
     return svg;
   }
 
-  const DIAGRAM_BUILDERS = {
-    'prog-step-1': buildStepOne,
-    'prog-step-2': buildStepTwo,
-    'prog-step-3': buildStepThree,
-    'bridge-enclaves': buildBridgeEnclaves,
-    'compressor-map': buildCompressorMap,
-  };
+  const DIAGRAM_BUILDERS = { 'prog-step-1': buildStepOne, 'prog-step-2': buildStepTwo, 'prog-step-3': buildStepThree, 'bridge-enclaves': buildBridgeEnclaves, 'compressor-map': buildCompressorMap };
 
   function resolveScrollHost(host) {
     const existing = host.querySelector('.va-figure-scroll');
     if (existing) return existing;
     if (host.matches('.va-figure-scroll') || host.closest('.va-figure-scroll')) return host;
-    const frame = document.createElement('div');
-    frame.className = 'va-scroll-frame';
-    const scroll = document.createElement('div');
-    scroll.className = 'va-figure-scroll';
-    const cue = document.createElement('span');
-    cue.className = 'va-scroll-cue';
-    cue.setAttribute('aria-hidden', 'true');
-    cue.textContent = 'Swipe diagram \u2192';
+    const frame = document.createElement('div'), scroll = document.createElement('div'), cue = document.createElement('span');
+    frame.className = 'va-scroll-frame'; scroll.className = 'va-figure-scroll'; cue.className = 'va-scroll-cue';
+    cue.setAttribute('aria-hidden', 'true'); cue.textContent = 'Swipe diagram \u2192';
     frame.append(scroll, cue);
     const caption = host.querySelector('figcaption');
-    if (caption) host.insertBefore(frame, caption);
-    else host.appendChild(frame);
+    if (caption) host.insertBefore(frame, caption); else host.appendChild(frame);
     return scroll;
+  }
+
+  function updateCompressorMap(spec) {
+    const host = document.querySelector('[data-diagram="compressor-map"]');
+    if (!host) return null;
+    for (const ns of host.querySelectorAll('noscript')) ns.remove();
+    const target = resolveScrollHost(host), nextSvg = buildCompressorMap(spec);
+    nextSvg.setAttribute('data-diagram-svg', 'compressor-map');
+    const prevSvg = target.querySelector(':scope > svg[data-diagram-svg="compressor-map"]') || target.querySelector(':scope > svg');
+    if (prevSvg) prevSvg.replaceWith(nextSvg); else target.appendChild(nextSvg);
+    window.LogicAideShowcaseRefreshHints?.();
+    return nextSvg;
   }
 
   function mountAllDiagrams() {
     for (const host of document.querySelectorAll('[data-diagram]')) {
-      const key = (host.getAttribute('data-diagram') || '').trim();
-      const builder = DIAGRAM_BUILDERS[key];
+      const key = (host.getAttribute('data-diagram') || '').trim(), builder = DIAGRAM_BUILDERS[key];
       if (!builder) continue;
       for (const ns of host.querySelectorAll('noscript')) ns.remove();
       for (const prev of host.querySelectorAll('svg[data-diagram-svg]')) prev.remove();
@@ -361,9 +469,7 @@
   }
 
   window.LogicAideShowcaseRenderDiagrams = mountAllDiagrams;
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountAllDiagrams, { once: true });
-  } else {
-    mountAllDiagrams();
-  }
+  window.LogicAideShowcaseUpdateCompressorMap = updateCompressorMap;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAllDiagrams, { once: true });
+  else mountAllDiagrams();
 })();

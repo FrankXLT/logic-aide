@@ -14,6 +14,10 @@ from logicaide.profiles.compiler import (
     ProfileCompilationError, SG_REF, SWAP_BLOCKS, crosscheck_injector_batoff,
     evaluate_mopar_compatibility, resolve_turbo_spec, verify_fuel_scaling,
 )
+from logicaide.profiles.curated_turbo_maps import (
+    CURATED_TURBO_MAPS, FUEL_LHV_MJ_KG, LB_HR_WATER_CC_MIN,
+    hydrate_curated_turbo_spec, interpolate_compressor_efficiency,
+)
 from logicaide.profiles.turbo_importer import KG_S_TO_LB_MIN, LB_MIN_TO_KG_S, RHO_AIR_REF_KG_M3
 
 _SAFE_TURBO_ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")
@@ -51,7 +55,7 @@ _TRANSAXLES: tuple[dict[str, Any], ...] = tuple(
     )
 )
 _FUELS: tuple[dict[str, Any], ...] = tuple(
-    {"id": fid, "fuel_grade": fid, "label": lbl, "stoich_afr": afr, "specific_gravity": sg, "latent_heat_vap_kj_kg": lh, "wot_target_afr": wot}
+    {"id": fid, "fuel_grade": fid, "label": lbl, "stoich_afr": afr, "specific_gravity": sg, "latent_heat_vap_kj_kg": lh, "wot_target_afr": wot, "lhv_mj_kg": FUEL_LHV_MJ_KG[fid]}
     for fid, lbl, afr, sg, lh, wot in (
         ("93_E10", "93 Octane E10 Pump", 14.1, 0.742, 360.0, 11.6),
         ("91_E10", "91 Octane E10 Pump", 14.1, 0.742, 360.0, 11.5),
@@ -118,10 +122,13 @@ def _normalize_turbo_entry(entry: dict[str, Any]) -> dict[str, Any]:
     product, calibrated = str(entry.get("product_name") or tid), bool(entry.get("calibrated", False))
     pending = bool(entry.get("axis_calibration_pending", not calibrated)) or not calibrated
     parts = [company] + ([family] if family else []) + [product]
+    curated = CURATED_TURBO_MAPS.get(tid) if not pending else None
     return {
-        "id": tid, "turbo_id": tid, "display_name": " — ".join(parts), "company": company,
+        "id": tid, "turbo_id": tid, "display_name": curated["display_name"] if curated else " — ".join(parts), "company": company,
         "family": family or "Uncategorized", "product_name": product, "calibrated": calibrated,
         "calibration_pending": pending, "calibration_status": "CALIBRATION_PENDING" if pending else "CALIBRATED",
+        "curated": curated is not None, "role_tag": curated["role_tag"] if curated else None,
+        "showcase_order": curated["showcase_order"] if curated else None,
         "spec_ref": entry.get("spec_ref"), "figure_path": entry.get("figure_path"), "figure_sha256": entry.get("figure_sha256"),
     }
 
@@ -197,9 +204,10 @@ def get_turbo_map_spec(turbo_id: str, *, turbo_catalog_path: Path) -> dict[str, 
     fmin, fmax, pmin, pmax = bounds.get("airflow_min_lb_min"), bounds.get("airflow_max_lb_min"), bounds.get("pr_min"), bounds.get("pr_max")
     comp = spec.get("company_name") or resolved.get("company_name") or "Unknown"
     fam, prod = spec.get("family_name") or resolved.get("family_name"), spec.get("product_name") or resolved.get("product_name") or tid
-    return {
+    curated = CURATED_TURBO_MAPS.get(canonical_id) if not pending else None
+    spec_out: dict[str, Any] = {
         "turbo_id": tid, "canonical_turbo_id": canonical_id, "is_alias": tid != canonical_id or bool(spec.get("is_alias", False)),
-        "display_name": " — ".join([str(comp)] + ([str(fam)] if fam else []) + [str(prod)]),
+        "display_name": curated["display_name"] if curated else " — ".join([str(comp)] + ([str(fam)] if fam else []) + [str(prod)]),
         "company_name": comp, "family_name": fam, "product_name": prod,
         "calibrated": calibrated and not pending, "calibration_pending": pending,
         "calibration_status": "CALIBRATION_PENDING" if pending else "CALIBRATED",
@@ -221,6 +229,7 @@ def get_turbo_map_spec(turbo_id: str, *, turbo_catalog_path: Path) -> dict[str, 
         "envelope_points": [] if pending else list(spec.get("envelope_points") or []),
         "geometry": spec.get("geometry") or {}, "source_notes": spec.get("source_notes") or "",
     }
+    return hydrate_curated_turbo_spec(spec_out)
 
 
 def _apply_engine_and_transaxle(profile: dict[str, Any], payload: dict[str, Any], catalog: dict[str, Any]) -> tuple[float, dict[str, Any]]:
@@ -293,7 +302,7 @@ def _apply_fuel_and_boost(
         raise ValueError(f"'iat_c' out of physical range: {iat_c}")
     profile["turbo_and_intercooler"].update({"turbo_id": turbo_spec["turbo_id"], "turbo_spec_ref": f"profiles/turbo/{turbo_spec['canonical_turbo_id']}/turbo_spec.json", "base_spring_psi": boost_psi})
     profile["ecu_and_sensors"]["rev_limit_rpm"] = redline
-    return {"displacement_l": disp_l, "boost_target_psi": boost_psi, "redline_rpm": redline, "ve_peak": raw_ve / 100.0 if raw_ve > 1.5 else raw_ve, "iat_c": iat_c, "wot_target_afr": float(f_info["wot_target_afr"]), "is_dohc": h_info["cam_architecture"] == "DOHC"}
+    return {"displacement_l": disp_l, "boost_target_psi": boost_psi, "redline_rpm": redline, "ve_peak": raw_ve / 100.0 if raw_ve > 1.5 else raw_ve, "iat_c": iat_c, "wot_target_afr": float(f_info["wot_target_afr"]), "lhv_mj_kg": float(f_info.get("lhv_mj_kg") or FUEL_LHV_MJ_KG.get(fuel_id, 42.5)), "is_dohc": h_info["cam_architecture"] == "DOHC"}
 
 
 def _interp_curve_x(pts: list[dict[str, float]], pr: float) -> float | None:
@@ -347,12 +356,14 @@ def _compute_operating_line(profile: dict[str, Any], params: dict[str, Any], tur
         m_act = (vd_m3 * (rpm / 120.0) * p_man * ve) / (_R_AIR_KJ_KG_K * t_ch_k)
         m_corr = m_act * corr
         flow_lb = m_corr * KG_S_TO_LB_MIN
-        t2_k = t_amb_k * (1.0 + ((pr ** _GAMMA_EXP) - 1.0) / 0.72)
+        eta_c = interpolate_compressor_efficiency(turbo_spec, flow_lb, pr)
+        t2_k = t_amb_k * (1.0 + ((pr ** _GAMMA_EXP) - 1.0) / eta_c)
         t3_k = t2_k - ic_eff * (t2_k - t_amb_k)
         points.append({
             "rpm": rpm, "source": "model_curve", "flow_lb_min": round(flow_lb, 4), "flow_kg_s": round(m_corr, 6),
             "actual_flow_lb_min": round(m_act * KG_S_TO_LB_MIN, 4), "pressure_ratio": round(pr, 4),
             "boost_psi": round(boost_psi, 2), "manifold_kpa": round(p_man, 2), "ve": round(ve, 4),
+            "compressor_efficiency": round(eta_c, 4),
             "compressor_discharge_c": round(t2_k - 273.15, 2), "intercooler_outlet_c": round(t3_k - 273.15, 2),
             "zone": _classify_point_zone(flow_lb, pr, turbo_spec),
         })
@@ -366,20 +377,25 @@ def _evaluate_telemetry_points(raw_points: Any, profile: dict[str, Any], params:
     vd_m3 = params["displacement_l"] / 1000.0
     out: list[dict[str, Any]] = []
     for item in raw_points:
-        if not isinstance(item, dict) or (rpm := float(item.get("rpm", 0.0))) <= 0.0 or not math.isfinite(rpm):
+        if not isinstance(item, dict) or not isinstance(item.get("rpm"), (int, float)) or isinstance(item.get("rpm"), bool):
+            continue
+        rpm = float(item["rpm"])
+        if not math.isfinite(rpm) or rpm <= 0.0:
             continue
         if item.get("map_kpa") is not None or item.get("boost_psi") is not None:
-            p_man = float(item["map_kpa"]) if item.get("map_kpa") is not None else p_amb + float(item["boost_psi"]) * _PSI_TO_KPA
-            pr = float(item["pressure_ratio"]) if item.get("pressure_ratio") is not None else (p_man + dp_ic) / p1
+            p_man = _finite_float(item["map_kpa"], "map_kpa", positive=True) if item.get("map_kpa") is not None else max(20.0, p_amb + _finite_float(item["boost_psi"], "boost_psi") * _PSI_TO_KPA)
+            pr = _finite_float(item["pressure_ratio"], "pressure_ratio", positive=True) if item.get("pressure_ratio") is not None else (p_man + dp_ic) / p1
         elif item.get("pressure_ratio") is not None:
-            pr, p_man = float(item["pressure_ratio"]), max(20.0, float(item["pressure_ratio"]) * p1 - dp_ic)
+            pr = _finite_float(item["pressure_ratio"], "pressure_ratio", positive=True)
+            p_man = max(20.0, pr * p1 - dp_ic)
         else:
             continue
-        raw_iat = float(item["iat_c"]) if item.get("iat_c") is not None else float(params["iat_c"])
+        raw_iat = _finite_float(item["iat_c"], "iat_c") if item.get("iat_c") is not None else float(params["iat_c"])
         t_ch_k = raw_iat + 273.15
         if not math.isfinite(t_ch_k) or t_ch_k <= 0.0:
             raise ValueError(f"Telemetry point charge temperature must exceed -273.15 C (got {raw_iat!r}).")
-        flow_lb = float(item["flow_lb_min"]) if item.get("flow_lb_min") is not None else ((vd_m3 * (rpm / 120.0) * p_man * float(item.get("ve", params["ve_peak"]))) / (_R_AIR_KJ_KG_K * t_ch_k)) * corr * KG_S_TO_LB_MIN
+        ve_pt = _finite_float(item.get("ve", params["ve_peak"]), "ve", positive=True)
+        flow_lb = _finite_float(item["flow_lb_min"], "flow_lb_min", non_negative=True) if item.get("flow_lb_min") is not None else ((vd_m3 * (rpm / 120.0) * p_man * ve_pt) / (_R_AIR_KJ_KG_K * t_ch_k)) * corr * KG_S_TO_LB_MIN
         out.append({"rpm": int(round(rpm)), "source": "measured_telemetry", "flow_lb_min": round(flow_lb, 4), "flow_kg_s": round(flow_lb * LB_MIN_TO_KG_S, 6), "pressure_ratio": round(pr, 4), "manifold_kpa": round(p_man, 2), "zone": _classify_point_zone(flow_lb, pr, turbo_spec)})
     return out
 
@@ -403,7 +419,23 @@ def _compute_summaries(profile: dict[str, Any], params: dict[str, Any], op_line:
         warnings.append(f"Injector capacity exceeded ({duty_pct:.1f}% duty cycle at peak airflow).")
     elif duty_pct > 85.0:
         warnings.append(f"Injector duty cycle high ({duty_pct:.1f}% > 85% headroom threshold).")
-    fuel_summary = {"fuel_grade": fuel_sec["fuel_grade"], "stoich_afr": fuel_sec["stoich_afr"], "wot_target_afr": wot_afr, "specific_gravity": fuel_sec["specific_gravity"], "latent_heat_vap_kj_kg": fuel_sec["latent_heat_vap_kj_kg"], "evap_cooling_delta_c": round(evap_delta_c, 2), "peak_airflow_lb_min": peak_pt["flow_lb_min"], "peak_fuel_required_lb_hr": round(req_fuel, 2), "total_injector_capacity_lb_hr": round(total_cap, 2), "estimated_duty_cycle_pct": round(duty_pct, 2)}
+    rated_flow_cc_min = round((float(fuel_sec["rated_injector_flow_lb_hr"]) * LB_HR_WATER_CC_MIN) / SG_REF, 1)
+    effective_flow_cc_min = round((float(fuel_sec["effective_flow_lb_hr"]) * LB_HR_WATER_CC_MIN) / float(fuel_sec["specific_gravity"]), 1)
+    base_eta = 0.315 if params["is_dohc"] else 0.295
+    temp_adj = 1.0 - 0.0012 * max(-15.0, min(60.0, float(peak_pt["intercooler_outlet_c"]) - 35.0))
+    eta_brake = max(0.22, base_eta * temp_adj)
+    enrich = 1.0 + 0.85 * max(0.0, (float(fuel_sec["stoich_afr"]) / max(1.0, wot_afr)) - 1.0)
+    bsfc = ((2.6845195 / (float(params["lhv_mj_kg"]) * eta_brake)) * 2.20462262) * enrich
+    estimated_peak_hp = max(0, int(round(req_fuel / bsfc)))
+    fuel_summary = {
+        "fuel_grade": fuel_sec["fuel_grade"], "stoich_afr": fuel_sec["stoich_afr"], "wot_target_afr": wot_afr,
+        "specific_gravity": fuel_sec["specific_gravity"], "latent_heat_vap_kj_kg": fuel_sec["latent_heat_vap_kj_kg"],
+        "evap_cooling_delta_c": round(evap_delta_c, 2), "peak_airflow_lb_min": peak_pt["flow_lb_min"],
+        "peak_fuel_required_lb_hr": round(req_fuel, 2), "total_injector_capacity_lb_hr": round(total_cap, 2),
+        "estimated_duty_cycle_pct": round(duty_pct, 2), "rated_flow_cc_min": rated_flow_cc_min,
+        "effective_flow_cc_min": effective_flow_cc_min, "bsfc_lb_hp_hr": round(bsfc, 4),
+        "estimated_peak_hp": estimated_peak_hp,
+    }
     tx_summary = {"transaxle_code": tx["transaxle_code"], "forward_ratios": tx["forward_ratios"], "final_drive_ratio": fd, "tire_rollout_in": rollout_in, "gear_max_mph_at_redline": gear_mph, "gear_max_kmh_at_redline": [round(m * _KMH_PER_MPH, 1) for m in gear_mph]}
     return fuel_summary, tx_summary, warnings
 

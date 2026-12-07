@@ -43,6 +43,7 @@ jobs:
           test -f _site/showcase.js
           test -f _site/diagrams.js
           test -f _site/drivetrain.js
+          test -f _site/turbocalc_data.js
           test -f _site/.nojekyll
 
       - name: Configure GitHub Pages

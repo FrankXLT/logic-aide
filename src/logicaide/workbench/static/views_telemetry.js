@@ -2,8 +2,7 @@
 (function (root) {
   'use strict';
 
-  var RUN_KINDS = ['VEHICLE_SCI', 'SINGLE_REPLAY', 'MONTE_CARLO_SWEEP'];
-  var SEVERITIES = ['CAUTION', 'INFO', 'CRITICAL'];
+  var RUN_KINDS = ['VEHICLE_SCI', 'SINGLE_REPLAY', 'MONTE_CARLO_SWEEP'], SEVERITIES = ['CAUTION', 'INFO', 'CRITICAL'];
   var METRICS = [['sample_count', 'Sample Count'], ['mean_afr', 'Mean AFR / :1'], ['mean_spark', 'Mean Spark / deg BTDC'], ['max_knock', 'Max Knock / counts'], ['delta_afr', 'Delta AFR (Compare - Base)']];
   var drives = {
     init: false, carId: '', sessionId: '', compareId: '', activeIdx: 0, detail: null, cmpDetail: null,
@@ -12,30 +11,19 @@
     matrixDirty: true, sReq: 0, mReq: 0, importBound: false
   };
 
-  var getApp = function () { return root.LogicApp || {}; }, getBs = function (st) { return (st && st.bootstrap) || (getApp().state && getApp().state.bootstrap) || {}; };
-  var isNil = function (v) { return v == null || (typeof v === 'number' && !Number.isFinite(v)); }, plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+  var getApp = function () { return root.LogicApp || {}; }, getH = function () { return root.LogicTelemetryHelpers || {}; };
+  var getBs = function (st) { return (st && st.bootstrap) || (getApp().state && getApp().state.bootstrap) || {}; };
+  var isNil = function (v) { return v == null || v === '' || typeof v === 'boolean' || (typeof v === 'number' && !Number.isFinite(v)); }, plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
   var byId = function (p, id) { return p ? p.querySelector('#' + id) : null; }, setHtml = function (p, id, h) { var n = byId(p, id); if (n) n.innerHTML = h; };
   var setVal = function (p, id, v) { var n = byId(p, id); if (n) n.value = v; }, valOf = function (p, id) { var n = byId(p, id); return n ? n.value : ''; };
-  function clearPending() { drives.pendingSampleIdx = null; drives.pendingCell = null; }
-  function resetDrivesSess(sid, dirty) { drives.sessionId = sid || ''; drives.detail = null; drives.activeIdx = 0; if (dirty) drives.matrixDirty = true; }
-  function syncDrivesBrief(state) {
-    var app = getApp();
-    if (((state && state.activeTab) || (app.state && app.state.activeTab)) === 'drives') app.setBriefContext?.(drives.sessionId ? { kind: 'session', session_id: drives.sessionId } : null);
-  }
-  function escHtml(v) {
-    var app = getApp();
-    if (typeof app.escHtml === 'function') return app.escHtml(v);
-    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
-  }
-  function fmtVal(v, dec) {
-    if (isNil(v)) return 'Not in Watchlist (null)';
-    var n = Number(v);
-    if (!Number.isFinite(n)) return String(v);
-    return Math.abs(n) < 1e-12 ? (dec > 0 ? (0).toFixed(dec) : '0') : (dec != null ? n.toFixed(dec) : String(Math.round(n)));
-  }
-  function resolveCtx(arg, st) {
-    var isEl = arg && arg.nodeType === 1;
-    return { panel: isEl ? arg : (arg && (arg.panel || arg.container)), state: (isEl ? st : (arg && arg.state)) || st || getApp().state || {} };
+  var clearPending = function () { drives.pendingSampleIdx = null; drives.pendingCell = null; }, resetDrivesSess = function (sid, dirty) { drives.sReq += 1; drives.sessionId = sid || ''; drives.detail = null; drives.activeIdx = 0; if (dirty) drives.matrixDirty = true; };
+  function syncDrivesBrief(state) { var app = getApp(); if (((state && state.activeTab) || (app.state && app.state.activeTab)) === 'drives') app.setBriefContext?.(drives.sessionId ? { kind: 'session', session_id: drives.sessionId } : null); }
+  function escHtml(v) { var app = getApp(); return typeof app.escHtml === 'function' ? app.escHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmtVal(v, dec) { if (isNil(v)) return 'Not in Watchlist (null)'; var n = Number(v); return !Number.isFinite(n) ? String(v) : (Math.abs(n) < 1e-12 ? (dec > 0 ? (0).toFixed(dec) : '0') : (dec != null ? n.toFixed(dec) : String(Math.round(n)))); }
+  function resolveCtx(arg, st) { var isEl = arg && arg.nodeType === 1; return { panel: isEl ? arg : (arg && (arg.panel || arg.container)), state: (isEl ? st : (arg && arg.state)) || st || getApp().state || {} }; }
+  function filterCtrls(sessions) {
+    var H = getH();
+    return typeof H.filterSessionsForControls === 'function' ? H.filterSessionsForControls(sessions, drives.carId, drives.runKind, drives.cmpRunKind) : { baseList: drives.carId ? sessions.filter(function (s) { return s.car_id === drives.carId; }) : sessions, cmpList: sessions };
   }
   var fieldHtml = function (id, lbl, ctrl) { return '<div class="va-field"><label class="va-field-label" for="' + id + '">' + lbl + '</label>' + ctrl + '</div>'; };
   var selField = function (id, lbl) { return fieldHtml(id, lbl, '<select id="' + id + '" class="va-select"></select>'); };
@@ -46,33 +34,20 @@
   var emptyHtml = function (kind, title, copy, action, btnCls, btnLbl) { return '<div class="va-empty-state" data-kind="' + kind + '"><div class="va-empty-title">' + title + '</div><p class="va-empty-copy">' + copy + '</p>' + (action ? '<div class="va-empty-actions"><button type="button" class="' + btnCls + '" data-action="' + action + '">' + btnLbl + '</button></div>' : '') + '</div>'; };
   function fillOpts(sel, items, selected, emptyLbl) {
     if (!sel) return;
-    sel.innerHTML = (emptyLbl != null ? '<option value="">' + escHtml(emptyLbl) + '</option>' : '') + items.map(function (it) {
-      var v = typeof it === 'string' ? it : it[0], l = typeof it === 'string' ? it : it[1];
-      return '<option value="' + escHtml(v) + '"' + (v === selected ? ' selected' : '') + '>' + escHtml(l) + '</option>';
-    }).join('');
+    sel.innerHTML = (emptyLbl != null ? '<option value="">' + escHtml(emptyLbl) + '</option>' : '') + items.map(function (it) { var v = typeof it === 'string' ? it : it[0], l = typeof it === 'string' ? it : it[1]; return '<option value="' + escHtml(v) + '"' + (v === selected ? ' selected' : '') + '>' + escHtml(l) + '</option>'; }).join('');
   }
-  function sessOpts(list, withKind) { return list.map(function (s) { return [s.session_id, s.session_id + ' (' + (withKind ? s.run_kind + ' · ' : '') + s.car_id + ')']; }); }
-  function collectCars(bs) {
-    var set = Object.create(null);
-    (bs.vehicles || []).concat(bs.sessions || []).forEach(function (x) { if (x && x.car_id) set[x.car_id] = true; });
-    ((bs.lake_summary && bs.lake_summary.car_ids) || []).forEach(function (c) { if (c) set[c] = true; });
-    return Object.keys(set).sort();
-  }
-  function toQuery(pairs, base) { var out = base ? [base] : []; pairs.forEach(function (p) { if (p[1]) out.push(p[0] + '=' + encodeURIComponent(p[1])); }); return out.join('&'); }
-  function exState(v, warn, crit, low) { return isNil(v) ? '' : (low ? (v < crit ? 'crit' : (v < warn ? 'warn' : '')) : (v >= crit ? 'crit' : (v >= warn ? 'warn' : ''))); }
-  function resolveExportSession(state) {
-    if (drives.sessionId) return drives.sessionId;
-    var match = ((getBs(state).sessions) || []).find(function (s) { return !drives.carId || s.car_id === drives.carId; });
-    return (match && match.session_id) || '';
-  }
+  var sessOpts = function (list, withKind) { return list.map(function (s) { return [s.session_id, s.session_id + ' (' + (withKind ? s.run_kind + ' · ' : '') + s.car_id + ')']; }); };
+  function collectCars(bs) { var set = Object.create(null); (bs.vehicles || []).concat(bs.sessions || []).forEach(function (x) { if (x && x.car_id) set[x.car_id] = true; }); ((bs.lake_summary && bs.lake_summary.car_ids) || []).forEach(function (c) { if (c) set[c] = true; }); return Object.keys(set).sort(); }
+  var toQuery = function (pairs, base) { var out = base ? [base] : []; pairs.forEach(function (p) { if (p[1]) out.push(p[0] + '=' + encodeURIComponent(p[1])); }); return out.join('&'); };
+  var exState = function (v, warn, crit, low) { return isNil(v) ? '' : (low ? (v < crit ? 'crit' : (v < warn ? 'warn' : '')) : (v >= crit ? 'crit' : (v >= warn ? 'warn' : ''))); };
+  function resolveExportSession(state) { if (drives.sessionId) return drives.sessionId; var match = ((getBs(state).sessions) || []).find(function (s) { return !drives.carId || s.car_id === drives.carId; }); return (match && match.session_id) || ''; }
   async function reqJson(method, url, body, isForm) {
     var app = getApp();
     if (isForm && typeof app.apiPostForm === 'function') return app.apiPostForm(url, body);
     if (!isForm && method === 'GET' && typeof app.apiGet === 'function') return app.apiGet(url);
     if (!isForm && method === 'POST' && typeof app.apiPostJson === 'function') return app.apiPostJson(url, body);
     var opts = { method: method, headers: { Accept: 'application/json' } };
-    if (isForm) opts.body = body;
-    else if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    if (isForm) opts.body = body; else if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
     var res = await root.fetch(url, opts), data = await res.json().catch(function () { return {}; });
     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     return data;
@@ -80,39 +55,28 @@
   async function copyBrief(spec, statusEl) {
     var app = getApp();
     try {
-      if (typeof app.copyAgentBrief === 'function') await app.copyAgentBrief(spec);
-      else {
-        var res = await reqJson('POST', '/api/brief', spec);
-        if (root.navigator && root.navigator.clipboard && root.navigator.clipboard.writeText) await root.navigator.clipboard.writeText(res.markdown || '');
-      }
+      if (typeof app.copyAgentBrief === 'function') await app.copyAgentBrief(spec); else { var res = await reqJson('POST', '/api/brief', spec); if (root.navigator?.clipboard?.writeText) await root.navigator.clipboard.writeText(res.markdown || ''); }
       if (statusEl) statusEl.innerHTML = bannerHtml('pass', 'Agent Brief Copied', 'Copied ' + spec.kind + ' brief to clipboard.');
     } catch (err) { if (statusEl) statusEl.innerHTML = bannerHtml('crit', 'Brief Export Error', err.message || String(err)); }
   }
-  async function syncBootstrap(state, opts) {
-    var app = getApp();
-    if (typeof app.refreshBootstrap === 'function') return await app.refreshBootstrap(opts);
-    var bs = await reqJson('GET', '/api/bootstrap');
-    if (state) state.bootstrap = bs;
-    if (app.state) app.state.bootstrap = bs;
-    return bs;
-  }
+  async function syncBootstrap(state, opts) { var app = getApp(); if (typeof app.refreshBootstrap === 'function') return await app.refreshBootstrap(opts); var bs = await reqJson('GET', '/api/bootstrap'); if (state) state.bootstrap = bs; if (app.state) app.state.bootstrap = bs; return bs; }
 
   function syncImportDialogFields(state) {
     var doc = root.document, form = doc && doc.getElementById('drives-import-form');
     if (!form) return;
-    var bs = getBs(state), cars = collectCars(bs), carEl = form.querySelector('#drives-import-car, [name="car_id"]');
+    var cars = collectCars(getBs(state)), carEl = form.querySelector('#drives-import-car, [name="car_id"]');
     var kindEl = form.querySelector('#drives-import-kind, [name="run_kind"]'), listEl = doc.getElementById('drives-car-list') || form.querySelector('datalist');
     if (kindEl && !kindEl.options.length) fillOpts(kindEl, RUN_KINDS, 'VEHICLE_SCI');
     if (listEl) listEl.innerHTML = cars.map(function (c) { return '<option value="' + escHtml(c) + '"></option>'; }).join('');
     if (carEl && !carEl.value && (drives.carId || cars[0])) carEl.value = drives.carId || cars[0];
   }
   function openImportDialog() {
-    var app = getApp();
+    var app = getApp(), doc = root.document;
     syncImportDialogFields(app.state || {});
     if (typeof app.openImportDialog === 'function') { app.openImportDialog(); syncImportDialogFields(app.state || {}); return; }
-    var form = root.document && root.document.getElementById('drives-import-form'), dlg = form && form.closest('dialog');
+    var form = doc && doc.getElementById('drives-import-form'), dlg = form && form.closest('dialog');
     if (dlg && typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
-    var f = form && form.querySelector('#drives-import-file, [name="file"]'); if (f) f.focus();
+    form?.querySelector('#drives-import-file, [name="file"]')?.focus();
   }
   async function handleImport(form) {
     var doc = root.document, app = getApp(), state = app.state || {};
@@ -125,26 +89,24 @@
       if (statusEl) statusEl.innerHTML = bannerHtml('crit', 'Invalid Upload Input', msg); else app.showToast?.(msg);
       return;
     }
-    var fd = new FormData();
-    fd.append('car_id', carId); fd.append('run_kind', (kindEl && kindEl.value) || 'VEHICLE_SCI'); fd.append('file', file);
+    var fd = new FormData(); fd.append('car_id', carId); fd.append('run_kind', (kindEl && kindEl.value) || 'VEHICLE_SCI'); fd.append('file', file);
     if (btn) btn.disabled = true;
     try {
       var res = await reqJson('POST', '/api/telemetry/import', fd, true), first = (res.imported_sessions || [])[0] || {}, sg = first.stripped_gps_columns || [];
-      clearPending(); drives.init = true; drives.carId = first.car_id || carId; resetDrivesSess(first.session_id, true); state.issuesDirty = true;
-      if (fileEl) fileEl.value = '';
+      clearPending(); drives.init = true; drives.carId = first.car_id || carId;
+      if (drives.runKind && first.run_kind && drives.runKind !== first.run_kind) drives.runKind = '';
+      resetDrivesSess(first.session_id, true); state.issuesDirty = true; if (fileEl) fileEl.value = '';
       var okMsg = plural(res.count || 1, 'session') + ' ingested (' + plural(first.sample_count || 0, 'sample') + '; GPS stripped: ' + (sg.length ? sg.join(', ') : 'none') + ').';
       if (statusEl) statusEl.innerHTML = bannerHtml('pass', 'Drive Log Imported', okMsg);
       var dlg = form.closest('dialog');
-      if (dlg && dlg.open && typeof dlg.close === 'function') dlg.close(); else if (typeof app.closeModal === 'function') app.closeModal();
+      if (dlg && dlg.open && typeof dlg.close === 'function') dlg.close(); else app.closeModal?.();
       await syncBootstrap(state, { skipRender: true, carId: drives.carId, sessionId: drives.sessionId });
       app.setCarId?.(drives.carId); app.setSessionId?.(drives.sessionId); app.showToast?.('Drive log imported: ' + okMsg);
       var curState = app.state || state, panel = doc && doc.getElementById('panel-drives');
-      if (curState.activeTab === 'drives') { if (panel) renderDrives(panel, curState); }
-      else if (curState) curState.drivesDirty = true;
+      if (curState.activeTab === 'drives') { if (panel) renderDrives(panel, curState); } else if (curState) curState.drivesDirty = true;
     } catch (err) {
       var errMsg = err.message || String(err);
-      if (statusEl) statusEl.innerHTML = bannerHtml('crit', 'Drive Import Failed', errMsg);
-      app.showToast?.('Drive import failed: ' + errMsg);
+      if (statusEl) statusEl.innerHTML = bannerHtml('crit', 'Drive Import Failed', errMsg); app.showToast?.('Drive import failed: ' + errMsg);
     } finally { if (btn) btn.disabled = false; }
   }
   function bindGlobalImportListener() {
@@ -157,27 +119,20 @@
 
   function mountDrives(panel) {
     if (panel.querySelector('[data-view="drives"]')) return;
-    var ctrlBar = '<section class="va-card" data-composite="true" aria-label="Drives and Load-Cell Controls">' +
-      '<div class="va-card-hdr"><h2 class="va-card-title">Drives &amp; Load Cells</h2><div class="va-toolbar-joined">' +
-      '<span class="va-pane-count" id="drives-store-meta">0 sessions</span>' +
-      '<button type="button" id="drives-btn-import" class="va-btn-ghost" data-action="open-import">Import Drive Log</button>' +
+    var ctrlBar = '<section class="va-card" data-composite="true" aria-label="Drives and Load-Cell Controls"><div class="va-card-hdr"><h2 class="va-card-title">Drives &amp; Load Cells</h2>' +
+      '<div class="va-toolbar-joined"><span class="va-pane-count" id="drives-store-meta">0 sessions</span><button type="button" id="drives-btn-import" class="va-btn-ghost" data-action="open-import">Import Drive Log</button>' +
       '<button type="button" id="drives-btn-brief" class="va-btn-ghost">Copy Session Brief</button></div></div><div class="la-filter-bar">' +
-      selField('drives-car-filter', 'Vehicle Filter') + selField('drives-session-select', 'Active Session') +
-      selField('drives-compare-select', 'Compare Session') + selField('drives-run-kind', 'Baseline Run Kind') +
-      selField('drives-cmp-run-kind', 'Compare Run Kind') + '</div><div id="drives-action-status"></div></section>';
-    var leftPane = '<section class="va-split-pane" aria-label="Synchronized Strip Charts and SCI Bookmarks">' +
-      '<div class="va-pane-hdr"><h3 class="va-pane-title">Synchronized Telemetry Strip</h3><span class="va-pane-count" id="drives-sample-meta">0 samples</span></div>' +
-      '<div class="la-filter-bar">' + inField('drives-sample-scrubber', 'Active Sample Frame', 'range', 'min="0" max="0" value="0" disabled') +
-      '<button type="button" id="drives-btn-prev" class="va-btn-ghost" data-action="step-sample" data-delta="-1" disabled>Prev</button>' +
-      '<button type="button" id="drives-btn-next" class="va-btn-ghost" data-action="step-sample" data-delta="1" disabled>Next</button></div>' +
+      selField('drives-car-filter', 'Vehicle Filter') + selField('drives-session-select', 'Active Session') + selField('drives-compare-select', 'Compare Session') +
+      selField('drives-run-kind', 'Baseline Run Kind') + selField('drives-cmp-run-kind', 'Compare Run Kind') + '</div><div id="drives-action-status"></div></section>';
+    var leftPane = '<section class="va-split-pane" aria-label="Synchronized Strip Charts and SCI Bookmarks"><div class="va-pane-hdr"><h3 class="va-pane-title">Synchronized Telemetry Strip</h3>' +
+      '<span class="va-pane-count" id="drives-sample-meta">0 samples</span></div><div class="la-filter-bar">' + inField('drives-sample-scrubber', 'Active Sample Frame', 'range', 'min="0" max="0" value="0" disabled') +
+      '<button type="button" id="drives-btn-prev" class="va-btn-ghost" data-action="step-sample" data-delta="-1" disabled>Prev</button><button type="button" id="drives-btn-next" class="va-btn-ghost" data-action="step-sample" data-delta="1" disabled>Next</button></div>' +
       '<div class="la-filter-bar">' + inField('drives-bmk-note', 'Bookmark Note', 'text', 'placeholder="Excursion note"') + selField('drives-bmk-sev', 'Severity') +
-      '<button type="button" id="drives-btn-bookmark" class="btn-bookmark" aria-pressed="false" disabled>Bookmark Frame <span class="va-kbd-hint">Space</span></button></div>' +
-      '<div id="drives-strip-host"></div><div id="drives-frame-table"></div><div id="drives-bookmarks-host"></div></section>';
-    var rightPane = '<section class="va-split-pane" aria-label="16x16 Load-Cell Matrix, Inspector, and ROM Watchlist">' +
-      '<div class="va-pane-hdr"><h3 class="va-pane-title">16x16 Load-Cell Matrix</h3><span class="va-pane-count" id="drives-matrix-meta">256 bins</span><span class="va-pane-count" id="drives-lake-meta">0 rollup bins</span></div>' +
-      '<div class="la-filter-bar">' + selField('drives-matrix-scope', 'Matrix Scope') + selField('drives-metric', 'Matrix Metric') +
-      '<div class="va-field"><span class="va-field-label">Quarantined Rows</span><label class="va-btn-ghost" for="drives-inc-quar"><input id="drives-inc-quar" type="checkbox" /> Include</label></div></div>' +
-      '<div id="drives-matrix-host"></div>' +
+      '<button type="button" id="drives-btn-bookmark" class="btn-bookmark" aria-pressed="false" disabled>Bookmark Frame <span class="va-kbd-hint">Space</span></button></div><div id="drives-strip-host"></div><div id="drives-frame-table"></div><div id="drives-bookmarks-host"></div></section>';
+    var rightPane = '<section class="va-split-pane" aria-label="16x16 Load-Cell Matrix, Inspector, and ROM Watchlist"><div class="va-pane-hdr"><h3 class="va-pane-title">16x16 Load-Cell Matrix</h3>' +
+      '<span class="va-pane-count" id="drives-matrix-meta">256 bins</span><span class="va-pane-count" id="drives-lake-meta">0 rollup bins</span></div><div class="la-filter-bar">' +
+      selField('drives-matrix-scope', 'Matrix Scope') + selField('drives-metric', 'Matrix Metric') +
+      '<div class="va-field"><span class="va-field-label">Quarantined Rows</span><label class="va-btn-ghost" for="drives-inc-quar"><input id="drives-inc-quar" type="checkbox" /> Include</label></div></div><div id="drives-matrix-host"></div>' +
       '<div class="va-pane-hdr"><h3 class="va-pane-title">Load-Cell Inspector</h3><span class="va-pane-count" id="drives-cell-meta">Select a cell</span></div><div id="drives-inspector-host"></div>' +
       '<div class="va-pane-hdr"><h3 class="va-pane-title">ROM Manifest Watchlist</h3><span class="va-pane-count" id="drives-manifest-meta">No Manifest Resolved</span></div><div id="drives-watchlist-host"></div></section>';
     panel.innerHTML = '<div class="va-main" data-view="drives">' + ctrlBar + '<div id="drives-kpi-wrap"></div><div class="va-split" id="drives-split">' + leftPane + rightPane + '</div></div>';
@@ -192,54 +147,33 @@
     el.dataset.bound = '1';
     el.addEventListener('change', function (ev) {
       var t = ev.target, id = t && t.id, app = getApp();
-      if (id === 'drives-car-filter') {
-        clearPending(); drives.carId = t.value; resetDrivesSess('', true);
-        if (drives.carId) app.setCarId?.(drives.carId);
-        renderDrives(panel, state);
-      } else if (id === 'drives-session-select') {
-        clearPending(); resetDrivesSess(t.value, false); app.setSessionId?.(drives.sessionId); syncDrivesBrief(state);
-        loadDrivesSession(panel, state);
-        if (drives.matrixScope === 'session') loadDrivesMatrix(panel, state);
-      } else if (id === 'drives-compare-select') {
-        drives.compareId = t.value; drives.cmpDetail = null; loadDrivesSession(panel, state); loadDrivesMatrix(panel, state);
-      } else if (id === 'drives-run-kind' || id === 'drives-cmp-run-kind' || id === 'drives-matrix-scope') {
-        if (id === 'drives-run-kind') drives.runKind = t.value; else if (id === 'drives-cmp-run-kind') drives.cmpRunKind = t.value; else drives.matrixScope = t.value;
-        drives.expNotice = null; loadDrivesMatrix(panel, state);
-      } else if (id === 'drives-inc-quar') { drives.incQuar = t.checked; loadDrivesMatrix(panel, state); }
+      if (id === 'drives-car-filter') { clearPending(); drives.carId = t.value; resetDrivesSess('', true); if (drives.carId) app.setCarId?.(drives.carId); renderDrives(panel, state); }
+      else if (id === 'drives-session-select') { clearPending(); resetDrivesSess(t.value, false); app.setSessionId?.(drives.sessionId); syncDrivesBrief(state); loadDrivesSession(panel, state); if (drives.matrixScope === 'session') loadDrivesMatrix(panel, state); }
+      else if (id === 'drives-compare-select') { drives.sReq += 1; drives.compareId = t.value; drives.cmpDetail = null; if (!drives.compareId && drives.detail) renderSessionDom(panel, state); else loadDrivesSession(panel, state); loadDrivesMatrix(panel, state); }
+      else if (id === 'drives-run-kind' || id === 'drives-cmp-run-kind') { if (id === 'drives-run-kind') drives.runKind = t.value; else drives.cmpRunKind = t.value; drives.expNotice = null; drives.matrixDirty = false; renderDrives(panel, state); loadDrivesMatrix(panel, state); }
+      else if (id === 'drives-matrix-scope') { drives.matrixScope = t.value; drives.expNotice = null; loadDrivesMatrix(panel, state); }
+      else if (id === 'drives-inc-quar') { drives.incQuar = t.checked; loadDrivesMatrix(panel, state); }
       else if (id === 'drives-metric') { drives.metric = t.value; drawHeatmap(panel, state); }
     });
     el.addEventListener('click', function (ev) {
       var t = ev.target, act = t && t.closest('[data-action]'), app = getApp();
       if (t && t.closest('#drives-btn-bookmark')) return submitBookmark(panel, state, 'TOUCH');
-      if (t && t.closest('#drives-btn-brief') && drives.detail && drives.detail.session) {
-        return copyBrief({ kind: 'session', session_id: drives.detail.session.session_id }, byId(panel, 'drives-action-status'));
-      }
+      if (t && t.closest('#drives-btn-brief') && drives.detail && drives.detail.session) return copyBrief({ kind: 'session', session_id: drives.detail.session.session_id }, byId(panel, 'drives-action-status'));
       if (!act) return;
       var a = act.dataset.action;
       if (a === 'open-import') openImportDialog();
       else if (a === 'step-sample') stepSample(panel, Number(act.dataset.delta || 0));
-      else if (a === 'jump-bookmark') {
-        var idx = Number(act.dataset.sampleIdx);
-        if (Number.isFinite(idx)) { drives.activeIdx = idx; setVal(panel, 'drives-sample-scrubber', String(idx)); drawStrip(panel); updateSampleDom(panel, state); }
-      } else if (a === 'copy-cell-brief' && drives.cell) {
-        copyBrief({
-          kind: 'load_cell', rpm_bin: drives.cell.rpm_bin, map_bin_kpa: drives.cell.map_bin_kpa,
-          car_id: drives.carId || undefined, session_id: (drives.matrixScope === 'session' ? drives.sessionId : '') || undefined, run_kind: drives.runKind || undefined
-        }, byId(panel, 'drives-export-status'));
-      } else if (a === 'export-fixture') exportFixture(panel, state);
-      else if (a === 'open-issue' && act.dataset.issueId) {
-        [app.state, state].forEach(function (s) { if (s) { s.selectedIssueId = act.dataset.issueId; s.pendingIssueJump = act.dataset.issueId; } });
-        app.setActiveTab?.('issues');
-      }
+      else if (a === 'jump-bookmark') { var idx = Number(act.dataset.sampleIdx); if (Number.isFinite(idx)) { drives.activeIdx = idx; setVal(panel, 'drives-sample-scrubber', String(idx)); drawStrip(panel); updateSampleDom(panel, state); } }
+      else if (a === 'copy-cell-brief' && drives.cell) copyBrief({ kind: 'load_cell', rpm_bin: drives.cell.rpm_bin, map_bin_kpa: drives.cell.map_bin_kpa, car_id: drives.carId || undefined, session_id: (drives.matrixScope === 'session' ? drives.sessionId : '') || undefined, run_kind: drives.runKind || undefined }, byId(panel, 'drives-export-status'));
+      else if (a === 'export-fixture') exportFixture(panel, state);
+      else if (a === 'open-issue' && act.dataset.issueId) { [app.state, state].forEach(function (s) { if (s) { s.selectedIssueId = act.dataset.issueId; s.pendingIssueJump = act.dataset.issueId; } }); app.setActiveTab?.('issues'); }
     });
-    el.addEventListener('input', function (ev) {
-      if (ev.target && ev.target.id === 'drives-sample-scrubber') { drives.activeIdx = Number(ev.target.value) || 0; drawStrip(panel); updateSampleDom(panel, state); }
-    });
+    el.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'drives-sample-scrubber') { drives.activeIdx = Number(ev.target.value) || 0; drawStrip(panel); updateSampleDom(panel, state); } });
   }
 
   async function loadDrivesSession(panel, state) {
-    if (!drives.sessionId) { drives.pendingSampleIdx = null; return renderSessionDom(panel, state); }
     var req = ++drives.sReq;
+    if (!drives.sessionId) { drives.pendingSampleIdx = null; return renderSessionDom(panel, state); }
     try {
       var p1 = reqJson('GET', '/api/telemetry/session/' + encodeURIComponent(drives.sessionId) + '?limit=1200');
       var p2 = drives.compareId && drives.compareId !== drives.sessionId ? reqJson('GET', '/api/telemetry/session/' + encodeURIComponent(drives.compareId) + '?limit=1200') : Promise.resolve(null);
@@ -247,54 +181,40 @@
       if (req !== drives.sReq) return;
       drives.detail = out[0]; drives.cmpDetail = out[1];
       var len = (drives.detail.series || []).length;
-      if (drives.pendingSampleIdx != null) { drives.activeIdx = len ? Math.max(0, Math.min(len - 1, drives.pendingSampleIdx)) : 0; drives.pendingSampleIdx = null; }
-      else if (drives.activeIdx >= len) drives.activeIdx = 0;
+      if (drives.pendingSampleIdx != null) { drives.activeIdx = len ? Math.max(0, Math.min(len - 1, drives.pendingSampleIdx)) : 0; drives.pendingSampleIdx = null; } else if (drives.activeIdx >= len) drives.activeIdx = 0;
       renderSessionDom(panel, state);
-    } catch (err) {
-      if (req === drives.sReq) { drives.pendingSampleIdx = null; drives.detail = null; setHtml(panel, 'drives-strip-host', bannerHtml('crit', 'Session Load Error', err.message || String(err))); renderSessionDom(panel, state); }
-    }
+    } catch (err) { if (req === drives.sReq) { drives.pendingSampleIdx = null; drives.detail = null; setHtml(panel, 'drives-strip-host', bannerHtml('crit', 'Session Load Error', err.message || String(err))); renderSessionDom(panel, state); } }
   }
 
-  function kpiHtml(st, cs) {
-    var s = st || {}, c = cs || null, q = Number(s.quarantined_rows || 0), tot = Number(s.total_matching_rows || 0);
-    var tiles = [
-      ['Peak RPM', s.peak_rpm, 0, 'rpm', c && c.peak_rpm, exState(s.peak_rpm, 6800, 7800)],
-      ['Peak MAP', s.peak_map_kpa, 1, 'kPa', c && c.peak_map_kpa, exState(s.peak_map_kpa, 210, 260)],
-      ['Peak Boost', s.peak_boost_psi, 2, 'psi', c && c.peak_boost_psi, exState(s.peak_boost_psi, 16, 22)],
-      ['Max Knock', s.max_knock_counts, 0, isNil(s.max_knock_counts) ? '' : 'counts', c && c.max_knock_counts, exState(s.max_knock_counts, 1, 4)],
-      ['Quarantined Rows', q, 0, 'of ' + tot, c && c.quarantined_rows, q > 0 && tot > 0 && q >= Math.max(5, tot * 0.25) ? 'crit' : (q > 0 ? 'warn' : '')],
-      ['Min Batt V', s.min_batt_v, 2, isNil(s.min_batt_v) ? '' : 'V', c && c.min_batt_v, exState(s.min_batt_v, 12.2, 11.4, true)]
-    ];
-    return '<div class="va-kpi-strip la-sci-tiles">' + tiles.map(function (t) {
-      var sub = t[4] != null && !isNil(t[4]) ? (t[3] ? t[3] + ' · ' : '') + 'Cmp ' + fmtVal(t[4], t[2]) : t[3];
-      return '<div class="va-kpi-card"' + (t[5] ? ' data-state="' + t[5] + '"' : '') + '><div class="va-kpi-label">' + escHtml(t[0]) + '</div><div class="va-kpi-val">' + escHtml(fmtVal(t[1], t[2])) + '</div><div class="va-kpi-sub">' + escHtml(sub) + '</div></div>';
-    }).join('') + '</div>';
+  function kpiHtml(st, cs, bs) {
+    var H = getH(), sess = drives.detail && drives.detail.session, baroKpa = sess && sess.baro_kpa, effCarId = drives.carId || (sess && sess.car_id) || '';
+    var limits = typeof H.resolveVehicleLimits === 'function' ? H.resolveVehicleLimits((bs && bs.vehicles) || [], effCarId, baroKpa) : null;
+    return typeof H.buildDrivesKpiHtml === 'function' ? H.buildDrivesKpiHtml(st, cs, limits, { fmtVal: fmtVal, exState: exState, escHtml: escHtml, isNil: isNil }) : '';
   }
-
   function setSampleControls(panel, disabled, maxIdx, val) {
     ['drives-btn-prev', 'drives-btn-next'].forEach(function (id) { var b = byId(panel, id); if (b) b.disabled = disabled; });
     var scrub = byId(panel, 'drives-sample-scrubber');
     if (scrub) { scrub.disabled = disabled; scrub.max = String(maxIdx); scrub.value = String(val); }
   }
   function renderSessionDom(panel, state) {
-    var bs = getBs(state), all = bs.sessions || [], sessions = drives.carId ? all.filter(function (s) { return s.car_id === drives.carId; }) : all;
-    var bmk = byId(panel, 'drives-btn-bookmark'), brf = byId(panel, 'drives-btn-brief');
-    if (!sessions.length || !drives.detail) {
+    var bs = getBs(state), filt = filterCtrls(bs.sessions || []).baseList, bmk = byId(panel, 'drives-btn-bookmark'), brf = byId(panel, 'drives-btn-brief');
+    if (!filt.length || !drives.detail) {
       if (bmk) bmk.disabled = true; if (brf) brf.disabled = true;
       setSampleControls(panel, true, 0, 0);
-      [['drives-kpi-wrap', ''], ['drives-sample-meta', '0 samples'], ['drives-frame-table', ''], ['drives-bookmarks-host', ''], ['drives-manifest-meta', 'No Manifest Resolved'],
-        ['drives-watchlist-host', '<p class="va-field-hint">Select or import a drive session to inspect ROM watchlist channels.</p>']].forEach(function (x) { setHtml(panel, x[0], x[1]); });
-      if (!sessions.length) {
-        setHtml(panel, 'drives-strip-host', emptyHtml('empty', drives.carId ? 'No Sessions for ' + escHtml(drives.carId) : 'No Telemetry Sessions Loaded',
-          'Import a drive log (.csv, .txt, .jsonl, .dlg) using the Import Drive Log dialog, or run <code>uv run logicaide telemetry watch</code>.', 'open-import', 'va-btn-primary', 'Import Drive Log'));
+      [['drives-kpi-wrap', ''], ['drives-sample-meta', '0 samples'], ['drives-frame-table', ''], ['drives-bookmarks-host', ''],
+        ['drives-manifest-meta', 'No Manifest Resolved'], ['drives-watchlist-host', '<p class="va-field-hint">Select or import a drive session to inspect ROM watchlist channels.</p>']
+      ].forEach(function (x) { setHtml(panel, x[0], x[1]); });
+      if (!filt.length) {
+        var emptyTitle = drives.carId ? 'No Sessions for ' + escHtml(drives.carId) : (drives.runKind ? 'No Sessions for ' + escHtml(drives.runKind) : 'No Telemetry Sessions Loaded');
+        setHtml(panel, 'drives-strip-host', emptyHtml('empty', emptyTitle, 'Import a drive log (.csv, .txt, .jsonl, .dlg) using the Import Drive Log dialog, or run <code>uv run logicaide telemetry watch</code>.', 'open-import', 'va-btn-primary', 'Import Drive Log'));
       }
       return;
     }
-    var d = drives.detail, series = d.series || [], maxIdx = Math.max(0, series.length - 1), qRows = Number((d.stats && d.stats.quarantined_rows) || 0), qCells = d.quarantined_cells || [];
+    var d = drives.detail, series = d.series || [], qRows = Number((d.stats && d.stats.quarantined_rows) || 0), qCells = d.quarantined_cells || [];
     var qBan = (qRows > 0 || qCells.length > 0) ? bannerHtml('warn', 'DEAD-CELL QUARANTINE ACTIVE', plural(qRows, 'row') + ' quarantined (null != 0; ' + plural(qCells.length, 'cell') + ').') : '';
     if (bmk) bmk.disabled = false; if (brf) brf.disabled = false;
-    setSampleControls(panel, !series.length, maxIdx, drives.activeIdx);
-    setHtml(panel, 'drives-kpi-wrap', qBan + kpiHtml(d.stats, drives.cmpDetail && drives.cmpDetail.stats));
+    setSampleControls(panel, !series.length, Math.max(0, series.length - 1), drives.activeIdx);
+    setHtml(panel, 'drives-kpi-wrap', qBan + kpiHtml(d.stats, drives.cmpDetail && drives.cmpDetail.stats, bs));
     drawStrip(panel); updateSampleDom(panel, state);
   }
 
@@ -306,21 +226,20 @@
   }
   function drawStrip(panel) {
     var host = byId(panel, 'drives-strip-host');
-    if (host && root.LogicCharts && drives.detail) {
-      root.LogicCharts.renderStripChartSvg(host, {
-        series: drives.detail.series || [], activeIndex: drives.activeIdx, title: 'Session ' + (drives.detail.session && drives.detail.session.session_id) + ' Telemetry',
-        onSelectSample: function (idx) { drives.activeIdx = idx; setVal(panel, 'drives-sample-scrubber', String(idx)); updateSampleDom(panel, getApp().state || {}); }
-      });
-    }
+    if (!host || !root.LogicCharts || !drives.detail) return;
+    var sess = drives.detail.session, cmpSess = drives.cmpDetail && drives.cmpDetail.session;
+    root.LogicCharts.renderStripChartSvg(host, {
+      series: drives.detail.series || [], compareSeries: (drives.cmpDetail && drives.cmpDetail.series) || [],
+      baselineLabel: 'Base: ' + ((sess && sess.session_id) || ''), compareLabel: cmpSess ? ('Cmp: ' + cmpSess.session_id) : '',
+      activeIndex: drives.activeIdx, title: 'Session ' + ((sess && sess.session_id) || '') + ' Telemetry',
+      onSelectSample: function (idx) { drives.activeIdx = idx; setVal(panel, 'drives-sample-scrubber', String(idx)); updateSampleDom(panel, getApp().state || {}); }
+    });
   }
-  function watchlistBadge(status) {
-    var st = status === 'ACTIVE' ? 'nominal' : (status === 'QUARANTINED' ? 'fault' : 'warn');
-    return '<span class="va-pill" data-variant="status" data-state="' + st + '">' + escHtml(status) + '</span>';
-  }
+  var watchlistBadge = function (st) { return '<span class="va-pill" data-variant="status" data-state="' + (st === 'ACTIVE' ? 'nominal' : (st === 'QUARANTINED' ? 'fault' : 'warn')) + '">' + escHtml(st) + '</span>'; };
   function updateSampleDom(panel, state) {
     if (!drives.detail) return;
     if (state) state.selectedSampleIdx = drives.activeIdx;
-    var d = drives.detail, series = d.series || [], row = series[drives.activeIdx] || null, bms = d.bookmarks || [], btn = byId(panel, 'drives-btn-bookmark'), man = d.rom_manifest, manMap = Object.create(null);
+    var d = drives.detail, series = d.series || [], row = series[drives.activeIdx] || null, bms = d.bookmarks || [], btn = byId(panel, 'drives-btn-bookmark'), man = d.rom_manifest, manMap = Object.create(null), H = getH();
     byId(panel, 'drives-sample-meta').textContent = row ? ('Frame #' + drives.activeIdx + ' / ' + series.length + ' (' + fmtVal(row.t_ms, 1) + ' ms)') : '0 samples';
     if (btn) { var mk = bms.some(function (b) { return Number(b.sample_idx) === drives.activeIdx; }); btn.classList.toggle('is-bookmarked', mk); btn.setAttribute('aria-pressed', String(mk)); }
     if (man) {
@@ -328,24 +247,17 @@
       (man.ram_symbols || []).forEach(function (r) { var k = r && (r.short_name || r.symbol); if (k && !manMap[k]) manMap[k] = (r.sci_table || 'RAM') + ' ' + (r.offset_hex || ''); });
     }
     setHtml(panel, 'drives-manifest-meta', escHtml((man && man.rom_id) || 'No Manifest Resolved'));
-    var cols = [['RPM', row && row.rpm, 0], ['MAP / kPa', row && row.map_kpa, 1], ['Boost / psi', row && row.boost_psi, 2], ['TPS / %', row && row.tps_pct, 1],
-      ['AFR / :1', row && row.afr, 2], ['Spark / deg', row && row.spark_deg_btdc, 1], ['PW / ms', row && row.pw_ms, 2], ['ACT / °C', row && row.act_c, 1],
-      ['CTS / °C', row && row.cts_c, 1], ['Batt / V', row && row.batt_v, 2], ['Knock / cnt', row && row.knock_counts, 0]];
-    setHtml(panel, 'drives-frame-table', tableWrap('Active Frame Telemetry', '<th>Channel</th><th class="num">Frame #' + drives.activeIdx + '</th>',
-      cols.map(function (c) { return '<tr><td><code>' + escHtml(c[0]) + '</code></td>' + numCell(fmtVal(c[1], c[2]), isNil(c[1])) + '</tr>'; }).join('')));
+    var cmpSeries = drives.cmpDetail && drives.cmpDetail.series;
+    setHtml(panel, 'drives-frame-table', typeof H.buildActiveFrameTableHtml === 'function' ? H.buildActiveFrameTableHtml(drives.activeIdx, row, cmpSeries, { tableWrap: tableWrap, numCell: numCell, fmtVal: fmtVal, escHtml: escHtml, isNil: isNil }) : '');
     var wlRows = (d.channel_states || []).map(function (cs) {
       var val = row ? row[cs.channel] : null, unp = cs.status === 'NOT_IN_WATCHLIST';
       var txt = cs.status === 'QUARANTINED' ? 'QUARANTINED' : (unp ? 'Not in Watchlist (null)' : fmtVal(val, cs.channel === 'rpm' || cs.channel === 'knock_counts' ? 0 : 2));
-      return '<tr><td><code>' + escHtml(cs.channel) + '</code></td><td><code>' + escHtml(manMap[cs.channel] || 'Unmapped') + '</code></td>' +
-        numCell(txt, unp || isNil(val)) + '<td data-nowrap>' + watchlistBadge(cs.status) + '</td></tr>';
+      return '<tr><td><code>' + escHtml(cs.channel) + '</code></td><td><code>' + escHtml(manMap[cs.channel] || 'Unmapped') + '</code></td>' + numCell(txt, unp || isNil(val)) + '<td data-nowrap>' + watchlistBadge(cs.status) + '</td></tr>';
     }).join('');
-    setHtml(panel, 'drives-watchlist-host', '<div class="va-scroll-frame" data-overflow-start="false" data-overflow-end="false">' +
-      tableWrap('ROM Manifest Watchlist Channels', '<th>Channel</th><th>Manifest Offset</th><th class="num">Value</th><th>State</th>', wlRows) + '</div>');
-    setHtml(panel, 'drives-bookmarks-host', '<h4 class="va-kicker">Session Bookmarks (' + bms.length + ')</h4>' +
-      (bms.length ? tableWrap('Session Bookmarks', '<th>Frame</th><th>Source</th><th>Label</th><th>Note</th>', bms.map(function (b) {
-        return '<tr><td class="num"><button type="button" class="va-btn-ghost" data-action="jump-bookmark" data-sample-idx="' + escHtml(b.sample_idx) + '">#' + escHtml(b.sample_idx) + '</button></td>' +
-          '<td><code>' + escHtml(b.source) + '</code></td><td>' + escHtml(b.label) + '</td><td>' + escHtml(b.note || '') + '</td></tr>';
-      }).join('')) : '<p class="va-field-hint">Press Spacebar or click Bookmark Frame to capture an operating point.</p>'));
+    setHtml(panel, 'drives-watchlist-host', '<div class="va-scroll-frame" data-overflow-start="false" data-overflow-end="false">' + tableWrap('ROM Manifest Watchlist Channels', '<th>Channel</th><th>Manifest Offset</th><th class="num">Value</th><th>State</th>', wlRows) + '</div>');
+    setHtml(panel, 'drives-bookmarks-host', '<h4 class="va-kicker">Session Bookmarks (' + bms.length + ')</h4>' + (bms.length ? tableWrap('Session Bookmarks', '<th>Frame</th><th>Source</th><th>Label</th><th>Note</th>', bms.map(function (b) {
+      return '<tr><td class="num"><button type="button" class="va-btn-ghost" data-action="jump-bookmark" data-sample-idx="' + escHtml(b.sample_idx) + '">#' + escHtml(b.sample_idx) + '</button></td><td><code>' + escHtml(b.source) + '</code></td><td>' + escHtml(b.label) + '</td><td>' + escHtml(b.note || '') + '</td></tr>';
+    }).join('')) : '<p class="va-field-hint">Press Spacebar or click Bookmark Frame to capture an operating point.</p>'));
   }
 
   async function submitBookmark(panel, state, sourceKind) {
@@ -362,24 +274,20 @@
         ecu_family: (d.vehicle && d.vehicle.ecu_family) || 'SBEC_SINGLE_BOARD', rom_sha256: sess.rom_sha256 || '0'.repeat(64), run_kind: sess.run_kind || 'VEHICLE_SCI'
       });
       if (state) state.issuesDirty = true;
-      setVal(panel, 'drives-bmk-note', '');
-      setHtml(panel, 'drives-action-status', bannerHtml('pass', 'Frame Bookmarked (' + sourceKind + ')', 'Linked ' + res.issue_id + ' @ frame #' + drives.activeIdx + '.'));
+      setVal(panel, 'drives-bmk-note', ''); setHtml(panel, 'drives-action-status', bannerHtml('pass', 'Frame Bookmarked (' + sourceKind + ')', 'Linked ' + res.issue_id + ' @ frame #' + drives.activeIdx + '.'));
       await Promise.all([loadDrivesSession(panel, state), loadDrivesMatrix(panel, state)]);
     } catch (err) { setHtml(panel, 'drives-action-status', bannerHtml('crit', 'Bookmark Failed', err.message || String(err))); }
   }
 
   async function loadDrivesMatrix(panel, state) {
     var req = ++drives.mReq, matrixSess = drives.matrixScope === 'session' ? drives.sessionId : '';
-    var qs = toQuery([['car_id', drives.carId], ['session_id', matrixSess], ['compare_session_id', drives.compareId], ['run_kind', drives.runKind], ['compare_run_kind', drives.cmpRunKind]],
-      'include_quarantined=' + (drives.incQuar ? 'true' : 'false'));
+    var qs = toQuery([['car_id', drives.carId], ['session_id', matrixSess], ['compare_session_id', drives.compareId], ['run_kind', drives.runKind], ['compare_run_kind', drives.cmpRunKind]], 'include_quarantined=' + (drives.incQuar ? 'true' : 'false'));
     try {
       var data = await reqJson('GET', '/api/telemetry/matrix?' + qs);
       if (req !== drives.mReq) return;
       drives.matrix = data;
-      var cells = data.cells || [], want = drives.pendingCell || drives.cell;
-      drives.pendingCell = null;
-      drives.cell = (want && cells.find(function (c) { return Number(c.rpm_bin) === Number(want.rpm_bin) && Number(c.map_bin_kpa) === Number(want.map_bin_kpa); })) ||
-        cells.find(function (c) { return c.open_issue_count > 0; }) || cells.find(function (c) { return c.populated; }) || cells[0] || null;
+      var cells = data.cells || [], want = drives.pendingCell || drives.cell; drives.pendingCell = null;
+      drives.cell = (want && cells.find(function (c) { return Number(c.rpm_bin) === Number(want.rpm_bin) && Number(c.map_bin_kpa) === Number(want.map_bin_kpa); })) || cells.find(function (c) { return c.open_issue_count > 0; }) || cells.find(function (c) { return c.populated; }) || cells[0] || null;
       if (state) state.selectedCell = drives.cell;
       drawHeatmap(panel, state); renderInspector(panel, state);
     } catch (err) { if (req === drives.mReq) { drives.pendingCell = null; setHtml(panel, 'drives-matrix-host', bannerHtml('crit', 'Matrix Query Error', err.message || String(err))); } }
@@ -390,10 +298,7 @@
     if (!host || !m) return;
     var cells = m.cells || [], pop = cells.filter(function (c) { return c.populated; }).length;
     byId(panel, 'drives-matrix-meta').textContent = pop + ' / ' + cells.length + ' populated cells';
-    if (!pop && !(getBs(state).sessions || []).length) {
-      host.innerHTML = emptyHtml('empty', 'Empty Telemetry Lake', 'Import a drive log using the Import Drive Log button or run <code>uv run logicaide telemetry ingest</code>.', 'open-import', 'va-btn-primary', 'Import Drive Log');
-      return;
-    }
+    if (!pop && !(getBs(state).sessions || []).length) { host.innerHTML = emptyHtml('empty', 'Empty Telemetry Lake', 'Import a drive log using the Import Drive Log button or run <code>uv run logicaide telemetry ingest</code>.', 'open-import', 'va-btn-primary', 'Import Drive Log'); return; }
     var mKey = drives.metric === 'mean_spark' ? 'mean_spark_deg' : (drives.metric === 'max_knock' ? 'total_knock_events' : drives.metric);
     var mapped = drives.metric === 'delta_afr' ? cells.map(function (c) { return Object.assign({}, c, { delta_afr: c.delta ? c.delta.mean_afr : null }); }) : cells;
     if (root.LogicCharts) root.LogicCharts.renderHeatmap16x16Svg(host, {
@@ -414,8 +319,7 @@
       ['Total Knock', c.total_knock_events, cmp && cmp.total_knock_events, dlt && dlt.total_knock_events, 0], ['Min Batt / V', c.min_batt_v, cmp && cmp.min_batt_v, dlt && dlt.min_batt_v, 2]
     ].map(function (r) {
       var bN = !c.populated || isNil(r[1]), cN = !cmp || !cmp.populated || isNil(r[2]), dN = !dlt || isNil(r[3]);
-      return '<tr><td><code>' + escHtml(r[0]) + '</code></td>' + numCell(bN ? 'Not in Watchlist (null)' : fmtVal(r[1], r[4]), bN) +
-        numCell(cmp ? (cN ? 'Not in Watchlist (null)' : fmtVal(r[2], r[4])) : '—', cN) + numCell(dlt ? (dN ? 'null' : fmtVal(r[3], r[4])) : '—', dN) + '</tr>';
+      return '<tr><td><code>' + escHtml(r[0]) + '</code></td>' + numCell(bN ? 'Not in Watchlist (null)' : fmtVal(r[1], r[4]), bN) + numCell(cmp ? (cN ? 'Not in Watchlist (null)' : fmtVal(r[2], r[4])) : '—', cN) + numCell(dlt ? (dN ? 'null' : fmtVal(r[3], r[4])) : '—', dN) + '</tr>';
     }).join('');
     var issLinks = (c.open_issue_ids || []).map(function (id) { return '<button type="button" class="va-pill-btn" data-action="open-issue" data-issue-id="' + escHtml(id) + '">' + escHtml(id) + '</button>'; }).join(' ');
     host.innerHTML = '<div class="va-meta-inline">Open Issues: ' + c.open_issue_count + (issLinks ? ' ' + issLinks : '') + '</div>' +
@@ -452,24 +356,25 @@
       if (state.carId && sessions.some(function (s) { return s.car_id === state.carId; })) drives.carId = state.carId;
       if (state.sessionId) drives.sessionId = state.sessionId;
     }
-    var filt = drives.carId ? sessions.filter(function (s) { return s.car_id === drives.carId; }) : sessions;
+    var filtered = filterCtrls(sessions), baseList = filtered.baseList || [], cmpList = filtered.cmpList || [];
     byId(panel, 'drives-store-meta').textContent = plural(sessions.length, 'session') + ' · ' + plural((bs.lake_summary && bs.lake_summary.total_rows) || 0, 'row');
     byId(panel, 'drives-lake-meta').textContent = plural((bs.lake_summary && bs.lake_summary.rollup_bin_count) || 0, 'rollup bin');
     fillOpts(byId(panel, 'drives-car-filter'), cars, drives.carId, 'All Vehicles');
-    if (!drives.sessionId || !filt.some(function (s) { return s.session_id === drives.sessionId; })) {
-      if (jumpedSess) { clearPending(); drives.cell = null; } else if (!filt.length) drives.pendingSampleIdx = null;
-      resetDrivesSess(filt.length ? filt[0].session_id : '', false);
+    if (!drives.sessionId || !baseList.some(function (s) { return s.session_id === drives.sessionId; })) {
+      if (jumpedSess) { clearPending(); drives.cell = null; } else if (!baseList.length) drives.pendingSampleIdx = null;
+      resetDrivesSess(baseList.length ? baseList[0].session_id : '', false);
     }
+    if (drives.compareId && !cmpList.some(function (s) { return s.session_id === drives.compareId; })) { drives.sReq += 1; drives.compareId = ''; drives.cmpDetail = null; }
+    if (!drives.compareId || drives.compareId === drives.sessionId) drives.cmpDetail = null;
     if (!state || state.sessionId !== drives.sessionId) app.setSessionId?.(drives.sessionId);
     syncDrivesBrief(state);
-    fillOpts(byId(panel, 'drives-session-select'), sessOpts(filt, true), drives.sessionId, filt.length ? null : 'No sessions');
-    fillOpts(byId(panel, 'drives-compare-select'), sessOpts(sessions, false), drives.compareId, 'None');
+    fillOpts(byId(panel, 'drives-session-select'), sessOpts(baseList, true), drives.sessionId, baseList.length ? null : 'No sessions');
+    fillOpts(byId(panel, 'drives-compare-select'), sessOpts(cmpList, false), drives.compareId, 'None');
     [['drives-run-kind', drives.runKind], ['drives-cmp-run-kind', drives.cmpRunKind], ['drives-matrix-scope', drives.matrixScope], ['drives-metric', drives.metric]].forEach(function (x) { setVal(panel, x[0], x[1]); });
     byId(panel, 'drives-inc-quar').checked = drives.incQuar;
-    if (drives.sessionId && (!drives.detail || (drives.detail.session && drives.detail.session.session_id !== drives.sessionId))) loadDrivesSession(panel, state);
-    else renderSessionDom(panel, state);
-    if (drives.matrixDirty || !drives.matrix) { drives.matrixDirty = false; loadDrivesMatrix(panel, state); }
-    else { drawHeatmap(panel, state); renderInspector(panel, state); }
+    var needCmp = Boolean(drives.compareId && drives.compareId !== drives.sessionId && (!drives.cmpDetail || !drives.cmpDetail.session || drives.cmpDetail.session.session_id !== drives.compareId));
+    if (drives.sessionId && (!drives.detail || (drives.detail.session && drives.detail.session.session_id !== drives.sessionId) || needCmp)) loadDrivesSession(panel, state); else renderSessionDom(panel, state);
+    if (drives.matrixDirty || !drives.matrix) { drives.matrixDirty = false; loadDrivesMatrix(panel, state); } else { drawHeatmap(panel, state); renderInspector(panel, state); }
   }
 
   function handleBookmarkShortcut(state) {

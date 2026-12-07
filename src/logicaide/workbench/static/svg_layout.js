@@ -174,7 +174,7 @@
   }
   function buildCanonicalTimeGrid(minMs, maxMs, widthOrStep, opts) {
     var s = toMs(minMs), e = toMs(maxMs), cfg = opts || {}; if (!isFin(s) || !isFin(e) || e < s) return [];
-    var arg = numOr(widthOrStep, NaN), isStep = (opts != null && !cfg.width) || (isFin(arg) && arg > 0 && ((e - s) / arg <= 24 || arg >= 10000));
+    var arg = numOr(widthOrStep, NaN), isStep = isFin(arg) && arg > 0 && ((opts != null && !cfg.width) || (e - s) / arg <= 24 || arg >= 10000);
     if (!isStep) return niceScale125(s, e, clamp(3, 9, Math.floor(numOr(cfg.width, isFin(arg) && arg > 0 ? arg : 600) / 78))).ticks;
     if (cfg.align) s = Math.floor(s / arg) * arg;
     var maxB = clamp(1, 5000, numOr(cfg.maxBuckets, 5000)), out = [], intStep = Number.isInteger(s) && Number.isInteger(arg);
@@ -243,7 +243,10 @@
   }
 
   function renderStripBand(doc, svg, ch, rows, getT, geom, activeIdx) {
-    var vals = rows.map(function (r) { return ch.getVal(r); }).filter(isFin), sc = vals.length ? niceScale125(Math.min.apply(null, vals), Math.max.apply(null, vals), 4) : { min: 0, max: 1, step: 1, ticks: [0, 1] };
+    var cmpRows = Array.isArray(geom.cmpRows) ? geom.cmpRows : [], getCmpT = geom.getCmpT || getT;
+    var vals = rows.map(function (r) { return ch.getVal(r); }).filter(isFin);
+    var cmpVals = cmpRows.map(function (r) { return ch.getVal(r); }).filter(isFin), allVals = vals.concat(cmpVals);
+    var sc = allVals.length ? niceScale125(Math.min.apply(null, allVals), Math.max.apply(null, allVals), 4) : { min: 0, max: 1, step: 1, ticks: [0, 1] };
     var y0 = geom.yTop, y1 = y0 + geom.bandH, x0 = geom.x0, x1 = geom.x1, pw = x1 - x0, mapY = function (v) { return y1 - ((v - sc.min) / Math.max(1e-9, sc.max - sc.min)) * geom.bandH; };
     svg.appendChild(svgEl(doc, 'rect', { x: x0, y: y0, width: pw, height: geom.bandH, fill: 'none', stroke: TOK.grid, 'stroke-width': 1 }));
     svg.appendChild(axisText(doc, 'y', x0, y0 - 7, ch.label, { 'font-family': TOK.sans, 'font-size': 11.5, 'font-weight': 650, fill: ch.color }));
@@ -252,11 +255,17 @@
       svg.appendChild(svgEl(doc, 'rect', { x: clamp(x0, x1 - 4, rx0).toFixed(1), y: y0, width: clamp(2, pw, rx1 - rx0).toFixed(1), height: geom.bandH, fill: TOK.warnBg, 'fill-opacity': '0.55', stroke: 'none' }));
     });
     drawAxisTicks(doc, svg, sc.ticks.map(function (v) { return { value: v, pos: mapY(v), label: formatTick(v, sc.step) }; }), { axis: 'y', minGapPx: 14, gridStart: x0, gridEnd: x1, labelPos: x0 - 6 });
-    if (!vals.length) {
+    if (!allVals.length) {
       var cx = x0 + pw * 0.5, cy = y0 + geom.bandH * 0.5, msg = 'Not in Watchlist (0 polled samples)', pillW = Math.min(pw - 12, 260);
       svg.appendChild(svgEl(doc, 'rect', { x: (cx - pillW * 0.5).toFixed(1), y: (cy - 10).toFixed(1), width: pillW.toFixed(1), height: 20, rx: 4, fill: TOK.surface, stroke: TOK.grid, 'stroke-width': 1 }));
       svg.appendChild(svgEl(doc, 'text', { x: cx.toFixed(1), y: (cy + 4).toFixed(1), 'text-anchor': 'middle', 'font-family': TOK.mono, 'font-size': 11, fill: TOK.muted, stroke: TOK.surface, 'stroke-width': 3, 'paint-order': 'stroke' }, msg));
       return;
+    }
+    var cmpPts = cmpRows.map(function (r, idx) { var v = ch.getVal(r); return isFin(v) ? { x: geom.mapX(getCmpT(r, idx)), y: mapY(v) } : null; }), cmpD = buildPolylineD(cmpPts);
+    if (cmpD) svg.appendChild(svgEl(doc, 'path', { d: cmpD, fill: 'none', stroke: ch.color, 'stroke-width': 1.5, 'stroke-dasharray': '5 3', 'stroke-opacity': '0.85', 'stroke-linejoin': 'round' }));
+    if (activeIdx != null && cmpPts.length) {
+      var cmpDot = cmpPts[Math.min(activeIdx, cmpPts.length - 1)];
+      if (cmpDot) svg.appendChild(svgEl(doc, 'circle', { cx: cmpDot.x.toFixed(1), cy: cmpDot.y.toFixed(1), r: 3.2, fill: TOK.surface, stroke: ch.color, 'stroke-width': 1.5, 'stroke-opacity': '0.85' }));
     }
     var pts = rows.map(function (r, idx) { var v = ch.getVal(r); return isFin(v) ? { x: geom.mapX(getT(r, idx)), y: mapY(v) } : null; }), d = buildPolylineD(pts);
     if (d) svg.appendChild(svgEl(doc, 'path', { d: d, fill: 'none', stroke: ch.color, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }));
@@ -266,6 +275,7 @@
   function renderStripChartSvg(container, spec) {
     if (!container || !container.ownerDocument) return null;
     var doc = container.ownerDocument, cfg = spec || {}, rows = Array.isArray(cfg.series) ? cfg.series : (Array.isArray(cfg.samples) ? cfg.samples : []);
+    var cmpRows = Array.isArray(cfg.compareSeries) ? cfg.compareSeries : (Array.isArray(cfg.compareSamples) ? cfg.compareSamples : []);
     var channels = [
       { key: 'rpm', label: 'Engine Speed / rpm', color: TOK.s1, getVal: function (r) { return numOr(r && r.rpm, NaN); } },
       { key: 'map_kpa', label: 'MAP / kPa', color: TOK.s2, getVal: function (r) { return numOr(r && r.map_kpa, NaN); } },
@@ -275,25 +285,31 @@
     var hidden = Object.create(null); if (Array.isArray(cfg.hiddenChannels)) cfg.hiddenChannels.forEach(function (k) { hidden[k] = true; });
     var activeIdx = cfg.activeIndex === null ? null : (isFin(cfg.activeIndex) ? clamp(0, Math.max(0, rows.length - 1), Math.round(cfg.activeIndex)) : (rows.length ? 0 : null));
     var wrap = htmlEl(doc, 'div', 'qe-plot-wrap qe-strip-wrap'); container.textContent = ''; container.appendChild(wrap);
-    var getT = function (r, i) { return isFin(Number(r && r.t_ms)) ? Number(r.t_ms) : i * 100; };
+    var getT = function (r, i) { return numOr(r && r.t_ms, i * 100); };
+    var t0Base = rows.length ? getT(rows[0], 0) : 0, t0Cmp = cmpRows.length ? getT(cmpRows[0], 0) : 0;
+    var getCmpT = function (r, i) { return t0Base + (getT(r, i) - t0Cmp); };
     function draw() {
       wrap.textContent = '';
       var vis = channels.filter(function (c) { return !hidden[c.key]; }), qCount = rows.filter(function (r) { return r && r.dead_cell_quarantine; }).length;
       var leg = channels.map(function (c) { return { key: c.key, label: c.label, color: c.color, visible: !hidden[c.key] }; });
+      if (cmpRows.length > 0) {
+        leg.push({ key: '_base', label: cfg.baselineLabel || 'Baseline (Solid)', color: 'var(--text-primary, #0F172A)', visible: true });
+        leg.push({ key: '_cmp', label: cfg.compareLabel || 'Compare (Dashed)', color: TOK.muted, dash: '5 3', visible: true });
+      }
       if (qCount > 0) leg.push({ key: '_q', label: 'Quarantined (' + qCount + ')', color: TOK.warn, dash: '4 2', visible: true });
-      wrap.appendChild(buildLegendRow(doc, leg, function (k) { if (k !== '_q') { hidden[k] = !hidden[k]; draw(); } }));
+      wrap.appendChild(buildLegendRow(doc, leg, function (k) { if (k !== '_q' && k !== '_base' && k !== '_cmp') { hidden[k] = !hidden[k]; draw(); } }));
       var W = Math.max(360, numOr(cfg.width, 720)), topPad = 28, bandH = 74, bandGap = 28, H = vis.length ? (topPad + vis.length * bandH + (vis.length - 1) * bandGap + 38) : 120;
       var svg = svgEl(doc, 'svg', { class: 'qe-svg qe-strip-svg', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Synchronized multi-series drive telemetry strip chart: Engine Speed / rpm, MAP / kPa, AFR / :1, Spark / deg BTDC' });
       svg.appendChild(svgEl(doc, 'title', {}, cfg.title || 'Synchronized Drive Telemetry Strip Chart'));
       if (!rows.length || !vis.length) { svg.appendChild(svgEl(doc, 'text', { x: W * 0.5, y: H * 0.5 + 4, 'text-anchor': 'middle', 'font-family': TOK.sans, 'font-size': 12, fill: TOK.muted }, !rows.length ? 'No telemetry samples in session' : 'All channels hidden — click legend toggles to restore')); wrap.appendChild(svg); return; }
-      var tVals = rows.map(getT), tMin = Math.min.apply(null, tVals), tMax = Math.max.apply(null, tVals); if (tMax <= tMin) { tMin -= 50; tMax += 50; }
-      var allY = []; vis.forEach(function (c) { var vs = rows.map(c.getVal).filter(isFin), sc = vs.length ? niceScale125(Math.min.apply(null, vs), Math.max.apply(null, vs), 4) : { step: 0.5, ticks: [0, 0.5, 1] }; sc.ticks.forEach(function (tv) { allY.push(formatTick(tv, sc.step)); }); });
+      var tVals = rows.map(getT), allT = tVals.concat(cmpRows.map(getCmpT)), tMin = Math.min.apply(null, allT), tMax = Math.max.apply(null, allT); if (tMax <= tMin) { tMin -= 50; tMax += 50; }
+      var allY = []; vis.forEach(function (c) { var vs = rows.map(c.getVal).filter(isFin).concat(cmpRows.map(c.getVal).filter(isFin)), sc = vs.length ? niceScale125(Math.min.apply(null, vs), Math.max.apply(null, vs), 4) : { step: 0.5, ticks: [0, 0.5, 1] }; sc.ticks.forEach(function (tv) { allY.push(formatTick(tv, sc.step)); }); });
       var x0 = measureCategoryGutter(allY, { minPx: 64, maxPx: 92, padPx: 14 }).gutterPx, x1 = W - 20, pw = x1 - x0, yEnd = topPad + vis.length * bandH + (vis.length - 1) * bandGap;
       var mapX = function (t) { return x0 + ((t - tMin) / Math.max(1e-9, tMax - tMin)) * pw; }, qRanges = [], curQ = null;
       rows.forEach(function (r, i) { var q = Boolean(r && r.dead_cell_quarantine), t = getT(r, i); if (q && !curQ) curQ = { t0: t, t1: t }; else if (q && curQ) curQ.t1 = t; else if (!q && curQ) { qRanges.push(curQ); curQ = null; } });
       if (curQ) qRanges.push(curQ);
       svg.appendChild(svgEl(doc, 'rect', { class: 'qe-plot-frame', 'data-role': 'frame', x: x0, y: topPad, width: pw, height: yEnd - topPad, fill: 'none', stroke: 'none' }));
-      vis.forEach(function (ch, idx) { renderStripBand(doc, svg, ch, rows, getT, { yTop: topPad + idx * (bandH + bandGap), bandH: bandH, x0: x0, x1: x1, mapX: mapX, qRanges: qRanges }, activeIdx); });
+      vis.forEach(function (ch, idx) { renderStripBand(doc, svg, ch, rows, getT, { yTop: topPad + idx * (bandH + bandGap), bandH: bandH, x0: x0, x1: x1, mapX: mapX, qRanges: qRanges, cmpRows: cmpRows, getCmpT: getCmpT }, activeIdx); });
       var xTicks = buildCanonicalTimeGrid(tMin, tMax, pw, { width: pw }).filter(function (v) { return v >= tMin - 1e-6 && v <= tMax + 1e-6; });
       drawAxisTicks(doc, svg, xTicks.map(function (v) { return { value: v, pos: mapX(v), label: formatTick(v, 1) }; }), { axis: 'x', minGapPx: 32, x0: x0, x1: x1, labelPos: yEnd + 16 });
       svg.appendChild(axisText(doc, 'x', x0 + pw * 0.5, yEnd + 31, 'Time / ms', { 'text-anchor': 'middle', 'font-family': TOK.sans, 'font-weight': 600 }));

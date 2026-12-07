@@ -3,14 +3,7 @@
   'use strict';
 
   var SIM_RUN_KINDS = { SINGLE_REPLAY: true, MONTE_CARLO_SWEEP: true };
-  var FIXTURE_PRESETS = [
-    ['lasky_v13_normalized_slice.csv', 'Lasky v13 Normalized Slice (.csv)'],
-    ['ksmec_mpN7D7P6_slice.csv', 'KSMEC mpN7D7P6 Slice (.csv)'],
-    ['lasky_realtimelog_v13_slice.csv', 'Lasky RealtimeLog v13 Slice (.csv)'],
-    ['mpscandroid_2019_06_09_egt_rail_slice.csv', 'MPS Android EGT Rail Slice (.csv)'],
-    ['ecu_run6_slice.dlg', 'ECU Run 6 Slice (.dlg)']
-  ];
-  var st = { selectedBuildId: null, runs: [], runKindFilter: '', stagingReqId: 0 };
+  var st = { selectedBuildId: null, runs: [], runKindFilter: '', stagingReqId: 0, replayReqId: 0, fixtures: [], carManual: false };
 
   function escHtml(v) {
     var app = root.LogicApp;
@@ -173,12 +166,21 @@
   async function runSliceReplay(panel) {
     var statusEl = panel.querySelector('#sim-replay-status');
     var resultsEl = panel.querySelector('#sim-replay-results');
+    var submitBtn = panel.querySelector('#sim-replay-form button[type="submit"]');
     var fixRaw = (panel.querySelector('#sim-fixture').value || '').trim().replace(/^tests\/fixtures\/telemetry\//, '');
     if (!fixRaw) {
       if (resultsEl) resultsEl.innerHTML = stateBanner('state-warn', 'Fixture Required', 'Select or enter a stimulus slice fixture path before running replay.', false);
       return;
     }
-    var payload = { fixture_path: fixRaw, write_parquet: false };
+    var carSel = panel.querySelector('#sim-replay-car');
+    var buildSel = panel.querySelector('#sim-replay-build');
+    var recordChk = panel.querySelector('#sim-record-history');
+    var carId = (carSel && carSel.value || '').trim();
+    var buildId = (buildSel && buildSel.value || 'STOCK').trim() || 'STOCK';
+    var writeParquet = Boolean(recordChk && recordChk.checked);
+    var payload = Object.assign({ fixture_path: fixRaw, write_parquet: writeParquet }, carId ? { car_id: carId } : {}, buildId ? { build_id: buildId } : {});
+    var reqId = ++st.replayReqId;
+    if (submitBtn) submitBtn.disabled = true;
     if (statusEl) statusEl.textContent = 'Running m68hc11 replay...';
     try {
       var data = await apiJson('/api/sim/replay', {
@@ -186,11 +188,19 @@
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload)
       });
+      if (reqId !== st.replayReqId) return;
       if (statusEl) statusEl.textContent = 'Session ' + (data.session_id || 'completed');
       renderReplayResult(panel, data);
+      if (writeParquet) {
+        var refreshBoot = root.LogicApp && typeof root.LogicApp.refreshBootstrap === 'function' ? root.LogicApp.refreshBootstrap({ skipRender: true }) : Promise.resolve();
+        await Promise.all([loadSimRuns(panel), refreshBoot]);
+      }
     } catch (err) {
+      if (reqId !== st.replayReqId) return;
       if (statusEl) statusEl.textContent = 'Replay failed';
       if (resultsEl) resultsEl.innerHTML = stateBanner('state-crit', 'Replay Error', escHtml(err.message), true);
+    } finally {
+      if (submitBtn && reqId === st.replayReqId) submitBtn.disabled = false;
     }
   }
 
@@ -236,6 +246,19 @@
     }
   }
 
+  function syncReplayBuildSelect(panel, cands) {
+    var sel = panel.querySelector('#sim-replay-build');
+    if (!sel) return;
+    var prev = sel.value || 'STOCK';
+    var list = Array.isArray(cands) ? cands : [];
+    var optsHtml = list.map(function (c) {
+      var gate = c.safety_gate_status || 'BLOCKED';
+      return '<option value="' + escHtml(c.build_id) + '">' + escHtml(c.build_id + ' [' + gate + ']') + '</option>';
+    }).join('');
+    sel.innerHTML = '<option value="STOCK">STOCK Baseline</option>' + (optsHtml ? '<optgroup label="Staged Candidates">' + optsHtml + '</optgroup>' : '');
+    sel.value = (prev === 'STOCK' || list.some(function (c) { return c.build_id === prev; })) ? prev : 'STOCK';
+  }
+
   async function loadStaging(panel, preferredId) {
     var listEl = panel.querySelector('#sim-staging-list'), detEl = panel.querySelector('#sim-staging-detail');
     if (!listEl || !detEl) return;
@@ -243,6 +266,7 @@
     try {
       var data = await apiJson('/api/staging'), cands = Array.isArray(data.candidates) ? data.candidates : [];
       if (reqId !== st.stagingReqId) return;
+      syncReplayBuildSelect(panel, cands);
       if (!cands.length) {
         st.selectedBuildId = null;
         detEl.textContent = '';
@@ -264,20 +288,77 @@
       renderCandidateDetail(panel, detail);
     } catch (err) {
       if (reqId !== st.stagingReqId) return;
+      st.selectedBuildId = null;
       listEl.innerHTML = stateBanner('state-crit', 'Staging Load Error', escHtml(err.message), true);
+      detEl.innerHTML = stateBanner('state-crit', 'Candidate Detail Unavailable', escHtml(err.message), true);
+    }
+  }
+
+  function populateReplayCars(panel) {
+    var sel = panel.querySelector('#sim-replay-car');
+    if (!sel) return;
+    var appState = (root.LogicApp && root.LogicApp.state) || {};
+    var vehicles = (appState.bootstrap && appState.bootstrap.vehicles) || [];
+    var prev = sel.value || '';
+    var seen = Object.create(null), opts = [];
+    vehicles.forEach(function (v) {
+      var cid = v && v.car_id ? String(v.car_id).trim() : '';
+      if (!cid || seen[cid]) return;
+      seen[cid] = true;
+      var lbl = cid + (v.ecu_family ? ' (' + v.ecu_family + ')' : '');
+      opts.push('<option value="' + escHtml(cid) + '">' + escHtml(lbl) + '</option>');
+    });
+    sel.innerHTML = '<option value="">Auto (from fixture / profile)</option>' + opts.join('');
+    var globalCar = appState.carId ? String(appState.carId).trim() : '';
+    if (!st.carManual && globalCar && seen[globalCar]) sel.value = globalCar;
+    else if (prev && seen[prev]) sel.value = prev;
+    else sel.value = '';
+  }
+
+  async function loadSimFixtures(panel) {
+    var presetSel = panel.querySelector('#sim-fixture-select');
+    var fixInput = panel.querySelector('#sim-fixture');
+    if (!presetSel || !fixInput) return;
+    var prevList = st.fixtures.slice();
+    var prevVal = (fixInput.value || '').trim();
+    var prevWasPreset = presetSel.value !== '__custom__' || prevList.some(function (f) { return f.fixture_path === prevVal; });
+    try {
+      var data = await apiJson('/api/sim/fixtures');
+      var fixtures = Array.isArray(data.fixtures) ? data.fixtures : [];
+      st.fixtures = fixtures;
+      var tracked = fixtures.filter(function (f) { return f.source !== 'workbench_export'; });
+      var exported = fixtures.filter(function (f) { return f.source === 'workbench_export'; });
+      var optHtml = function (f) {
+        var lbl = (f.label || f.filename || f.fixture_path) + (f.car_id ? ' [' + f.car_id + ']' : '') + (f.extension ? ' (' + f.extension + ')' : '');
+        return '<option value="' + escHtml(f.fixture_path) + '">' + escHtml(lbl) + '</option>';
+      };
+      var html = '';
+      if (tracked.length) html += '<optgroup label="Tracked Telemetry Fixtures">' + tracked.map(optHtml).join('') + '</optgroup>';
+      if (exported.length) html += '<optgroup label="Exported Pull Clips (workbench_exports/)">' + exported.map(optHtml).join('') + '</optgroup>';
+      presetSel.innerHTML = html + '<option value="__custom__">Custom fixture path…</option>';
+      var stillExists = fixtures.some(function (f) { return f.fixture_path === prevVal; });
+      if (stillExists) presetSel.value = prevVal;
+      else if (!prevVal || prevWasPreset) {
+        fixInput.value = fixtures.length ? fixtures[0].fixture_path : '';
+        presetSel.value = fixtures.length ? fixtures[0].fixture_path : '__custom__';
+      } else presetSel.value = '__custom__';
+    } catch (_err) {
+      // Preserve current fixture input on fetch error
     }
   }
 
   function buildFixturePickerHtml() {
-    var opts = FIXTURE_PRESETS.map(function (p) {
-      return '<option value="' + escHtml(p[0]) + '">' + escHtml(p[1]) + '</option>';
-    }).join('');
-    var selHtml = '<select class="va-select" id="sim-fixture-select"><optgroup label="Telemetry Slice Fixtures">' + opts + '</optgroup>' +
-      '<option value="__custom__">Custom fixture path…</option></select>';
-    var inpHtml = '<input class="va-input" id="sim-fixture" type="text" value="' + escHtml(FIXTURE_PRESETS[0][0]) + '" placeholder="slice.csv">';
+    var selHtml = '<select class="va-select" id="sim-fixture-select"><option value="__custom__">Custom fixture path…</option></select>';
+    var inpHtml = '<input class="va-input" id="sim-fixture" type="text" value="" placeholder="slice.csv">';
+    var carHtml = '<select class="va-select" id="sim-replay-car"><option value="">Auto (from fixture / profile)</option></select>';
+    var bldHtml = '<select class="va-select" id="sim-replay-build"><option value="STOCK">STOCK Baseline</option></select>';
+    var recHtml = '<label class="la-provenance-row" for="sim-record-history"><input id="sim-record-history" type="checkbox" checked /> Record run to history (Parquet lake)</label>';
     return '<form id="sim-replay-form" class="va-form-grid">' +
       fieldBox('sim-fixture-select', 'Stimulus Slice Preset', selHtml) +
       fieldBox('sim-fixture', 'Fixture Path', inpHtml) +
+      fieldBox('sim-replay-car', 'Target Vehicle', carHtml) +
+      fieldBox('sim-replay-build', 'Calibration Build', bldHtml) +
+      '<div class="va-field">' + recHtml + '</div>' +
       '<div class="va-field"><span class="va-field-label">Execute Parity &amp; Cycle Gate</span>' +
       '<button type="submit" class="va-btn-primary">Replay slice</button></div></form>';
   }
@@ -286,11 +367,15 @@
     var kindSel = panel.querySelector('#sim-run-kind');
     var presetSel = panel.querySelector('#sim-fixture-select');
     var fixInput = panel.querySelector('#sim-fixture');
+    var carSel = panel.querySelector('#sim-replay-car');
     if (kindSel) {
       kindSel.addEventListener('change', function () {
         st.runKindFilter = kindSel.value;
         renderRunsSummary(panel);
       });
+    }
+    if (carSel) {
+      carSel.addEventListener('change', function () { st.carManual = true; });
     }
     if (presetSel && fixInput) {
       presetSel.addEventListener('change', function () {
@@ -298,7 +383,7 @@
       });
       fixInput.addEventListener('input', function () {
         var val = fixInput.value.trim();
-        var hit = FIXTURE_PRESETS.some(function (p) { return p[0] === val; });
+        var hit = st.fixtures.some(function (f) { return f.fixture_path === val; });
         presetSel.value = hit ? val : '__custom__';
       });
     }
@@ -324,6 +409,8 @@
   function mountSim(panel) {
     if (!panel) return;
     if (panel.dataset.laMounted) {
+      populateReplayCars(panel);
+      loadSimFixtures(panel);
       loadSimRuns(panel);
       loadStaging(panel, st.selectedBuildId);
       return;
@@ -349,6 +436,8 @@
         '<div id="sim-staging-detail"></div>' +
       '</section></div>';
     bindSimEvents(panel);
+    populateReplayCars(panel);
+    loadSimFixtures(panel);
     loadSimRuns(panel);
     loadStaging(panel, null);
   }
@@ -356,7 +445,10 @@
   function onShow(arg) { mountSim(resolvePanel('panel-sim', arg)); }
   function onContextChange(arg) {
     var panel = resolvePanel('panel-sim', arg);
-    if (panel && panel.dataset.laMounted) loadSimRuns(panel);
+    if (panel && panel.dataset.laMounted) {
+      populateReplayCars(panel);
+      loadSimRuns(panel);
+    }
   }
 
   var viewHandler = {

@@ -6,8 +6,11 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from html import escape
+import json
+import math
 from pathlib import Path
 import sys
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CHAPTERS_DIR = REPO_ROOT / "scripts" / "showcase_chapters"
@@ -15,6 +18,16 @@ OUT_DIR = REPO_ROOT / "docs" / "showcase"
 REPO_GITHUB_URL = "https://github.com/turbo-mopar/logic-aide"
 PAGES_URL = "https://turbo-mopar.github.io/logic-aide/"
 MAX_FILE_LINES = 500
+
+_HEAD_FITMENT_NOTES: dict[str, str] = {
+    "8V_445_BATHTUB": "Verify 10 mm (1981\u20131987 early K-block) vs. 11 mm (1988+ common/Turbo) head bolts, cross-drilled cooling/oil gasket passages, and Inconel exhaust valves on boosted builds.",
+    "8V_782_SWIRL": "Fast-burn swirl chamber (~6 cm\u00b3 tighter) improves low-end knock margin; verify 11 mm Turbo head-bolt torque and cross-drilled block/head cooling & oil gasket passages.",
+    "LOTUS_16V_T3": "Direct K-footprint bolt-on for 11 mm common/Turbo blocks (10 mm dowel/bolt check on pre-1988 castings); verify cross-drilled cooling/oil head gasket passages.",
+    "MASERATI_16V_TC": "Direct K-footprint bolt-on; verify 10 mm vs. 11 mm head-bolt sizing, cross-drilled cooling/oil gasket alignment, and TC timing hardware.",
+    "NEON_ECC_20_DOHC": "DOHC swap head sharing 4.00 in (101.6 mm) bore centers; requires hybrid deck passage plugging, external oil feed/drainback, timing geometry, and piston valve reliefs on K-blocks.",
+    "EDZ_24_DOHC": "2.4L EDZ / SRT-4 DOHC head sharing 4.00 in (101.6 mm) bore centers; requires hybrid swap checklist (K-block deck mods & reliefs, or full EDZ mount/Hall/PEFTBL swap).",
+}
+_FUEL_SHORT_LABELS: dict[str, str] = {"93_E10": "93 E10", "91_E10": "91 E10", "E85": "E85", "RACE_100": "100 Race"}
 
 
 @dataclass(frozen=True)
@@ -170,33 +183,8 @@ def _render_pager(active_idx: int) -> str:
     )
 
 
-def render_page(idx: int) -> str:
-    """Render one complete static chapter HTML document."""
-    ch = CHAPTERS[idx]
-    fragment_path = CHAPTERS_DIR / ch.fragment
-    body_html = fragment_path.read_text(encoding="utf-8").strip()
-    drivetrain_tag = '\n  <script src="drivetrain.js" defer></script>' if ch.include_drivetrain else ""
-    rail_links = _render_rail_links(idx)
-    pager_html = _render_pager(idx)
-    page_title = f"{ch.nav_label} — LogicAIDE Progressive Documentation Guide"
-
-    return f"""<!DOCTYPE html>
-<html lang="en" data-theme="white">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="light dark" />
-  {THEME_FOUC_SCRIPT}
-  <link rel="icon" href="data:," />
-  <title>{escape(page_title)}</title>
-  <link rel="stylesheet" href="showcase.css" />
-  <script src="showcase.js" defer></script>
-  <script src="diagrams.js" defer></script>{drivetrain_tag}
-</head>
-<body>
-  <a href="#main-stage" class="skip-link">Skip to chapter content</a>
-
-  <header class="va-shell-topbar" role="banner">
+def _render_topbar_html() -> str:
+    return f"""  <header class="va-shell-topbar" role="banner">
     <div class="topbar-left">
       <button type="button" id="rail-toggle" class="topbar-btn rail-trigger" aria-label="Open chapter navigation" aria-expanded="false" aria-controls="section-rail">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -226,7 +214,38 @@ def render_page(idx: int) -> str:
         <span id="theme-label">Garage Dark</span>
       </button>
     </div>
-  </header>
+  </header>"""
+
+
+def render_page(idx: int) -> str:
+    """Render one complete static chapter HTML document."""
+    ch = CHAPTERS[idx]
+    fragment_path = CHAPTERS_DIR / ch.fragment
+    body_html = fragment_path.read_text(encoding="utf-8").strip()
+    turbocalc_data_tag = '\n  <script src="turbocalc_data.js" defer></script>' if ch.include_drivetrain else ""
+    drivetrain_tag = '\n  <script src="drivetrain.js" defer></script>' if ch.include_drivetrain else ""
+    rail_links = _render_rail_links(idx)
+    pager_html = _render_pager(idx)
+    page_title = f"{ch.nav_label} — LogicAIDE Progressive Documentation Guide"
+    topbar_html = _render_topbar_html()
+
+    return f"""<!DOCTYPE html>
+<html lang="en" data-theme="white">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  {THEME_FOUC_SCRIPT}
+  <link rel="icon" href="data:," />
+  <title>{escape(page_title)}</title>
+  <link rel="stylesheet" href="showcase.css" />
+  <script src="showcase.js" defer></script>{turbocalc_data_tag}
+  <script src="diagrams.js" defer></script>{drivetrain_tag}
+</head>
+<body>
+  <a href="#main-stage" class="skip-link">Skip to chapter content</a>
+
+{topbar_html}
 
   <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
 
@@ -278,13 +297,137 @@ def render_page(idx: int) -> str:
 """
 
 
+def _format_js_value(val: Any, indent: int = 0) -> str:
+    """Format JSON-serializable values with compact single-line numeric and coordinate rows."""
+    if isinstance(val, list):
+        if not val:
+            return "[]"
+        is_num = all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in val)
+        is_pts = all(isinstance(x, list) and len(x) == 2 and all(isinstance(n, (int, float)) for n in x) for x in val)
+        if is_num or is_pts:
+            return "[" + ", ".join(json.dumps(x) for x in val) + "]"
+        pad, child_pad = " " * indent, " " * (indent + 2)
+        return "[\n" + ",\n".join(f"{child_pad}{_format_js_value(x, indent + 2)}" for x in val) + f"\n{pad}]"
+    if isinstance(val, dict):
+        if not val:
+            return "{}"
+        pad, child_pad = " " * indent, " " * (indent + 2)
+        rows = [f"{child_pad}{json.dumps(k)}: {_format_js_value(v, indent + 2)}" for k, v in val.items()]
+        return "{\n" + ",\n".join(rows) + f"\n{pad}}}"
+    return json.dumps(val)
+
+
+def _build_curated_turbos_data(get_turbo_map_spec: Any, turbo_ids: Any) -> dict[str, Any]:
+    """Load calibrated turbo specs from catalog.json with compact [flow, pr] contours."""
+    cat_path = REPO_ROOT / "profiles" / "turbo" / "catalog.json"
+
+    def _pts(items: list[dict[str, float]]) -> list[list[float]]:
+        return [[p["flow_lb_min"], p["pressure_ratio"]] for p in items]
+
+    out: dict[str, Any] = {}
+    for tid in turbo_ids:
+        spec = get_turbo_map_spec(tid, turbo_catalog_path=cat_path)
+        out[tid] = {
+            "display_name": spec["display_name"],
+            "role_tag": spec["role_tag"],
+            "showcase_order": spec["showcase_order"],
+            "figure_path": spec["figure_path"],
+            "flow_min_lb_min": spec["flow_min_lb_min"],
+            "flow_max_lb_min": spec["flow_max_lb_min"],
+            "pr_min": spec["pr_min"],
+            "pr_max": spec["pr_max"],
+            "surge_line": _pts(spec["surge_line"]),
+            "choke_boundary": _pts(spec["choke_boundary"]),
+            "efficiency_islands": [
+                {"efficiency": isl["efficiency"], "points": _pts(isl["points"])}
+                for isl in spec["efficiency_islands"]
+            ],
+        }
+    return out
+
+
+def render_turbocalc_data_js() -> str:
+    """Export Python drivetrain, fuel, thermo, and curated turbo map constants as JS."""
+    src_dir = str(REPO_ROOT / "src")
+    if src_dir not in sys.path:
+        sys.path.insert(0, src_dir)
+    from logicaide.profiles.compiler import (
+        HYBRID_FULL_SWAP_MODS, HYBRID_K_DOHC_MODS, SG_REF, SWAP_ADVISORY_MAP,
+    )
+    from logicaide.profiles.curated_turbo_maps import CURATED_TURBO_MAPS
+    from logicaide.workbench.services_drivetrain import (
+        _BLOCKS, _DEFAULT_PROFILE, _FUELS, _HEADS, _TRANSAXLES, get_turbo_map_spec,
+    )
+
+    tire_raw = dict(_DEFAULT_PROFILE["transaxle_and_gearing"]["tire_spec"])
+    tire = {**tire_raw, "diameter_in": round(float(tire_raw["rollout_circumference_in"]) / math.pi, 2)}
+
+    def _checklist(keys: tuple[str, ...]) -> list[dict[str, str]]:
+        return [{"key": k, "title": SWAP_ADVISORY_MAP[k][0], "description": SWAP_ADVISORY_MAP[k][1]} for k in keys]
+
+    payload: dict[str, Any] = {
+        "blocks": {
+            b["id"]: {
+                "id": b["id"], "label": b["label"], "cc": round(float(b["displacement_cc"])),
+                "displacement_l": b["displacement_l"], "stroke_mm": b["stroke_mm"],
+                "family": "kcar" if b["block_family"] == "K_BLOCK" else "ecc_edz",
+            }
+            for b in _BLOCKS
+        },
+        "heads": {
+            h["id"]: {
+                "id": h["id"], "label": h["label"], "valves": h["valves"],
+                "cam_architecture": h["cam_architecture"],
+                "family": "kcar" if h["head_group"] == "NATIVE" else "ecc_edz",
+                "default_ve_peak": h["default_ve_peak"], "note": _HEAD_FITMENT_NOTES[h["id"]],
+            }
+            for h in _HEADS
+        },
+        "transaxles": {
+            t["id"]: {
+                "id": t["id"], "label": t["label"], "type": t["type"],
+                "forward_ratios": list(t["forward_ratios"]),
+                "top_ratio": float(t["forward_ratios"][-1]),
+                "final_drive_ratio": t["final_drive_ratio"],
+            }
+            for t in _TRANSAXLES
+        },
+        "tire": tire,
+        "fuels": {
+            f["id"]: {
+                "id": f["id"], "label": f["label"], "short_label": _FUEL_SHORT_LABELS[f["id"]],
+                "stoich_afr": f["stoich_afr"], "wot_target_afr": f["wot_target_afr"],
+                "specific_gravity": f["specific_gravity"],
+                "latent_heat_vap_kj_kg": f["latent_heat_vap_kj_kg"], "lhv_mj_kg": f["lhv_mj_kg"],
+                "evap_cooling_delta_c": round((float(f["latent_heat_vap_kj_kg"]) * 0.75) / (float(f["wot_target_afr"]) * 1.005), 2),
+            }
+            for f in _FUELS
+        },
+        "turbos": _build_curated_turbos_data(get_turbo_map_spec, CURATED_TURBO_MAPS),
+        "thermo": {
+            "sg_ref": SG_REF, "psi_to_kpa": 6.894757293168361, "r_air_kj_kg_k": 0.287058,
+            "cp_air_kj_kg_k": 1.005, "gamma_exp": 0.4 / 1.4, "t_ref_k": 298.15,
+            "p_ref_kpa": 101.325, "kmh_per_mph": 1.609344, "ambient_temp_c": 25.0,
+            "intake_tract_loss_kpa": 4.0, "ic_effectiveness": 0.76, "ic_pressure_drop_kpa": 7.5,
+        },
+        "swap_checklist": {"k_dohc": _checklist(HYBRID_K_DOHC_MODS), "full_swap": _checklist(HYBRID_FULL_SWAP_MODS)},
+    }
+    return (
+        "// Auto-generated by scripts/build_showcase.py; do not edit manually.\n"
+        "'use strict';\n"
+        f"window.LOGIC_SHOWCASE_DATA = {_format_js_value(payload)};\n"
+    )
+
+
 def build_or_check(*, check_only: bool = False) -> int:
-    """Write all 6 chapter pages (or verify parity + <=500 line caps when check_only=True)."""
+    """Write all 6 chapter pages + turbocalc_data.js (or verify parity + <=500 line caps)."""
     errors: list[str] = []
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for idx, ch in enumerate(CHAPTERS):
-        rendered = render_page(idx)
-        target = OUT_DIR / ch.filename
+    outputs: list[tuple[Path, str]] = [
+        (OUT_DIR / ch.filename, render_page(idx)) for idx, ch in enumerate(CHAPTERS)
+    ]
+    outputs.append((OUT_DIR / "turbocalc_data.js", render_turbocalc_data_js()))
+    for target, rendered in outputs:
         line_count = len(rendered.splitlines())
         if line_count > MAX_FILE_LINES:
             errors.append(f"{target.relative_to(REPO_ROOT)}: {line_count} lines exceeds {MAX_FILE_LINES}")
@@ -305,7 +448,7 @@ def build_or_check(*, check_only: bool = False) -> int:
             print(f"[FAIL] {err}", file=sys.stderr)
         return 1
     action = "Checked" if check_only else "Built"
-    print(f"[PASS] {action} {len(CHAPTERS)} guide chapters in {OUT_DIR.relative_to(REPO_ROOT)}")
+    print(f"[PASS] {action} {len(CHAPTERS)} guide chapters + turbocalc_data.js in {OUT_DIR.relative_to(REPO_ROOT)}")
     return 0
 
 

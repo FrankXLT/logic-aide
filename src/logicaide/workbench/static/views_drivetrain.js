@@ -22,7 +22,7 @@
     ['ve_peak', 'vehicle-ve-peak', 'Peak VE / 1', 0.01, 0.3, 1.35, 'Decimal 0.55–1.15', function (v) { return v > 0 && (v <= 1.5 ? v >= 0.3 : v <= 135); }, 'Must be 0.30–1.50'],
     ['iat_c', 'vehicle-iat', 'Charge Temp (IAT) / °C', 1, -40, 250, 'Manifold charge temp', function (v) { return v > -200 && v <= 250; }, 'Must be -199 to 250 °C']
   ];
-  var state = { panel: null, ctx: null, mounted: false, catalog: null, evalSeq: 0, timerId: null, overlayTelemetry: false, telemetryPoints: [], refs: {} };
+  var state = { panel: null, ctx: null, mounted: false, catalog: null, evalSeq: 0, overlaySeq: 0, timerId: null, overlayTelemetry: false, showPendingTurbos: false, telemetryPoints: [], refs: {} };
 
   function el(tag, cls, attrs, text) {
     var node = document.createElement(tag);
@@ -72,11 +72,37 @@
     select.appendChild(grp);
   }
 
+  function populateTurboOptions(r, cat) {
+    if (!r || !r.turbo || !cat) return false;
+    var prev = r.turbo.value;
+    clearNode(r.turbo);
+    var byId = function (x) { return x.id; }, cal = Object.create(null), pending = [];
+    (cat.turbos || []).forEach(function (t) {
+      if (t.calibration_pending) pending.push(t);
+      else (cal[t.company || 'Other'] = cal[t.company || 'Other'] || []).push(t);
+    });
+    Object.keys(cal).sort().forEach(function (comp) {
+      addOptGroup(r.turbo, comp + ' — Calibrated (' + cal[comp].length + ')', cal[comp], byId, function (t) {
+        return (t.family && t.family !== 'Uncategorized' ? t.family + ' · ' : '') + t.product_name;
+      });
+    });
+    if (state.showPendingTurbos && pending.length) {
+      addOptGroup(r.turbo, 'Calibration Pending Stubs (' + pending.length + ')', pending, byId, function (t) {
+        return (t.company || 'Stub') + ' — ' + t.product_name + ' [PENDING]';
+      });
+    }
+    var opts = Array.prototype.slice.call(r.turbo.options || []);
+    if (prev && opts.some(function (o) { return o.value === prev; })) r.turbo.value = prev;
+    else if (opts.some(function (o) { return o.value === DEFAULTS.turbo_id; })) r.turbo.value = DEFAULTS.turbo_id;
+    else if (opts.length) r.turbo.value = opts[0].value;
+    return r.turbo.value !== prev;
+  }
+
   function populateCatalogSelects(r, cat) {
     clearNode(r.example);
     r.example.appendChild(el('option', '', { value: '' }, 'Custom / Draft Build'));
     (cat.examples || []).forEach(function (ex) { r.example.appendChild(el('option', '', { value: ex.id }, ex.label + ' (' + ex.compatibility_tier + ')')); });
-    [r.block, r.head, r.transaxle, r.fuel, r.injector, r.turbo].forEach(clearNode);
+    [r.block, r.head, r.transaxle, r.fuel, r.injector].forEach(clearNode);
     var byId = function (x) { return x.id; }, injs = cat.injectors || [];
     var groups = [
       [r.block, 'K-Block Family (2.2L / 2.5L)', (cat.blocks || []).filter(function (b) { return b.block_family === 'K_BLOCK'; }), function (b) { return b.label; }],
@@ -93,12 +119,7 @@
       [r.injector, 'Unspecified Impedance', injs.filter(function (i) { return i.impedance_ohm == null; }), function (i) { return i.label + ' (' + i.rated_flow_lb_hr + ' lb/hr)'; }]
     ];
     groups.forEach(function (g) { addOptGroup(g[0], g[1], g[2], byId, g[3]); });
-    var cal = Object.create(null), pending = [];
-    (cat.turbos || []).forEach(function (t) { if (t.calibration_pending) pending.push(t); else (cal[t.company || 'Other'] = cal[t.company || 'Other'] || []).push(t); });
-    Object.keys(cal).sort().forEach(function (comp) {
-      addOptGroup(r.turbo, comp + ' — Calibrated (' + cal[comp].length + ')', cal[comp], byId, function (t) { return (t.family && t.family !== 'Uncategorized' ? t.family + ' · ' : '') + t.product_name; });
-    });
-    addOptGroup(r.turbo, 'Calibration Pending Stubs (' + pending.length + ')', pending, byId, function (t) { return (t.company || 'Stub') + ' — ' + t.product_name + ' [PENDING]'; });
+    populateTurboOptions(r, cat);
   }
 
   function makeField(id, labelTxt, control, hintTxt) {
@@ -132,6 +153,11 @@
       var f = makeField(nf[1], nf[2], inp, nf[6]); refs[nf[0]] = inp; refs.errs[nf[1]] = f.err; bGrid.appendChild(f.wrap);
     });
     form.appendChild(bGrid);
+    var stubRow = el('div', 'la-gate-row'), stubLeft = el('div', 'la-provenance-row');
+    refs.pendingTurbosChk = el('input', '', { id: 'vehicle-show-pending-turbos', type: 'checkbox' });
+    stubLeft.appendChild(refs.pendingTurbosChk);
+    stubLeft.appendChild(el('label', 'va-field-label', { for: 'vehicle-show-pending-turbos' }, 'Show uncalibrated stubs'));
+    stubRow.appendChild(stubLeft); form.appendChild(stubRow);
     var telRow = el('div', 'la-gate-row'), telLeft = el('div', 'la-provenance-row');
     refs.overlayChk = el('input', '', { id: 'vehicle-overlay-telemetry', type: 'checkbox' });
     telLeft.appendChild(refs.overlayChk);
@@ -169,6 +195,7 @@
     r.head.value = vals.head_id || DEFAULTS.head_id; r.transaxle.value = vals.transaxle_id || DEFAULTS.transaxle_id;
     r.fuel.value = vals.fuel_id || DEFAULTS.fuel_id; r.injector.value = vals.injector_id || '';
     r.turbo.value = aliases[vals.turbo_id] || vals.turbo_id || DEFAULTS.turbo_id;
+    if (!r.turbo.value) r.turbo.value = DEFAULTS.turbo_id;
     NUM_FIELDS.forEach(function (nf) { r[nf[0]].value = String(vals[nf[0]]); });
   }
 
@@ -215,19 +242,26 @@
   }
 
   function syncTelemetryOverlay(ctx) {
-    var r = state.refs;
-    if (!state.overlayTelemetry) { state.telemetryPoints = []; r.telNote.textContent = 'Off'; return Promise.resolve(); }
+    var r = state.refs, oseq = ++state.overlaySeq;
+    if (!state.overlayTelemetry) { state.telemetryPoints = []; r.telNote.textContent = 'Off'; return Promise.resolve(oseq); }
     var sid = resolveSessionId(ctx), findSid = sid ? Promise.resolve(sid) : apiJson('/api/telemetry/sessions?limit=20').then(function (res) {
+      if (oseq !== state.overlaySeq || !state.overlayTelemetry) return null;
       return (res.sessions && res.sessions[0] && res.sessions[0].session_id) ? String(res.sessions[0].session_id) : '';
     });
     r.telNote.textContent = 'Loading session…';
     return findSid.then(function (chosen) {
-      if (!chosen) { state.telemetryPoints = []; r.telNote.textContent = 'No telemetry sessions in lake'; return null; }
+      if (oseq !== state.overlaySeq || !state.overlayTelemetry) return null;
+      if (!chosen) { state.telemetryPoints = []; r.telNote.textContent = 'No telemetry sessions in lake'; return oseq; }
       return apiJson('/api/telemetry/session/' + encodeURIComponent(chosen) + '?limit=1200').then(function (data) {
+        if (oseq !== state.overlaySeq || !state.overlayTelemetry) return null;
         state.telemetryPoints = extractTelemetryPoints(data.series);
         r.telNote.textContent = 'Session ' + chosen + ' (' + state.telemetryPoints.length + ' pts)';
+        return oseq;
       });
-    }).catch(function (err) { state.telemetryPoints = []; r.telNote.textContent = 'Overlay failed: ' + err.message; });
+    }).catch(function (err) {
+      if (oseq !== state.overlaySeq || !state.overlayTelemetry) return null;
+      state.telemetryPoints = []; r.telNote.textContent = 'Overlay failed: ' + err.message; return oseq;
+    });
   }
 
   function renderVerdict(res) {
@@ -266,17 +300,16 @@
     var peakPt = opLine.reduce(function (b, p) { return (!b || Number(p.flow_lb_min) > Number(b.flow_lb_min)) ? p : b; }, null);
     var peakPr = opLine.reduce(function (m, p) { return Math.max(m, Number(p.pressure_ratio || 0)); }, 0);
     var duty = Number(fsum.estimated_duty_cycle_pct || 0), dutyState = duty > 100 ? 'crit' : (duty > 85 ? 'warn' : null);
-    var peakAct = peakPt ? Number(peakPt.actual_flow_lb_min || peakPt.flow_lb_min || 0) : Number(fsum.peak_airflow_lb_min || 0);
-    var bsfc = 0.55 * (11.6 / Math.max(1, Number(fsum.wot_target_afr || 11.6))), estHp = Math.round(peakAct * 9.4);
+    var hpTxt = '~' + fmt(fsum.estimated_peak_hp, 0) + ' HP';
     var matchTxt = bat.exact_preset_match ? ('Exact: ' + ((bat.nearest_preset && bat.nearest_preset.label) || bat.exact_preset_match))
       : (bat.nearest_preset ? ('Near: ' + (bat.nearest_preset.label || bat.nearest_preset.preset_id)) : 'Custom Curve');
     var tiles = [
-      ['Effective Flow @ ' + fmt(fs.base_fuel_pressure_psi, 1) + ' PSI', fmt(fs.declared_effective_flow_lb_hr, 2) + ' lb/hr', '4x total ' + fmt(fsum.total_injector_capacity_lb_hr, 1) + ' lb/hr · SG ' + fmt(fs.specific_gravity, 3), null],
-      ['Base @ ' + fmt(fs.rated_injector_pressure_psi, 1) + ' PSI', fmt(fs.rated_injector_flow_lb_hr, 1) + ' lb/hr', '~' + Math.round(Number(fs.rated_injector_flow_lb_hr || 0) * 10.5) + ' cc/min rated', null],
+      ['Effective Flow @ ' + fmt(fs.base_fuel_pressure_psi, 1) + ' PSI', fmt(fs.declared_effective_flow_lb_hr, 2) + ' lb/hr', fmt(fsum.effective_flow_cc_min, 0) + ' cc/min eff. · 4x ' + fmt(fsum.total_injector_capacity_lb_hr, 1) + ' lb/hr', null],
+      ['Base @ ' + fmt(fs.rated_injector_pressure_psi, 1) + ' PSI', fmt(fs.rated_injector_flow_lb_hr, 1) + ' lb/hr', fmt(fsum.rated_flow_cc_min, 0) + ' cc/min rated', null],
       ['BatOffset Match', matchTxt, 'Knee ' + fmt(bat.short_pulse_knee_ms, 2) + ' ms · Linear ' + fmt(bat.min_linear_pw_ms, 2) + ' ms', null],
       ['Peak Demand lb/min', fmt(fsum.peak_airflow_lb_min, 2) + ' lb/min', 'Fuel ' + fmt(fsum.peak_fuel_required_lb_hr, 1) + ' lb/hr @ ' + fmt(fsum.wot_target_afr, 1) + ' AFR', null],
       ['Peak PR / 1', fmt(peakPr, 2), peakPt ? ('MAP ' + fmt(peakPt.manifold_kpa, 1) + ' kPa · IC ' + fmt(peakPt.intercooler_outlet_c, 1) + ' °C') : '--', null],
-      [dutyState ? 'Injector Duty Warning' : 'Peak Estimated HP', dutyState ? (fmt(duty, 1) + '% Duty') : ('~' + estHp + ' HP'), (dutyState ? ('~' + estHp + ' HP est. · ') : '') + 'BSFC ' + fmt(bsfc, 2) + ' · ' + fmt(duty, 1) + '% duty', dutyState]
+      [dutyState ? 'Injector Duty Warning' : 'Peak Estimated HP', dutyState ? (fmt(duty, 1) + '% Duty') : hpTxt, (dutyState ? (hpTxt + ' est. · ') : '') + 'BSFC ' + fmt(fsum.bsfc_lb_hp_hr, 3) + ' · ' + fmt(duty, 1) + '% duty', dutyState]
     ];
     tiles.forEach(function (t) {
       var card = el('div', 'va-kpi-card', t[3] ? { 'data-state': t[3] } : null);
@@ -344,8 +377,13 @@
     });
     [r.transaxle, r.fuel, r.injector, r.turbo].forEach(function (s) { s.addEventListener('change', function () { scheduleEvaluate(0); }); });
     NUM_FIELDS.forEach(function (nf) { r[nf[0]].addEventListener('input', function () { scheduleEvaluate(180); }); r[nf[0]].addEventListener('change', function () { scheduleEvaluate(0); }); });
-    r.overlayChk.addEventListener('change', function () { state.overlayTelemetry = Boolean(r.overlayChk.checked); syncTelemetryOverlay().then(function () { scheduleEvaluate(0); }); });
-    r.resetBtn.addEventListener('click', function () { setFormValues(DEFAULTS); state.overlayTelemetry = false; r.overlayChk.checked = false; syncTelemetryOverlay().then(function () { scheduleEvaluate(0); }); });
+    r.pendingTurbosChk.addEventListener('change', function () { state.showPendingTurbos = Boolean(r.pendingTurbosChk.checked); if (populateTurboOptions(r, state.catalog)) scheduleEvaluate(0); });
+    r.overlayChk.addEventListener('change', function () { state.overlayTelemetry = Boolean(r.overlayChk.checked); if (!state.overlayTelemetry) ++state.overlaySeq; syncOverlayAndEvaluate(); });
+    r.resetBtn.addEventListener('click', function () { setFormValues(DEFAULTS); state.overlayTelemetry = false; r.overlayChk.checked = false; ++state.overlaySeq; syncOverlayAndEvaluate(); });
+  }
+
+  function syncOverlayAndEvaluate(ctx) {
+    return syncTelemetryOverlay(ctx).then(function (seq) { if (seq !== null && seq === state.overlaySeq) scheduleEvaluate(0); });
   }
 
   function loadCatalogAndInit() {
@@ -363,14 +401,15 @@
     var panel = (panelOrCtx && panelOrCtx.nodeType === 1) ? panelOrCtx : (ctx.panel || document.getElementById('panel-vehicle'));
     if (!panel) return;
     state.ctx = ctx;
-    if (state.mounted && state.panel === panel) { if (state.overlayTelemetry) syncTelemetryOverlay(ctx).then(function () { scheduleEvaluate(0); }); return; }
+    if (state.mounted && state.panel === panel) { if (state.overlayTelemetry) syncOverlayAndEvaluate(ctx); return; }
     state.panel = panel; state.mounted = true; buildPanelDom(panel); bindEvents(); loadCatalogAndInit();
   }
 
   function onActivate(ctx) { mountView(ctx && ctx.panel ? ctx.panel : document.getElementById('panel-vehicle'), ctx); }
   function onSessionChange(sessionId, ctx) {
     if (!state.mounted) return; if (ctx) state.ctx = ctx;
-    if (state.overlayTelemetry) syncTelemetryOverlay(ctx || { sessionId: sessionId }).then(function () { scheduleEvaluate(0); });
+    ++state.overlaySeq;
+    if (state.overlayTelemetry) syncOverlayAndEvaluate(ctx || { sessionId: sessionId });
   }
 
   mountView.id = VIEW_ID; mountView.mount = mountView; mountView.init = mountView; mountView.render = mountView;

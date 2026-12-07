@@ -61,13 +61,13 @@ Across all five tabs, the top bar keeps your context steady:
 
 ### 1. Drives & Load Cells (`WF-02` + `WF-03`)
 
-- **What you see**: Vehicle, session, comparison-session, and run-kind filters at the top; KPI tiles (`Peak RPM`, `Peak MAP`, `Peak Boost`, `Max Knock`, `Quarantined Rows`, `Min Batt V`); an **`Import Drive Log`** button; a synchronized telemetry strip chart with **`Prev`** / **`Next`** frame steppers and a **`Bookmark Frame`** (**`Space`**) action; an active-frame channel readout (`RPM`, `MAP`, `Boost`, `TPS`, `AFR`, `Spark`, `PW`, `ACT`, `CTS`, `Batt`, `Knock`); a session bookmarks list; an interactive `16x16` (`250 RPM x 10 kPa`) load-cell grid with inspector panel; and an inline **ROM Manifest Watchlist** table.
+- **What you see**: Vehicle, session, comparison-session, and run-kind filters at the top (consistently filtering both session dropdowns and the matrix); KPI tiles (`Peak RPM`, `Peak MAP`, `Peak Boost`, `Max Knock`, `Quarantined Rows`, `Min Batt V`) driven by the selected vehicle's compiled rev/overboost limits; an **`Import Drive Log`** button; a synchronized telemetry strip chart overlaying dashed comparison traces with a Baseline-vs-Compare legend and **`Prev`** / **`Next`** frame steppers plus **`Bookmark Frame`** (**`Space`**); a side-by-side active-frame channel readout comparing Baseline vs. Compare frames; a session bookmarks list; an interactive `16x16` (`250 RPM x 10 kPa`) load-cell grid with inspector panel; and an inline **ROM Manifest Watchlist** table.
 - **What you click, type, compare, and decide**:
   1. Click **`Import Log`** (top bar) or **`Import Drive Log`** (tab header), choose your vehicle ID and run kind, and pick a `.csv`, `.txt`, `.jsonl`, or `.dlg` log. GPS columns are stripped on import before telemetry chunks enter the bench.
-  2. Pick a base session and an optional comparison session (or switch between live drives, single-log replays, and sweep runs) to see `Delta AFR` cell differences across the `16x16` matrix.
+  2. Pick a base session, an optional comparison session, or run-kind filters to overlay aligned dashed comparison traces across all strip channels, compare frame values side by side, and inspect `Delta AFR` differences across the `16x16` matrix.
   3. Drag the scrubber or click **`Prev`** / **`Next`** to step frame by frame through a spool or knock event. Press **`Space`** (outside text inputs/dialogs) or click **`Bookmark Frame`**, type an observation note, and pick a severity to save the operating point to **Tuning Issues**.
   4. Check the **ROM Manifest Watchlist** to confirm which channels are live versus **`Not in Watchlist (null)`**, then click any populated `250 RPM x 10 kPa` cell to compare sample counts, knock totals, and linked issues.
-  5. Click **`Export GPS-Stripped Fixture`** when you want a clean pull slice ready for **`/test-drill`** or **Sim & Staging**.
+  5. Click **`Export GPS-Stripped Fixture`** when you want a clean pull slice registered for immediate selection in **`/test-drill`** or **Sim & Staging**.
 - **Handing off to `/employ`**: Click **`Copy Session Brief`** (or top-bar **`Copy Agent Brief`**) for a full-pull summary, or select a populated cell and click **`Copy Cell Brief`** to focus **`/employ`** on that exact RPM/MAP bin.
 - **Empty-bench & safety-blocked feedback**:
   - *No telemetry yet or none for the selected car*: The screen displays **`Empty Telemetry Lake`** or **`No Telemetry Sessions Loaded`** with a direct **`Import Drive Log`** button and CLI watch/ingest hints.
@@ -90,9 +90,9 @@ Across all five tabs, the top bar keeps your context steady:
 
 ### 3. Sim & Staging (`WF-04`)
 
-- **What you see**: A two-column safety cockpit showing **`Completed Sim & Sweep Runs`** and **`Stimulus-Slice Parity Replay`** on the left, and the **`Staged Candidates Pen`** on the right with each build's bit-exact twin parity status, controller timing gate result, interrupt vector integrity, and 6-check safety gate matrix.
+- **What you see**: A two-column safety cockpit showing **`Completed Sim & Sweep Runs`** and **`Stimulus-Slice Parity Replay`** (with dynamic fixture discovery across tracked `.csv`/`.dlg`/`.json` slices and Tab 1 `workbench_exports/` pull clips, **Target Vehicle**, **Calibration Build**, and **`Record run to history`** selectors) on the left, and the **`Staged Candidates Pen`** on the right with each build's bit-exact twin parity status, controller timing gate result, interrupt vector integrity, and 6-check safety gate matrix.
 - **What you click, type, compare, and decide**:
-  1. Choose a preset or exported GPS-stripped slice in **`Stimulus-Slice Parity Replay`** and click **`Replay slice`** to verify bit-exact agreement between the readable twin and the machine-code simulator.
+  1. Choose a tracked preset or Tab 1 exported GPS-stripped pull clip, pick your **Target Vehicle** and **Calibration Build** (`STOCK` or any staged candidate), toggle **`Record run to history`**, and click **`Replay slice`** to verify bit-exact agreement between the readable twin and the machine-code simulator and refresh **`Completed Sim & Sweep Runs`** automatically when recorded.
   2. Select a run in **`Completed Sim & Sweep Runs`** or pick a candidate in **`Staged Candidates Pen`** to review all 6 safety checks: (1) image size and checksum integrity, (2) interrupt vector table integrity, (3) passes the controller timing gate, (4) zero-difference twin parity, (5) mechanical RPM/boost clamp ceilings and sweep overflow checks, and (6) drivetrain compatibility plus physical Pin 11 / deadbolt protections.
   3. Decide whether the candidate is ready for hardware: only when every check is green does the panel reveal **`SAFETY GATE PASS — HUMAN BENCH CHECKLIST READY`**, walk you through the **60-way Pin 11 continuity check** and bank checks, and enable **`Copy Bench Command`** for manual EPROM programming.
 - **Handing off to `/employ`**: Selecting a candidate scopes **`Copy Build Brief`** (and top-bar **`Copy Agent Brief`**) to that build's parity, timing gate, and safety-check status for review in **`/employ`** or follow-up sweeps in **`/test-drill`**.
@@ -103,14 +103,14 @@ Across all five tabs, the top bar keeps your context steady:
 
 ### 4. Vehicle & TurboCalc (`WF-06`)
 
-- **What you see**: A split drivetrain and compressor workbench with grouped selectors (`Engine Block`, `Cylinder Head`, `Transaxle`, `Fuel Grade`, `Injector Preset`, `Turbocharger`), quick actions (**`Load Example Profile`**, **`Overlay active session telemetry`**, **`Evaluate Build`**, **`Reset Draft`**), a 3-tier Mopar drivetrain compatibility banner, fuel/injector flow comparisons, and an interactive compressor map (`Pressure Ratio` vs. `Corrected Airflow`) showing efficiency islands, surge line, and choke boundary.
+- **What you see**: A split drivetrain and compressor workbench with grouped selectors (`Engine Block`, `Cylinder Head`, `Transaxle`, `Fuel Grade`, `Injector Preset`, calibrated-by-default `Turbocharger` with an opt-in **`Show uncalibrated stubs`** toggle), quick actions (**`Load Example Profile`**, **`Overlay active session telemetry`**, **`Evaluate Build`**, **`Reset Draft`**), a 3-tier Mopar drivetrain compatibility banner, backend-derived fuel/injector flow (`cc/min` via specific gravity, `BSFC`, and estimated peak horsepower), and an interactive compressor map (`Pressure Ratio` vs. `Corrected Airflow`) showing efficiency islands, surge line, and choke boundary.
 - **What you click, type, compare, and decide**:
-  1. Click **`Load Example Profile`** to inspect a baseline car or pick your own `Engine Block`, `Cylinder Head`, `Transaxle`, `Fuel Grade`, `Injector Preset`, and `Turbocharger`, then click **`Evaluate Build`** (or **`Reset Draft`** to start clean).
+  1. Click **`Load Example Profile`** to inspect a baseline car or pick your own `Engine Block`, `Cylinder Head`, `Transaxle`, `Fuel Grade`, `Injector Preset`, and calibrated `Turbocharger` (optionally toggling **`Show uncalibrated stubs`** for maintainer inspection), then click **`Evaluate Build`** (or **`Reset Draft`** to start clean).
   2. Read the instant 3-tier compatibility verdict before planning any swap or tune:
      - **`Bolt-On Native`** (nominal): Verified factory-compatible `2.2L`/`2.5L` K-block and `8V` or `Turbo III`/`Chrysler TC` `16V` combinations with fastener and gasket notes.
      - **`Hybrid Machining Required`** (amber advisory): Hybrid builds such as `2.2L`/`2.5L` K-blocks with `Neon ECC 2.0L` or `2.4L EDZ`/SRT-4 `16V` heads (or full `2.4L EDZ` swaps), displaying the **7-item Swap Advisory Checklist** (deck passage plugging, external oil feed/drainback, bolt/stud sleeves, custom timing tensioner, piston valve reliefs, crank/cam trigger sync, and cam-peak rotation orientation).
      - **`Incompatible`** (crimson block): Mechanically or thermally invalid combinations (such as `8V` SOHC or K-car `16V` heads on a `2.4L EDZ` block).
-  3. Toggle **`Overlay active session telemetry`** and switch fuel grades (`93 E10` vs. `E85`) or injector presets to see whether live drive points clear surge, choke, and injector duty limits on the compressor map.
+  3. Toggle **`Overlay active session telemetry`** and switch fuel grades (`93 E10` vs. `E85`) or injector presets to inspect backend-calculated `BSFC`, specific-gravity volumetric flow (`cc/min`), estimated peak HP, and live surge/choke margin on the compressor map.
 - **Handing off to `/employ`**: Use top-bar **`Copy Agent Brief`** to pass your active vehicle profile, swap advisory state, fuel/injector sizing, and compressor operating points into **`/employ`**.
 - **Empty-bench & safety-blocked feedback**:
   - *Incompatible combination*: Displays **`Incompatible`** in crimson and blocks profile compilation so unsafe mechanical pairings cannot advance to calibration.
@@ -133,11 +133,11 @@ Across all five tabs, the top bar keeps your context steady:
 
 ### 6. Progressive Guide Reader (`WF-01` — GitHub Pages & Offline Guide)
 
-- **What you see**: The rebuilt **6-chapter progressive guide** published on GitHub Pages at `https://turbo-mopar.github.io/logic-aide/` and bundled locally at `docs/showcase/` for zero-network garage use. Each chapter builds progressively from **Overview**, to **Core Concepts**, **Use Cases**, **Workflows**, **Getting Started with Claude Code**, and **Architecture & Specs**.
+- **What you see**: The rebuilt **6-chapter progressive guide** published on GitHub Pages at `https://turbo-mopar.github.io/logic-aide/` and bundled locally at `docs/showcase/` for zero-network garage use. Each chapter builds progressively from **Overview**, to **Core Concepts**, **Use Cases**, **Workflows**, **Getting Started with Claude Code**, and **Architecture & Specs**, powered by real build-time TurboCalc v5 data (`turbocalc_data.js`).
 - **What you click, type, compare, and decide**:
   1. Step through the 6 chapters in order using the **Next Chapter** progression buttons at the bottom of each page, or jump directly from the left chapter rail.
   2. Switch between **`Sunlight High-Contrast`** and **`Garage Dark`** right inside the guide to match your shop or screen lighting.
-  3. Inspect the 3 progressive concept diagrams, run the interactive Drivetrain & Thermo preview, and copy starter `uv run logicaide ...` commands straight into your terminal.
+  3. Inspect the 3 progressive concept diagrams, adjust block, head, transaxle, fuel, **Turbocharger (TurboCalc v5)**, and **Boost Target / psi** in Chapter 4's Interactive Drivetrain & Thermo Checker to update real gearing (`mph` & `km/h`), interpolated compressor efficiency, outlet temperature `T2`, manifold charge temp `T3`, and the plotted airflow trajectory on the calibrated compressor map.
 - **Fallback behavior**: If JavaScript is disabled or you open `docs/showcase/` offline without network access, all 6 chapters remain readable sequentially with clean system typography and scrollable schematics.
 
 ---
