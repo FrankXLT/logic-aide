@@ -108,12 +108,12 @@ def _register_brief_commands(main_group: click.Group) -> None:
     @click.option("--format", "output_format", type=click.Choice(["markdown", "json"], case_sensitive=False), default="markdown", show_default=True)
     @click.option("--json", "as_json", is_flag=True, help="Emit brief as JSON.")
     def brief_build(build_id: str, db_path: Path, staging_root: Path, output_format: str, as_json: bool) -> None:
-        """Generate a Hardware-Deadbolt-enforced Agent Brief for a staged candidate build."""
+        """Generate a Read-Only ECU Protection Agent Brief for a staged candidate ROM build."""
         _emit_brief(lambda: build_candidate_build_brief(build_id, db_path=db_path, staging_root=staging_root), as_json, output_format)
 
 
 def _register_readiness_command(main_group: click.Group) -> None:
-    @main_group.command(name="readiness", help="Check readiness across catalog, telemetry lake, ROM manifests, and heritage RAG.")
+    @main_group.command(name="readiness", help="Check readiness across catalog, saved drive logs, ROM manifests, and heritage RAG.")
     @click.option("--db-path", type=click.Path(path_type=Path), default=DEFAULT_CATALOG_DB, show_default=True)
     @click.option("--lake-dir", type=click.Path(path_type=Path), default=DEFAULT_LAKE_DIR, show_default=True)
     @click.option("--rom-catalog", "rom_catalog_path", type=click.Path(path_type=Path), default=DEFAULT_CATALOG_PATH, show_default=True)
@@ -130,7 +130,7 @@ def _register_readiness_command(main_group: click.Group) -> None:
         heritage_db_path: Path, knowledge_dir: Path, wiki_dir: Path,
         auto_rebuild: bool, verify_frontmatter: bool, strict: bool, as_json: bool,
     ) -> None:
-        """Inspect catalog, telemetry lake, ROM manifests, and heritage index readiness."""
+        """Inspect catalog, saved drive logs, ROM manifests, and heritage index readiness."""
         try:
             report = check_workbench_readiness(
                 db_path=db_path, lake_dir=lake_dir, rom_catalog_path=rom_catalog_path,

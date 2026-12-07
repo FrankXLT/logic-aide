@@ -16,7 +16,7 @@ tags: ["ecu", "logic-module", "smec", "sbec", "sbec-ii", "6803", "68hc11", "pin-
 Chrysler `2.2L` / `2.5L` K-platform turbo and naturally aspirated engine controllers evolved across three core hardware generations—from two-box `6803` Logic/Power Modules to dual-board `68HC11` SMECs and single-board `68HC11` SBEC / SBEC-II units—with `SBEC-II` (`1994–1995` DOHC `2.0L ECC` / `2.4L EDZ` Wave C extensions) continuing the `60-way` architecture.
 
 > [!CAUTION]
-> **Hardware Deadbolt & `Pin 11` Cross-Plug Gate**: Although `1988–1989` SMEC and `1990–1993+` SBEC/SBEC-II share a keyed `60-way` connector, `Pin 11` is factory blank/bootstrap-capable on SMEC harnesses and grounded (`Z12 16BK/TN` Power Ground) on SBEC/SBEC-II harnesses. Always execute the [Pin 11 Safety Matrix](pin-11-safety-matrix.md) DMM check before energizing or swapping hardware.
+> **Read-Only ECU Protection & `Pin 11` Cross-Plug Gate**: Although `1988–1989` SMEC and `1990–1993+` SBEC/SBEC-II share a keyed `60-way` connector, `Pin 11` is factory blank/bootstrap-capable on SMEC harnesses and grounded (`Z12 16BK/TN` Power Ground) on SBEC/SBEC-II harnesses. Always execute the [Pin 11 Safety Matrix](pin-11-safety-matrix.md) DMM check before energizing or swapping hardware.
 
 ## Controller Generation Comparison Matrix
 

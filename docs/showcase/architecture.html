@@ -9,6 +9,7 @@
   <title>Architecture &amp; Specs — LogicAIDE Progressive Documentation Guide</title>
   <link rel="stylesheet" href="showcase.css" />
   <script src="showcase.js" defer></script>
+  <script src="diagrams_flows.js" defer></script>
   <script src="diagrams.js" defer></script>
 </head>
 <body>
@@ -21,7 +22,7 @@
       </button>
       <a class="topbar-brand" href="index.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <rect x="6" y="6" width="12" height="12" rx="2"/>
+          <path d="M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>
           <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>
         </svg>
         <span>LogicAIDE</span>
@@ -29,7 +30,7 @@
       </a>
     </div>
     <div class="topbar-right">
-      <span class="va-pill" data-variant="status" data-state="nominal">Deadbolt Armed</span>
+      <a class="topbar-btn topbar-repo-link" href="https://github.com/turbo-mopar/logic-aide" target="_blank" rel="noopener noreferrer" aria-label="LogicAIDE GitHub repository"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
       <button type="button" id="theme-toggle" class="topbar-btn" aria-pressed="false" aria-label="Switch to Garage Dark theme">
         <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4"/>
@@ -56,12 +57,12 @@
           <button type="button" id="drawer-close" class="topbar-btn rail-close-btn" aria-label="Close chapter navigation">Close</button>
         </div>
         <nav class="rail-nav" aria-label="Chapters">
-          <a class="rail-link" href="index.html"><span>01. Overview</span><span class="va-meta-inline">L1</span></a>
-          <a class="rail-link" href="concepts.html"><span>02. Core Concepts</span><span class="va-meta-inline">L2</span></a>
-          <a class="rail-link" href="use-cases.html"><span>03. Use Cases</span><span class="va-meta-inline">L3</span></a>
-          <a class="rail-link" href="workflows.html"><span>04. Workflows</span><span class="va-meta-inline">L4</span></a>
-          <a class="rail-link" href="getting-started.html"><span>05. Getting Started</span><span class="va-meta-inline">L5</span></a>
-          <a class="rail-link" href="architecture.html" aria-current="page"><span>06. Architecture &amp; Specs</span><span class="va-meta-inline">L6</span></a>
+          <a class="rail-link" href="index.html"><span>01. Overview</span></a>
+          <a class="rail-link" href="concepts.html"><span>02. Core Concepts</span></a>
+          <a class="rail-link" href="use-cases.html"><span>03. Use Cases</span></a>
+          <a class="rail-link" href="workflows.html"><span>04. Workflows</span></a>
+          <a class="rail-link" href="getting-started.html"><span>05. Getting Started</span></a>
+          <a class="rail-link" href="architecture.html" aria-current="page"><span>06. Architecture &amp; Specs</span></a>
         </nav>
         <div class="rail-divider">
           <div class="rail-meta">Org: turbo-mopar</div>
@@ -75,131 +76,128 @@
         <section class="hero-card" aria-labelledby="hero-title">
           <div class="hero-head">
             <div>
-              <span class="va-kicker">Layer 6 &amp; 7 · Physical Bridge &amp; Specs</span>
+              <span class="va-kicker">Physical Bridge &amp; Specs</span>
               <h1 id="hero-title" class="va-editorial-h1">Physical-World Bridge, Specifications &amp; Living Wiki</h1>
             </div>
             <span class="va-pill" data-variant="tag">Chapter 06 / 06</span>
           </div>
-          <p class="hero-lead">See how your driveway car, read-only cable, local browser bench, offline coding agent, and manual chip programmer connect across five trust enclaves—plus deep specs and wiki links.</p>
+          <p class="hero-lead">See how your driveway car, read-only cable, local browser bench, offline coding agent, and manual chip programmer connect across five safety boundaries—plus formal specifications and wiki links.</p>
         </section>
 
 <div class="panel-body">
   <section class="va-card" aria-labelledby="ch6-bridge-title">
     <div class="card-hdr">
-      <h2 id="ch6-bridge-title" class="card-title">Physical-World Bridge Across Five Trust Enclaves</h2>
-      <span class="va-pill" data-variant="tag">6-Layer Pipeline &middot; 5 Enclaves</span>
+      <h2 id="ch6-bridge-title" class="card-title">Physical-World Bridge Across Five Safety Boundaries</h2>
+      <span class="va-pill" data-variant="tag">6-Layer Pipeline &middot; 5 Safety Boundaries</span>
     </div>
-    <p>LogicAIDE bridges 1988&ndash;1993 Turbo Chrysler hardware to offline simulation and curated heritage evidence through a deterministic six-layer pipeline partitioned across five trust enclaves. Every stage keeps physical flashing isolated behind a human-only Hardware Deadbolt:</p>
+    <p>LogicAIDE bridges 1986&ndash;1993 Turbo Chrysler hardware to offline simulation and curated heritage evidence through a deterministic six-layer pipeline partitioned across five safety boundaries. Every stage keeps physical flashing isolated behind Read-Only ECU Protection (Manual Bench Burn Only):</p>
     <ul class="list-check">
       <li><strong>Driveway Car &amp; Read-Only Diagnostic Cable:</strong> Polls the <code>62.5 kbaud</code> SCI bus (<code>7812.5</code>-baud handshake stepping to <code>62,500</code>-baud polling) over an electrically isolated read-only link.</li>
       <li><strong>Local Browser Workbench &amp; Stores:</strong> <code>uv run logicaide workbench</code> serves the local browser cockpit over <code>127.0.0.1:8765</code> backed by SQLite catalogs, <code>30s</code> Zstd Parquet chunks (<code>data/drives/</code>), and <code>data/heritage_index.sqlite</code>.</li>
       <li><strong>Offline Claude Code Terminal (3 MCP Servers):</strong> Connects <code>/employ</code>, <code>/test-drill</code>, and <code>/develop</code> over <code>--stdio</code> JSON-RPC to <code>ecu-telemetry</code> (6 tools), <code>hc11-emulator</code> (6 tools), and <code>chrysler-heritage</code> (7 tools), sharing 100% logic with <code>uv run logicaide</code>.</li>
-      <li><strong>Manual Bench Chip Programmer (Human-Only):</strong> Air-gapped from all AI agents and automated scripts. Candidates stop in <code>staging/candidates/&lt;build_id&gt;/</code> until a human verifies 60-way Pin 11 continuity and burns the chip manually.</li>
+      <li><strong>Manual Bench Chip Burner (Human-Only):</strong> Air-gapped from all AI agents and automated scripts. Builds stop in the Candidate ROM Folder (<code>staging/candidates/&lt;build_id&gt;/</code>) until a human verifies 60-way Pin 11 continuity and burns the chip manually.</li>
     </ul>
   </section>
 
   <figure class="va-figure-card qe-figure" data-diagram="bridge-enclaves">
     <div class="va-figure-hdr qe-card-head">
-      <h2 class="qe-fig-title">End-to-End Physical Bridge Across Five Trust Enclaves</h2>
+      <h2 class="qe-fig-title">End-to-End Physical Bridge Across Five Safety Boundaries</h2>
       <span class="qe-fig-badges">
         <span class="va-pill" data-variant="tag">ARCHITECTURE</span>
-        <span class="va-pill" data-variant="status" data-state="nominal">Deadbolt Enforced</span>
+        <span class="va-pill" data-variant="status" data-state="nominal">Manual Bench Burn Only</span>
       </span>
     </div>
-    <div class="va-scroll-frame" data-overflow-end="false">
-      <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Physical-world bridge across five trust enclaves">
-        <svg class="qe-svg qe-svg-720" viewBox="0 0 780 180" role="img" aria-label="Five Trust Enclaves Physical-World Bridge">
-          <defs>
-            <marker id="ch6-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-primary)"/>
-            </marker>
-          </defs>
-          <rect x="10" y="24" width="136" height="118" rx="6" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="5,3"/>
-          <text x="78" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">1. HARDWARE</text>
-          <text x="78" y="64" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Car 60-Way + RO</text>
-          <text x="78" y="80" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">rom/inputs/ (RO)</text>
-          <text x="78" y="102" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--accent-focal)">Bench Flasher</text>
-          <text x="78" y="118" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Human-Only</text>
+    <div class="diagram-mount">
+      <svg class="qe-svg qe-svg-720" viewBox="0 0 780 180" role="img" aria-label="Five Safety Boundaries Physical-World Bridge">
+        <defs>
+          <marker id="ch6-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-primary)"/>
+          </marker>
+        </defs>
+        <rect x="10" y="24" width="136" height="118" rx="6" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <text x="78" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">1. CAR &amp; CHIPS</text>
+        <text x="78" y="64" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Car 60-Way + RO</text>
+        <text x="78" y="80" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">rom/inputs/ (RO)</text>
+        <text x="78" y="102" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--accent-focal)">Bench Burner</text>
+        <text x="78" y="118" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Human-Only</text>
 
-          <rect x="166" y="24" width="136" height="118" rx="6" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.4"/>
-          <text x="234" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">2. DATA LAKE</text>
-          <text x="234" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">62.5k SCI Poller</text>
-          <text x="234" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">30s Zstd Parquet</text>
-          <text x="234" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">SQLite Rollups</text>
+        <rect x="166" y="24" width="136" height="118" rx="6" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.4"/>
+        <text x="234" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">2. RO DATALOGS</text>
+        <text x="234" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">62.5k SCI Poller</text>
+        <text x="234" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">30s Zstd Parquet</text>
+        <text x="234" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">SQLite Rollups</text>
 
-          <rect x="322" y="24" width="136" height="118" rx="6" fill="var(--bg-card)" stroke="var(--accent-focal)" stroke-width="1.5"/>
-          <text x="390" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">3. TWIN &amp; SIM</text>
-          <text x="390" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Splayed 68HC11</text>
-          <text x="390" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">0-LSB Py Twin</text>
-          <text x="390" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Sobol (&lt; 11 ms)</text>
+        <rect x="322" y="24" width="136" height="118" rx="6" fill="var(--bg-card)" stroke="var(--accent-focal)" stroke-width="1.5"/>
+        <text x="390" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">3. LM SIMULATOR</text>
+        <text x="390" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Splayed 68HC11</text>
+        <text x="390" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">0-LSB Py Model</text>
+        <text x="390" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Sweeps (&lt; 11 ms)</text>
 
-          <rect x="478" y="24" width="136" height="118" rx="6" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.4"/>
-          <text x="546" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">4. KNOWLEDGE</text>
-          <text x="546" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">3-Tier Provenance</text>
-          <text x="546" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">29-Page Wiki</text>
-          <text x="546" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">FTS5 + vec RAG</text>
+        <rect x="478" y="24" width="136" height="118" rx="6" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.4"/>
+        <text x="546" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">4. REF LIBRARY</text>
+        <text x="546" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">3-Tier Provenance</text>
+        <text x="546" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">29-Page Wiki</text>
+        <text x="546" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">FTS5 + vec RAG</text>
 
-          <rect x="634" y="24" width="136" height="118" rx="6" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="5,3"/>
-          <text x="702" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">5. STAGING PEN</text>
-          <text x="702" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Browser Cockpit</text>
-          <text x="702" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">3 MCPs (19 Tools)</text>
-          <text x="702" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">6-Check Gate</text>
+        <rect x="634" y="24" width="136" height="118" rx="6" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <text x="702" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--text-primary)">5. CANDIDATE ROM</text>
+        <text x="702" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">Browser Bench</text>
+        <text x="702" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">3 MCPs (19 Tools)</text>
+        <text x="702" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">6-Check Gate</text>
 
-          <path d="M 146 83 L 164 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
-          <path d="M 302 83 L 320 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
-          <path d="M 458 83 L 476 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
-          <path d="M 614 83 L 632 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
-          <path d="M 702 142 L 702 164 L 78 164 L 78 144" fill="none" stroke="var(--accent-focal)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ch6-arr)"/>
-          <text x="390" y="159" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--accent-focal)">Human Audit + Pin 11 Check -&gt; Manual Bench Flash</text>
-        </svg>
-      </div>
-      <div class="va-scroll-cue" aria-hidden="true">Scroll &rarr;</div>
+        <path d="M 146 83 L 164 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
+        <path d="M 302 83 L 320 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
+        <path d="M 458 83 L 476 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
+        <path d="M 614 83 L 632 83" fill="none" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#ch6-arr)"/>
+        <path d="M 702 142 L 702 164 L 78 164 L 78 144" fill="none" stroke="var(--accent-focal)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ch6-arr)"/>
+        <text x="390" y="159" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--accent-focal)">Human Audit + Pin 11 Check -&gt; Manual Bench Burn</text>
+      </svg>
     </div>
     <noscript>
-      <p class="va-figure-caption">Fallback diagram flow: Enclave 1 (Driveway Car 62.5k RO SCI &amp; stock baselines) &rarr; Enclave 2 (SQLite + 30s Zstd Parquet lake) &rarr; Enclave 3 (68HC11 Twin &amp; &lt; 11 ms Sobol simulator) &rarr; Enclave 4 (29-page cleanroom Wiki &amp; hybrid RAG) &rarr; Enclave 5 (Browser workbench, 3 MCPs, 6-check staging pen) &rarr; Human-only manual bench programmer.</p>
+      <p>Bridge flow: 1. Car &amp; Stock Chips &rarr; 2. Read-Only Datalogs (SQLite + 30s Zstd Parquet) &rarr; 3. Logic Module Simulator (&lt; 11 ms) &rarr; 4. Factory &amp; Mopar Reference Library &rarr; 5. Candidate ROM Folder &amp; Manual Chip Burner.</p>
     </noscript>
-    <figcaption class="va-figure-caption">Read-only vehicle telemetry flows forward into the offline lake and twin; staged candidates pause in Enclave 5 until a human performs physical Pin 11 continuity verification and bench programming.</figcaption>
+    <figcaption class="va-figure-caption">Read-only vehicle telemetry flows forward into SQLite/Parquet datalogs and the Logic Module Simulator; candidate ROMs pause in the Candidate ROM Folder until a human performs Pin 11 continuity verification and manual bench burning.</figcaption>
   </figure>
 
   <section class="va-card" aria-labelledby="ch6-enclaves-title">
     <div class="card-hdr">
-      <h2 id="ch6-enclaves-title" class="card-title">Five Trust Enclaves</h2>
+      <h2 id="ch6-enclaves-title" class="card-title">Five Safety Boundaries</h2>
       <span class="va-pill" data-variant="tag">Write Boundaries</span>
     </div>
-    <div class="va-table-wrap" tabindex="0" role="region" aria-label="Five Trust Enclaves">
+    <div class="va-table-wrap" tabindex="0" role="region" aria-label="Five Safety Boundaries">
       <table class="booktabs">
         <thead>
           <tr>
-            <th scope="col">Enclave</th>
+            <th scope="col">Safety Boundary</th>
             <th scope="col">Scope</th>
             <th scope="col">Write Authority</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row">1. Hardware &amp; Baseline</th>
-            <td>Physical serial ports, bench flashers (<code>ostrich2</code>, <code>minipro</code>, <code>flash_ecu</code>), <code>rom/inputs/</code>, <code>rom/stock_baselines/</code></td>
-            <td><strong>Human-Only</strong> (AI strictly prohibited from writing or opening write ports)</td>
+            <th scope="row">1. Car and Stock Chips</th>
+            <td data-label="Scope">Physical serial ports, bench chip burners (<code>ostrich2</code>, <code>minipro</code>, <code>flash_ecu</code>), <code>rom/inputs/</code>, <code>rom/stock_baselines/</code></td>
+            <td data-label="Write Authority"><strong>Human-Only</strong> (Read-Only ECU Protection strictly blocks AI from opening write ports)</td>
           </tr>
           <tr>
-            <th scope="row">2. Telemetry &amp; Data Lake</th>
-            <td><code>data/drives/</code>, <code>load_cell_rollups</code>, <code>tuning_issues</code></td>
-            <td>Automated append and rollup; raw GPS stripped before fixture export</td>
+            <th scope="row">2. Read-Only Datalogs</th>
+            <td data-label="Scope"><code>data/drives/</code> (SQLite catalogs + <code>30s</code> Zstd Parquet), <code>load_cell_rollups</code>, <code>tuning_issues</code></td>
+            <td data-label="Write Authority">Automated append and rollup; raw GPS stripped before fixture export</td>
           </tr>
           <tr>
-            <th scope="row">3. Simulation &amp; Twin</th>
-            <td><code>rom/models/</code>, <code>rom/src/</code> splayed <code>.asm</code>, <code>src/logicaide/sim/</code></td>
-            <td>AI &amp; Human; gated by SHA-256 round-trip, 0-LSB twin parity, and <code>11 ms</code> ceiling</td>
+            <th scope="row">3. Logic Module Simulator</th>
+            <td data-label="Scope"><code>rom/models/</code>, <code>rom/src/</code> splayed <code>.asm</code>, <code>src/logicaide/sim/</code></td>
+            <td data-label="Write Authority">AI &amp; Human; gated by SHA-256 round-trip, 0-LSB Python Calibration Model parity, and <code>11 ms</code> ceiling</td>
           </tr>
           <tr>
-            <th scope="row">4. Cleanroom Knowledge</th>
-            <td><code>knowledge/</code> curated Markdown, <code>wiki/</code>, gitignored <code>data/heritage_raw/</code></td>
-            <td>Curated 3-tier provenance only; zero raw copyrighted FSM commits</td>
+            <th scope="row">4. Factory and Mopar Reference Library</th>
+            <td data-label="Scope"><code>knowledge/</code> curated Markdown, <code>wiki/</code>, gitignored <code>data/heritage_raw/</code></td>
+            <td data-label="Write Authority">Curated 3-tier provenance only; zero raw copyrighted FSM commits</td>
           </tr>
           <tr>
-            <th scope="row">5. Staging Pen &amp; Workbench</th>
-            <td><code>staging/candidates/&lt;build_id&gt;/</code>, local workbench, 3 offline MCPs</td>
-            <td>AI writes staged candidate artifacts and <code>REPORT.md</code>; Human executes final flash</td>
+            <th scope="row">5. Candidate ROM Folder and Manual Chip Burner</th>
+            <td data-label="Scope"><code>staging/candidates/&lt;build_id&gt;/</code>, local workbench, 3 offline MCPs</td>
+            <td data-label="Write Authority">AI writes candidate ROM artifacts and <code>REPORT.md</code>; Human performs Manual Bench Burn Only</td>
           </tr>
         </tbody>
       </table>
@@ -217,10 +215,10 @@
         <ul class="list-check">
           <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/DATA_MODEL_AND_MCP.md"><code>DATA_MODEL_AND_MCP.md</code></a> &mdash; SQLite/Parquet schemas, Agent Briefs, and 19-tool FastMCP contracts.</li>
           <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/VEHICLE_AND_TURBO_SPEC.md"><code>VEHICLE_AND_TURBO_SPEC.md</code></a> &mdash; Mopar 3-tier drivetrain matrix, BATOFF injectors, and compressor thermodynamics.</li>
-          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/ROM_TWIN_AND_SAFETY_SPEC.md"><code>ROM_TWIN_AND_SAFETY_SPEC.md</code></a> &mdash; 68HC11 splaying, Behavioral Twins, Sobol sweeps, and 6-check staging gate.</li>
+          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/ROM_TWIN_AND_SAFETY_SPEC.md"><code>ROM_TWIN_AND_SAFETY_SPEC.md</code></a> &mdash; 68HC11 splaying, Python Calibration Models, Sobol sweeps, and 6-check Candidate ROM gate.</li>
           <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/HERITAGE_RAG_AND_WIKI_SPEC.md"><code>HERITAGE_RAG_AND_WIKI_SPEC.md</code></a> &mdash; Web/PDF parsers, diagram review gate, chunking, embeddings, and RRF retrieval.</li>
           <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/docs/specs/UI_AND_VISUAL_CONTRACT.md"><code>UI_AND_VISUAL_CONTRACT.md</code></a> &mdash; Calm Cockpit workbench layout, dual themes, and responsive audit rules.</li>
-          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/ARCHITECTURE.md"><code>ARCHITECTURE.md</code></a> &mdash; Six-layer pipeline, five trust enclaves, and architectural invariant checklist.</li>
+          <li><a href="https://github.com/turbo-mopar/logic-aide/blob/main/ARCHITECTURE.md"><code>ARCHITECTURE.md</code></a> &mdash; Six-layer pipeline, five safety boundaries, and architectural invariant checklist.</li>
         </ul>
       </article>
       <article class="va-card">
@@ -243,7 +241,7 @@
 
     <footer id="site-footer" class="site-footer">
       <span>LogicAIDE · <a href="https://github.com/turbo-mopar/logic-aide">turbo-mopar/logic-aide</a> · <a href="https://turbo-mopar.github.io/logic-aide/">Live Guide</a></span>
-      <span>Human-Only Hardware Deadbolt · Zero Automated Flashing</span>
+      <span>Read-Only ECU Protection · Manual Bench Burn Only</span>
     </footer>
   </div>
 

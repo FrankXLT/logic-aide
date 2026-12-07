@@ -63,7 +63,7 @@ The `Turbo-Mopar (pre-2017 Wayback archive)` / `MPSciLink` (`MWM Engineering`) e
   - Add a **`2 A` inline fuse** on the incoming `+12 V` supply (no onboard fuse is fitted).
   - **Never apply `+12 V` to `ECU Tx` or `ECU Rx`** on the `MPSciLink` board; doing so destroys the `74HC04` logic inverter/buffer. Reversed `Tx`/`Rx` leads prevent communication.
   - Replace long `22 AWG` ground runs with a short **`18 AWG` chassis ground** at the board `Gnd` terminal to eliminate ground-offset voltage drop on auxiliary analog inputs.
-- **Storage & RTC Hygiene**: Use a **`4–16 GB` `FAT32` microSD card** for logs and Nextion sideloading, and install a **`CR1220` RTC battery** (setting the clock on first boot) so log filenames never inherit an invalid `Month = 0` timestamp. Verify Bluetooth link health via `MPScandroid -> MPSciLink Version` or `Miscellaneous -> Nextion Tasks -> Module Settings`. *(Historical `MPFlash` / BoostButton hardware notes remain outside LogicAIDE's read-only Hardware Deadbolt scope.)*
+- **Storage & RTC Hygiene**: Use a **`4–16 GB` `FAT32` microSD card** for logs and Nextion sideloading, and install a **`CR1220` RTC battery** (setting the clock on first boot) so log filenames never inherit an invalid `Month = 0` timestamp. Verify Bluetooth link health via `MPScandroid -> MPSciLink Version` or `Miscellaneous -> Nextion Tasks -> Module Settings`. *(Historical `MPFlash` / BoostButton hardware notes remain outside LogicAIDE's Read-Only ECU Protection scope.)*
 
 ## Related Pages
 

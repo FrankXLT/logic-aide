@@ -1,14 +1,14 @@
 # Security & Hardware Safety Policy (`SECURITY.md`)
 
-LogicAIDE operates on real 1988–1993 Turbo Chrysler engine controllers (`SMEC` and `SBEC`) capable of damaging engines, wiring harnesses, and laptops if misused. **Safety boundaries in this document are non-negotiable.**
+LogicAIDE operates on real 1986–1993 Turbo Chrysler engine controllers (`LM`, `SMEC`, and `SBEC`) capable of damaging engines, wiring harnesses, and laptops if misused. **Safety boundaries in this document are non-negotiable.**
 
 ---
 
-## 1. Strict Engine/ECU Hardware Deadbolt
+## 1. Read-Only ECU Protection & Manual Bench Burn Only
 
-- **Zero Automated Flashing**: AI agents and automated scripts are **strictly prohibited** from accessing physical vehicle serial ports (`/dev/ttyUSB*`, `/dev/ttyACM*`, `/dev/ttyS*`, `/dev/cu.*`, `COM*`), invoking `ostrich2`, `flash_ecu`, `boostbutton`, `mptun`, `minipro`, `xgpro`, `stm32flash`, or running SCI bootstrap loaders. (`pyserial` `loop://` offline unit tests run sequentially as a single process via `uv run pytest` without `-n 0` are permitted.)
+- **Zero Automated Flashing (`checks.hardware_deadbolt` / `HardwareDeadboltError` / `.claude/settings.json` rule keys)**: Software never writes to your diagnostic cable or runs a chip burner. AI agents and automated scripts are **strictly prohibited** from accessing physical vehicle serial ports (`/dev/ttyUSB*`, `/dev/ttyACM*`, `/dev/ttyS*`, `/dev/cu.*`, `COM*`), invoking `ostrich2`, `flash_ecu`, `boostbutton`, `mptun`, `minipro`, `xgpro`, `stm32flash`, or running SCI bootstrap loaders. (`pyserial` `loop://` offline unit tests run sequentially as a single process via `uv run pytest` without `-n 0` are permitted.)
 - **Read-Only, Manifest-Only Telemetry**: Automated telemetry tools may only *read* the `62.5 kbaud` SCI stream and must resolve `0xF2`/`0xF4` RAM offsets exclusively from `rom_manifest.json` (`No Verified Source Match` if unverified — never hardcoded across SMEC/SBEC IDs).
-- **Staging Pen Workflow**: All modified ROMs must be written exclusively to `staging/candidates/<build_id>/` alongside a `REPORT.md`, SHA-256 checksum, `$FFC0`–`$FFFF` vector proof, `< 11 ms` cycle proof, and Monte Carlo diff. Only a human operator may inspect those artifacts and copy/execute the manual flash command.
+- **Candidate ROM Folder Workflow**: All **Candidate ROM Builds** must be written exclusively to the **Candidate ROM Folder** (`staging/candidates/<build_id>/`) alongside a `REPORT.md`, SHA-256 checksum, `$FFC0`–`$FFFF` vector proof, `< 11 ms` cycle proof, and Monte Carlo diff. Only a human operator may inspect those artifacts and copy/execute the manual bench burn command on an EPROM programmer or Ostrich ROM emulator (**Manual Bench Burn Only**).
 
 ---
 
@@ -27,11 +27,11 @@ LogicAIDE operates on real 1988–1993 Turbo Chrysler engine controllers (`SMEC`
 
 ## 3. Mechanical & Calibration Safety Clamps
 
-Every candidate ROM staged for human review must enforce hard calibration safety boundaries:
+Every **Candidate ROM Build** staged for human review must enforce hard calibration safety boundaries:
 - **Wastegate & Overboost Fuel Cut**: Verify mechanical wastegate base pressure and ROM overboost fuel-cut thresholds (`MAP` ceiling bounded by `map_sensor_bar` saturation: `1-bar <= 105 kPa`, `2-bar <= 205 kPa`, `3-bar <= 315 kPa`) are intact and never silently disabled.
 - **8-Bit Rev-Limit Ceiling (`<= 8160 RPM`)**: SMEC/SBEC 8-bit RPM limits (`32 RPM/bit`) must never exceed `8160 RPM`.
-- **Spark Advance Clamps**: High-load/high-boost timing cells must remain bounded against knock-prone advance values; Python Twin & Sobol Monte Carlo sweeps check for signed/unsigned 8-bit overflow wrap (`0xFF -> 0x00`) that could flip retard into dangerous advance.
-- **8-Bit Carry & `$FFC0`–`$FFFF` Vectors**: The `firmware-safety-reviewer` gate must verify interrupt vectors and stack safety prior to staging sign-off.
+- **Spark Advance Clamps**: High-load/high-boost timing cells must remain bounded against knock-prone advance values; **Python Calibration Model** (`rom/models/*_twin.py`), **68HC11 ECU and EPROM Simulator**, & Sobol Monte Carlo sweeps check for signed/unsigned 8-bit overflow wrap (`0xFF -> 0x00`) that could flip retard into dangerous advance.
+- **8-Bit Carry & `$FFC0`–`$FFFF` Vectors**: The `firmware-safety-reviewer` gate must verify interrupt vectors and stack safety prior to **Candidate ROM Folder** sign-off.
 - **Mopar 3-Tier Drivetrain Guard**: Enforce `profiles/schema/vehicle_build.schema.json` across `4.00 in` (`101.6 mm`) bore-spacing blocks (`BOLT_ON_NATIVE`, `HYBRID_MACHINING_REQUIRED` swap checklist, and hard compilation blocks on `INCOMPATIBLE` pairings).
 
 ---
@@ -39,10 +39,10 @@ Every candidate ROM staged for human review must enforce hard calibration safety
 ## 4. Immutable Baselines & GPS Privacy
 
 - **Immutable Stock Baselines**: `rom/inputs/` and `rom/stock_baselines/` are strictly read-only to agents and build pipelines. Never overwrite, patch in place, or commit OEM `.bin` files.
-- **Mandatory GPS Privacy Stripping**: Raw latitude, longitude, and home/route metadata must be stripped from all telemetry slices before exporting into `tests/fixtures/` or `staging/candidates/`.
+- **Mandatory GPS Privacy Stripping**: Raw latitude, longitude, and home/route metadata must be stripped from all **Recorded Pull Clips** before exporting into `tests/fixtures/` or `staging/candidates/`.
 
 ---
 
 ## 5. Reporting Safety or Vulnerability Issues
 
-If you discover a bug in the 68HC11 parity check, checksum/vector validator, SCI dead-cell quarantine, or hardware safety guardrails, open an issue immediately and mark any affected candidate builds in `staging/candidates/` as **DO NOT FLASH**.
+If you discover a bug in the 68HC11 parity check, checksum/vector validator, SCI **Faulty or Unplugged Sensor Filter** (`dead_cell_quarantine`), or hardware safety guardrails, open an issue immediately and mark any affected **Candidate ROM Builds** in `staging/candidates/` as **DO NOT FLASH**.

@@ -52,11 +52,11 @@ CHAPTERS: tuple[ChapterSpec, ...] = (
         filename="index.html",
         fragment="ch1_overview.html",
         nav_label="Overview",
-        kicker="Layer 1 of 6 · Two-Minute Garage Summary",
+        kicker="Two-Minute Garage Summary",
         title="LogicAIDE: Safe Tuning for 1986–1993 Turbo Chryslers",
         lead=(
-            "Pair yourself at the garage bench with an optional offline coding agent behind a strict "
-            "Hardware Deadbolt—turning road logs into verified tunes without risking a daily driver."
+            "Pair yourself at the garage bench with an optional offline coding agent behind strict "
+            "Read-Only ECU Protection and Manual Bench Burn Only—turning road logs into verified tunes without risking a daily driver."
         ),
     ),
     ChapterSpec(
@@ -65,11 +65,11 @@ CHAPTERS: tuple[ChapterSpec, ...] = (
         filename="concepts.html",
         fragment="ch2_concepts.html",
         nav_label="Core Concepts",
-        kicker="Layer 2 of 6 · Everyday Building Blocks",
-        title="Core Concepts: From Logic Modules to the Staging Pen",
+        kicker="Everyday Building Blocks",
+        title="Core Concepts: From Logic Modules to Candidate ROM Builds",
         lead=(
             "Seven plain-language building blocks explain how factory engine computers, read-only "
-            "logging, load-cell grids, virtual twins, and verified heritage fit together."
+            "logging, load-cell grids, the Logic Module and Calibration Simulator, and verified heritage fit together."
         ),
     ),
     ChapterSpec(
@@ -78,7 +78,7 @@ CHAPTERS: tuple[ChapterSpec, ...] = (
         filename="use-cases.html",
         fragment="ch3_use_cases.html",
         nav_label="Use Cases",
-        kicker="Layer 3 of 6 · Real Garage Outcomes",
+        kicker="Real Garage Outcomes",
         title="Six Garage Stories: Real Goals Without Guesswork",
         lead=(
             "Follow six everyday tuning, upgrade, safety, and archiving goals—seeing who does what, "
@@ -91,7 +91,7 @@ CHAPTERS: tuple[ChapterSpec, ...] = (
         filename="workflows.html",
         fragment="ch4_workflows.html",
         nav_label="Workflows",
-        kicker="Layer 4 of 6 · What It Feels Like",
+        kicker="What It Feels Like",
         title="Workbench Tabs & Claude Code Chat Workflows",
         lead=(
             "Step through what you see, click, compare, and decide across the five browser workbench "
@@ -105,7 +105,7 @@ CHAPTERS: tuple[ChapterSpec, ...] = (
         filename="getting-started.html",
         fragment="ch5_getting_started.html",
         nav_label="Getting Started",
-        kicker="Layer 5 of 6 · First-Day Setup & Drills",
+        kicker="First-Day Setup & Drills",
         title="Getting Started & Claude Code First-Day Playbook",
         lead=(
             "Cold-clone commands for macOS, Linux, and Windows WSL2, switching cleanly from demo data "
@@ -118,11 +118,11 @@ CHAPTERS: tuple[ChapterSpec, ...] = (
         filename="architecture.html",
         fragment="ch6_architecture.html",
         nav_label="Architecture & Specs",
-        kicker="Layer 6 & 7 · Physical Bridge & Specs",
+        kicker="Physical Bridge & Specs",
         title="Physical-World Bridge, Specifications & Living Wiki",
         lead=(
             "See how your driveway car, read-only cable, local browser bench, offline coding agent, "
-            "and manual chip programmer connect across five trust enclaves—plus deep specs and wiki links."
+            "and manual chip programmer connect across five safety boundaries—plus formal specifications and wiki links."
         ),
     ),
 )
@@ -146,8 +146,7 @@ def _render_rail_links(active_idx: int) -> str:
         current_attr = ' aria-current="page"' if idx == active_idx else ""
         lines.append(
             f'          <a class="rail-link" href="{escape(ch.filename)}"{current_attr}>'
-            f'<span>{escape(ch.num)}. {escape(ch.nav_label)}</span>'
-            f'<span class="va-meta-inline">L{idx + 1}</span></a>'
+            f'<span>{escape(ch.num)}. {escape(ch.nav_label)}</span></a>'
         )
     return "\n".join(lines)
 
@@ -191,7 +190,7 @@ def _render_topbar_html() -> str:
       </button>
       <a class="topbar-brand" href="index.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <rect x="6" y="6" width="12" height="12" rx="2"/>
+          <path d="M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>
           <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>
         </svg>
         <span>LogicAIDE</span>
@@ -199,7 +198,7 @@ def _render_topbar_html() -> str:
       </a>
     </div>
     <div class="topbar-right">
-      <span class="va-pill" data-variant="status" data-state="nominal">Deadbolt Armed</span>
+      <a class="topbar-btn topbar-repo-link" href="{REPO_GITHUB_URL}" target="_blank" rel="noopener noreferrer" aria-label="LogicAIDE GitHub repository"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
       <button type="button" id="theme-toggle" class="topbar-btn" aria-pressed="false" aria-label="Switch to Garage Dark theme">
         <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4"/>
@@ -240,6 +239,7 @@ def render_page(idx: int) -> str:
   <title>{escape(page_title)}</title>
   <link rel="stylesheet" href="showcase.css" />
   <script src="showcase.js" defer></script>{turbocalc_data_tag}
+  <script src="diagrams_flows.js" defer></script>
   <script src="diagrams.js" defer></script>{drivetrain_tag}
 </head>
 <body>
@@ -287,7 +287,7 @@ def render_page(idx: int) -> str:
 
     <footer id="site-footer" class="site-footer">
       <span>LogicAIDE · <a href="{REPO_GITHUB_URL}">turbo-mopar/logic-aide</a> · <a href="{PAGES_URL}">Live Guide</a></span>
-      <span>Human-Only Hardware Deadbolt · Zero Automated Flashing</span>
+      <span>Read-Only ECU Protection · Manual Bench Burn Only</span>
     </footer>
   </div>
 

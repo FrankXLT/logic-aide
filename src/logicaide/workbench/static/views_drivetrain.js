@@ -251,7 +251,7 @@
     r.telNote.textContent = 'Loading session…';
     return findSid.then(function (chosen) {
       if (oseq !== state.overlaySeq || !state.overlayTelemetry) return null;
-      if (!chosen) { state.telemetryPoints = []; r.telNote.textContent = 'No telemetry sessions in lake'; return oseq; }
+      if (!chosen) { state.telemetryPoints = []; r.telNote.textContent = 'No drive logs imported yet'; return oseq; }
       return apiJson('/api/telemetry/session/' + encodeURIComponent(chosen) + '?limit=1200').then(function (data) {
         if (oseq !== state.overlaySeq || !state.overlayTelemetry) return null;
         state.telemetryPoints = extractTelemetryPoints(data.series);

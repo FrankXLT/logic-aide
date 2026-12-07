@@ -218,7 +218,7 @@ def _evaluate_drivetrain_and_deadbolt(
     passed = len(reasons) == 0
     return SafetyCheckItem(
         name="DRIVETRAIN_AND_DEADBOLT", passed=passed,
-        detail="Drivetrain compatibility and pinout deadbolt checks passed." if passed else "; ".join(reasons),
+        detail="Drivetrain compatibility and pinout safety checks passed." if passed else "; ".join(reasons),
         metrics={"compatibility_tier": tier, "pin11_verified": p11, "pin2_3_25_45_verified": p_vars, "reasons": reasons},
     )
 

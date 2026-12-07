@@ -299,8 +299,8 @@
       if (qCount > 0) leg.push({ key: '_q', label: 'Quarantined (' + qCount + ')', color: TOK.warn, dash: '4 2', visible: true });
       wrap.appendChild(buildLegendRow(doc, leg, function (k) { if (k !== '_q' && k !== '_base' && k !== '_cmp') { hidden[k] = !hidden[k]; draw(); } }));
       var W = Math.max(360, numOr(cfg.width, 720)), topPad = 28, bandH = 74, bandGap = 28, H = vis.length ? (topPad + vis.length * bandH + (vis.length - 1) * bandGap + 38) : 120;
-      var svg = svgEl(doc, 'svg', { class: 'qe-svg qe-strip-svg', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Synchronized multi-series drive telemetry strip chart: Engine Speed / rpm, MAP / kPa, AFR / :1, Spark / deg BTDC' });
-      svg.appendChild(svgEl(doc, 'title', {}, cfg.title || 'Synchronized Drive Telemetry Strip Chart'));
+      var svg = svgEl(doc, 'svg', { class: 'qe-svg qe-strip-svg', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Datalog signal traces: Engine Speed / rpm, MAP / kPa, AFR / :1, Spark / deg BTDC' });
+      svg.appendChild(svgEl(doc, 'title', {}, cfg.title || 'Datalog Signal Traces'));
       if (!rows.length || !vis.length) { svg.appendChild(svgEl(doc, 'text', { x: W * 0.5, y: H * 0.5 + 4, 'text-anchor': 'middle', 'font-family': TOK.sans, 'font-size': 12, fill: TOK.muted }, !rows.length ? 'No telemetry samples in session' : 'All channels hidden — click legend toggles to restore')); wrap.appendChild(svg); return; }
       var tVals = rows.map(getT), allT = tVals.concat(cmpRows.map(getCmpT)), tMin = Math.min.apply(null, allT), tMax = Math.max.apply(null, allT); if (tMax <= tMin) { tMin -= 50; tMax += 50; }
       var allY = []; vis.forEach(function (c) { var vs = rows.map(c.getVal).filter(isFin).concat(cmpRows.map(c.getVal).filter(isFin)), sc = vs.length ? niceScale125(Math.min.apply(null, vs), Math.max.apply(null, vs), 4) : { step: 0.5, ticks: [0, 0.5, 1] }; sc.ticks.forEach(function (tv) { allY.push(formatTick(tv, sc.step)); }); });
@@ -384,9 +384,9 @@
     if (!isFin(eCyc) && isFin(loopMs)) eCyc = Math.round(loopMs * 2000);
     var mapX = function (v) { return x0 + clamp(0, 1, v / maxMs) * pw; }, xLim = mapX(limMs);
     var barCol = !isFin(loopMs) ? TOK.muted : (loopMs > limMs ? TOK.danger : (loopMs > limMs * 0.85 ? TOK.warn : TOK.ok));
-    var shell = initChartWrap(container, 'qe-gauge-wrap', 'qe-gauge-svg', W, H, cfg.title || '68HC11 Main Loop Cycle Budget', '68HC11 Main Loop Time / ms vs 11.0 ms Deadbolt threshold');
+    var shell = initChartWrap(container, 'qe-gauge-wrap', 'qe-gauge-svg', W, H, cfg.title || '68HC11 Main Loop Cycle Budget', '68HC11 Main Loop Time / ms vs 11 ms Max Loop Limit');
     var doc = shell.doc, svg = shell.svg;
-    placeReferenceLabel(svg, { text: 'Deadbolt ' + limMs.toFixed(1) + ' ms (' + limCyc.toLocaleString() + ' E-cyc)', x: xLim, y: 19, plotX0: x0, plotX1: x1, plotY0: 4, plotY1: 26, fill: TOK.danger });
+    placeReferenceLabel(svg, { text: (Number.isInteger(limMs) ? String(limMs) : limMs.toFixed(1)) + ' ms Max Loop Limit (' + limCyc.toLocaleString() + ' E-cyc)', x: xLim, y: 19, plotX0: x0, plotX1: x1, plotY0: 4, plotY1: 26, fill: TOK.danger });
     svg.appendChild(svgEl(doc, 'rect', { x: x0, y: 31, width: pw, height: 22, rx: 4, fill: TOK.elevated, stroke: TOK.grid, 'stroke-width': 1 }));
     if (isFin(loopMs)) svg.appendChild(svgEl(doc, 'rect', { x: x0, y: 31, width: Math.max(2, mapX(loopMs) - x0).toFixed(1), height: 22, rx: 4, fill: barCol }));
     svg.appendChild(svgEl(doc, 'line', { x1: xLim.toFixed(1), y1: 26, x2: xLim.toFixed(1), y2: 58, stroke: TOK.danger, 'stroke-width': 2, 'stroke-dasharray': '5 3' }));

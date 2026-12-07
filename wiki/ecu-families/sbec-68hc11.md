@@ -16,7 +16,7 @@ tags: ["sbec", "sbec-ii", "68hc11", "27c256", "0xF2", "0xF6", "sci", "batoff", "
 The **Single Board Engine Controller (`SBEC`, `1990–1991`)** and **SBEC-II (`1992–1993+`)** consolidated Chrysler's earlier dual-board `1988–1989` SMEC logic and power stages onto a single conformal-potted printed circuit board inside an engine-bay aluminum housing with a unified **60-way** harness connector.
 
 > [!CAUTION]
-> **Hardware Deadbolt & Pin 11 Hazard**: LogicAIDE agents operate strictly read-only on `32 KB` binaries staged under `staging/candidates/`. Never energize or cross-plug a `60-way` SBEC harness without first completing the [Pin 11 Safety Matrix](pin-11-safety-matrix.md) DMM isolation check (`Pin 11` is grounded on SBEC harnesses).
+> **Read-Only ECU Protection & Pin 11 Hazard**: LogicAIDE agents operate strictly read-only on `32 KB` binaries staged under `staging/candidates/`. Never energize or cross-plug a `60-way` SBEC harness without first completing the [Pin 11 Safety Matrix](pin-11-safety-matrix.md) DMM isolation check (`Pin 11` is grounded on SBEC harnesses).
 
 ## 1. Hardware & Memory Layout (`sbec_90_93_v3_1`)
 
@@ -45,7 +45,7 @@ The **Single Board Engine Controller (`SBEC`, `1990–1991`)** and **SBEC-II (`1
 1. **Handshake (`7812.5` baud)**: Host sends `0x12`; `DRBFunctionTable` (`L3531`) dispatches `SetupHiSpeedDataTransfer` (`L3788`), which waits for transmit-complete (`CPU_SerialStatus & 0x40`) and sets `CPU_SerialBaudRate = 0x01` (`62,500` baud, 8N1, zero-echo).
 2. **`0xF2` Mode (Zero-Page `$00xx`)**: Receiving `0xF2` clears `b6c_DRBModeFlag` in `BitFlags6c`; subsequent offset byte `B` reads `L0000 + B` directly (`ldx #L0000; abx; ldab 0x00, X`).
 3. **`0xF6` Mode (`FastDataOutputAddressTable`)**: Receiving `0xF6` sets `b6c_DRBModeFlag`; subsequent index byte `B` is checked against `FastDataOutputCommandByte` (`0x18` stock limit), shifted left (`lslb`), and dereferenced through the `16-bit .word` pointer table at `FastDataOutputAddressTable` (`L1220`) to stream arbitrary 16-bit RAM addresses. Receiving `0xFE` exits high-speed mode.
-4. **Dead-Cell Quarantine Boundary**: Never guess `0xF2`/`0xF6` offsets across calibration masks; LogicAIDE resolves all slots from `rom_manifest.json` and quarantines unresponsive offsets (`12 ms` probe timeout) to `null`.
+4. **Faulty or Unplugged Sensor Filter Boundary**: Never guess `0xF2`/`0xF6` offsets across calibration masks; LogicAIDE resolves all slots from `rom_manifest.json` and filters unresponsive offsets (`12 ms` probe timeout) to `null`.
 
 ```mermaid
 flowchart LR
@@ -96,7 +96,7 @@ When adapting a `1988–1989` SMEC chassis to a `1990–1993` SBEC/SBEC-II contr
 ## 5. Offline Emulation & Candidate Staging Gate
 
 - **Moates Ostrich 2.0 (`28-Pin` vs. `32-Pin` Alignment)**: On socketed `32 KB` SBEC/SMEC test benches, align the red Pin 1 stripe on the Ostrich 2.0 `28-pin` ribbon header strictly with the ECU DIP-28 socket Pin 1 notch/dot, set side switches to `28-pin` mode, and load the `32,768`-byte `.bin` **top/end-justified** (`$8000`–`$FFFF`). Never center a `28-pin` cable blindly in a `32-pin` socket.
-- **Deterministic Build Sign-Off**: Before any human operator loads a candidate ROM to bench hardware or an emulator, LogicAIDE verifies SHA-256 checksums, `$FFC0`–`$FFFF` interrupt vectors, `<= 11.0 ms` (`<= 22,000` E-cycles) loop bounds, and Python-Twin parity under `staging/candidates/<build_id>/`, leaving `rom/inputs/` and `rom/stock_baselines/` immutable.
+- **Deterministic Build Sign-Off**: Before any human operator loads a candidate ROM to bench hardware or an emulator, LogicAIDE verifies SHA-256 checksums, `$FFC0`–`$FFFF` interrupt vectors, `<= 11.0 ms` (`<= 22,000` E-cycles) loop bounds, and Python Calibration Model parity under `staging/candidates/<build_id>/`, leaving `rom/inputs/` and `rom/stock_baselines/` immutable.
 
 ## Related Pages
 

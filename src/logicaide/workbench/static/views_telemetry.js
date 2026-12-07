@@ -124,7 +124,7 @@
       '<button type="button" id="drives-btn-brief" class="va-btn-ghost">Copy Session Brief</button></div></div><div class="la-filter-bar">' +
       selField('drives-car-filter', 'Vehicle Filter') + selField('drives-session-select', 'Active Session') + selField('drives-compare-select', 'Compare Session') +
       selField('drives-run-kind', 'Baseline Run Kind') + selField('drives-cmp-run-kind', 'Compare Run Kind') + '</div><div id="drives-action-status"></div></section>';
-    var leftPane = '<section class="va-split-pane" aria-label="Synchronized Strip Charts and SCI Bookmarks"><div class="va-pane-hdr"><h3 class="va-pane-title">Synchronized Telemetry Strip</h3>' +
+    var leftPane = '<section class="va-split-pane" aria-label="Datalog Signal Traces and SCI Bookmarks"><div class="va-pane-hdr"><h3 class="va-pane-title">Datalog Signal Traces</h3>' +
       '<span class="va-pane-count" id="drives-sample-meta">0 samples</span></div><div class="la-filter-bar">' + inField('drives-sample-scrubber', 'Active Sample Frame', 'range', 'min="0" max="0" value="0" disabled') +
       '<button type="button" id="drives-btn-prev" class="va-btn-ghost" data-action="step-sample" data-delta="-1" disabled>Prev</button><button type="button" id="drives-btn-next" class="va-btn-ghost" data-action="step-sample" data-delta="1" disabled>Next</button></div>' +
       '<div class="la-filter-bar">' + inField('drives-bmk-note', 'Bookmark Note', 'text', 'placeholder="Excursion note"') + selField('drives-bmk-sev', 'Severity') +
@@ -132,7 +132,7 @@
     var rightPane = '<section class="va-split-pane" aria-label="16x16 Load-Cell Matrix, Inspector, and ROM Watchlist"><div class="va-pane-hdr"><h3 class="va-pane-title">16x16 Load-Cell Matrix</h3>' +
       '<span class="va-pane-count" id="drives-matrix-meta">256 bins</span><span class="va-pane-count" id="drives-lake-meta">0 rollup bins</span></div><div class="la-filter-bar">' +
       selField('drives-matrix-scope', 'Matrix Scope') + selField('drives-metric', 'Matrix Metric') +
-      '<div class="va-field"><span class="va-field-label">Quarantined Rows</span><label class="va-btn-ghost" for="drives-inc-quar"><input id="drives-inc-quar" type="checkbox" /> Include</label></div></div><div id="drives-matrix-host"></div>' +
+      '<div class="va-field"><span class="va-field-label">Filtered Rows</span><label class="va-btn-ghost" for="drives-inc-quar"><input id="drives-inc-quar" type="checkbox" /> Include</label></div></div><div id="drives-matrix-host"></div>' +
       '<div class="va-pane-hdr"><h3 class="va-pane-title">Load-Cell Inspector</h3><span class="va-pane-count" id="drives-cell-meta">Select a cell</span></div><div id="drives-inspector-host"></div>' +
       '<div class="va-pane-hdr"><h3 class="va-pane-title">ROM Manifest Watchlist</h3><span class="va-pane-count" id="drives-manifest-meta">No Manifest Resolved</span></div><div id="drives-watchlist-host"></div></section>';
     panel.innerHTML = '<div class="va-main" data-view="drives">' + ctrlBar + '<div id="drives-kpi-wrap"></div><div class="va-split" id="drives-split">' + leftPane + rightPane + '</div></div>';
@@ -205,13 +205,13 @@
         ['drives-manifest-meta', 'No Manifest Resolved'], ['drives-watchlist-host', '<p class="va-field-hint">Select or import a drive session to inspect ROM watchlist channels.</p>']
       ].forEach(function (x) { setHtml(panel, x[0], x[1]); });
       if (!filt.length) {
-        var emptyTitle = drives.carId ? 'No Sessions for ' + escHtml(drives.carId) : (drives.runKind ? 'No Sessions for ' + escHtml(drives.runKind) : 'No Telemetry Sessions Loaded');
+        var emptyTitle = drives.carId ? 'No Sessions for ' + escHtml(drives.carId) : (drives.runKind ? 'No Sessions for ' + escHtml(drives.runKind) : 'No Drive Logs Imported Yet');
         setHtml(panel, 'drives-strip-host', emptyHtml('empty', emptyTitle, 'Import a drive log (.csv, .txt, .jsonl, .dlg) using the Import Drive Log dialog, or run <code>uv run logicaide telemetry watch</code>.', 'open-import', 'va-btn-primary', 'Import Drive Log'));
       }
       return;
     }
     var d = drives.detail, series = d.series || [], qRows = Number((d.stats && d.stats.quarantined_rows) || 0), qCells = d.quarantined_cells || [];
-    var qBan = (qRows > 0 || qCells.length > 0) ? bannerHtml('warn', 'DEAD-CELL QUARANTINE ACTIVE', plural(qRows, 'row') + ' quarantined (null != 0; ' + plural(qCells.length, 'cell') + ').') : '';
+    var qBan = (qRows > 0 || qCells.length > 0) ? bannerHtml('warn', 'FAULTY SENSOR FILTER ACTIVE', plural(qRows, 'row') + ' filtered (pegged/open sensor or bus stall vs. Not Polled null; ' + plural(qCells.length, 'channel') + ').') : '';
     if (bmk) bmk.disabled = false; if (brf) brf.disabled = false;
     setSampleControls(panel, !series.length, Math.max(0, series.length - 1), drives.activeIdx);
     setHtml(panel, 'drives-kpi-wrap', qBan + kpiHtml(d.stats, drives.cmpDetail && drives.cmpDetail.stats, bs));
@@ -298,7 +298,7 @@
     if (!host || !m) return;
     var cells = m.cells || [], pop = cells.filter(function (c) { return c.populated; }).length;
     byId(panel, 'drives-matrix-meta').textContent = pop + ' / ' + cells.length + ' populated cells';
-    if (!pop && !(getBs(state).sessions || []).length) { host.innerHTML = emptyHtml('empty', 'Empty Telemetry Lake', 'Import a drive log using the Import Drive Log button or run <code>uv run logicaide telemetry ingest</code>.', 'open-import', 'va-btn-primary', 'Import Drive Log'); return; }
+    if (!pop && !(getBs(state).sessions || []).length) { host.innerHTML = emptyHtml('empty', 'No Drive Logs Imported Yet', 'Import a drive log using the Import Drive Log button or run <code>uv run logicaide telemetry ingest</code>.', 'open-import', 'va-btn-primary', 'Import Drive Log'); return; }
     var mKey = drives.metric === 'mean_spark' ? 'mean_spark_deg' : (drives.metric === 'max_knock' ? 'total_knock_events' : drives.metric);
     var mapped = drives.metric === 'delta_afr' ? cells.map(function (c) { return Object.assign({}, c, { delta_afr: c.delta ? c.delta.mean_afr : null }); }) : cells;
     if (root.LogicCharts) root.LogicCharts.renderHeatmap16x16Svg(host, {

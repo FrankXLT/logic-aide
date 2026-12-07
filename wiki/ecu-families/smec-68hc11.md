@@ -65,7 +65,7 @@ In high-speed `62,500` baud mode, **`XmitRequestedRamLocation`** inspects incomi
 - **Zero-Page Offset (`$00xx`)**: Loads index `X = 0x0000 + B` and transmits the single RAM byte directly.
 
 > [!CAUTION]
-> **Hardware Deadbolt**: LogicAIDE strictly enforces read-only telemetry (`0xF2` / `0xF4` polling and `0xFE` exit) and deterministic offline `m68hc11` simulation within the `<= 11.0 ms` (`22,000` E-cycles) main-loop budget. Legacy flash-write opcodes are prohibited across all agent workflows and cleanroom documentation.
+> **Read-Only ECU Protection**: LogicAIDE strictly enforces read-only telemetry (`0xF2` / `0xF4` polling and `0xFE` exit) and deterministic offline `m68hc11` simulation within the `<= 11.0 ms` (`22,000` E-cycles) main-loop budget. Legacy flash-write opcodes are prohibited across all agent workflows and cleanroom documentation.
 
 ## SMEC vs. `SBEC` (`1990–1993`) Calibration & Harness Boundaries
 

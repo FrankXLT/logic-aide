@@ -16,7 +16,7 @@ tags: ["pin-11", "safety-matrix", "deadbolt", "60-way", "smec", "sbec", "dmm", "
 The single highest-risk electrical fault across Chrysler `1988–1993` `60-way` engine controllers occurs at **Cavity 11 (`Pin 11`)**. Despite sharing a physically keyed `60-way` connector shell, **1988–1989 SMEC** and **1990–1993 SBEC / SBEC-II** harnesses assign `Pin 11` to electrically opposite roles.
 
 > [!CAUTION]
-> **Hardware Deadbolt & Short-Circuit Hazard**:
+> **Read-Only ECU Protection & Short-Circuit Hazard**:
 > - On **1988–1989 SMEC** factory harnesses, `Pin 11` is **unpopulated (blank cavity)** until pinned for EEPROM in-circuit programming (`+12V` VPP/flash bias when the internal `22V` Zener clamp is bypassed, or `> 22V` stock bootstrap threshold).
 > - On **1990–1993 SBEC / SBEC-II** harnesses (verified across both `1991` FSM Wiring Diagrams Supplement and `1992` T1 SBEC-II pinouts), **BOTH `Pin 11` AND `Pin 12` are `Z12 16BK/TN Power Ground`** bonded directly to chassis/engine ground.
 > - **Catastrophic Failure Mode**: Plugging a flash-modified SMEC onto a grounded SBEC `Pin 11` harness—or applying `+12V`/`~21V` bootstrap power to `Pin 11` on an SBEC car—creates a **direct dead short to ground**, melting harness insulation, blowing supply fuses, or destroying internal VPP/Zener PCB traces.
@@ -95,11 +95,11 @@ flowchart TD
     sci_check --> pass
 ```
 
-## 6. FTDI Serial Isolation & Hardware Deadbolt Boundaries
+## 6. FTDI Serial Isolation & Read-Only ECU Protection Boundaries
 
 - **Galvanic & Transient Protection (`FT232RL`)**: Because automotive harnesses carry inductive alternator spikes and potential `+12V`/`~21V` Pin 11 bootstrap voltages adjacent to `3.3V`/`5V` TTL SCI lines, isolate the USB host with an `ADuM3160` (or opto-isolated `TX`/`RX` barrier) and protect `Pin 25` (`SCI TX`) and `Pin 45` (`SCI RX`) with `1 kOhm–4.7 kOhm` series resistors and bidirectional TVS / `5.1 V` Zener clamps.
 - **Bootstrap Path Separation**: Keep any manual SMEC `Pin 11` programming switch physically separated from `Pin 25`/`Pin 45` logic rails and engage it **only** after confirming SMEC board identity and `OL` ground isolation on `Pin 11`.
-- **Agent Hardware Deadbolt**: LogicAIDE software agents remain strictly read-only (`0xF2`/`0xF4`/`0xF6` SCI telemetry and offline simulation) and never issue serial bootloader writes, probe live COM/USB hardware ports, or alter stock ROM baselines.
+- **Agent Read-Only ECU Protection**: LogicAIDE software agents remain strictly read-only (`0xF2`/`0xF4`/`0xF6` SCI telemetry and offline simulation) and never issue serial bootloader writes, probe live COM/USB hardware ports, or alter stock ROM baselines.
 
 ## Related Pages
 

@@ -316,7 +316,7 @@ def _seed_issues_replay_and_gates(paths: Mapping[str, Path], seeded: Mapping[str
         create_or_update_tuning_issue(
             cat_path, issue_id="demo_issue_egt_rail", car_id=eref[1], session_id=eref[0], ecu_family="SMEC_DUAL_BOARD",
             severity="INFO", category="DEAD_CELL_QUARANTINE", status="OPEN", title="Demo open-thermocouple EGT rail quarantine (2275 F)",
-            description="Demonstrates Dead-Cell Quarantine flagging open K-type thermocouple EGT rail samples.",
+            description="Demonstrates the Faulty or Unplugged Sensor Filter flagging open K-type thermocouple EGT rail samples.",
             frame_ts_utc_ns=eref[2], sample_idx=0, source="AUTO_ANOMALY", create_bookmark=get_tuning_issue("demo_issue_egt_rail", cat_path) is None,
         )
         issue_ids.append("demo_issue_egt_rail")

@@ -5,7 +5,7 @@ LogicAIDE builds on a **completed `Phase 0` architecture & contract baseline** w
 ---
 
 ## `Phase 0` — Architecture & Contract Baseline (Committed)
-- **Safety & Harness Contracts**: `.claude/settings.json` Hardware Deadbolt (`pyserial` `loop://` allowed; physical `/dev/ttyUSB*`/`COM*` and programmers denied), `.claude/agents/*.md`, `.claude/rules/*.md`, `.claude/skills/*/SKILL.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md`.
+- **Safety & Harness Contracts**: `.claude/settings.json` Read-Only ECU Protection (**Manual Bench Burn Only**; `pyserial` `loop://` allowed; physical `/dev/ttyUSB*`/`COM*` and chip burners denied), `.claude/agents/*.md`, `.claude/rules/*.md`, `.claude/skills/*/SKILL.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md`.
 - **Engineering Specifications**: `ARCHITECTURE.md`, `docs/WORKFLOWS.md`, `docs/CONCEPTS.md`, `docs/USE_CASES.md`, and the five `docs/specs/` chapters (`ROM_TWIN_AND_SAFETY_SPEC.md`, `DATA_MODEL_AND_MCP.md`, `VEHICLE_AND_TURBO_SPEC.md`, `HERITAGE_RAG_AND_WIKI_SPEC.md`, `UI_AND_VISUAL_CONTRACT.md`).
 - **Schemas & Showcase**: Draft 2020-12 `profiles/schema/vehicle_build.schema.json`, example vehicle profiles (`profiles/examples/`), `.quiet-ui.md` (`v9.5.0`), and the modular 6-chapter progressive guide under `docs/showcase/`.
 - **Implemented `M1`–`M5` Codebase**: `pyproject.toml`, `src/logicaide/`, runnable `uv run logicaide ...` subcommands, `mcp_servers/*.py`, `src/logicaide/workbench/static/` workbench application, and `tests/*.py`.
@@ -22,24 +22,24 @@ LogicAIDE builds on a **completed `Phase 0` architecture & contract baseline** w
 
 ---
 
-## Milestone 2 — 62.5k SCI Poller (`loop://`), Dead-Cell Quarantine & DuckDB Lake (`M2`)
+## Milestone 2 — 62.5k SCI Poller (`loop://`), Faulty or Unplugged Sensor Filter & Saved Drive Logs (`M2`)
 - **Primary Deliverables**:
   - `src/logicaide/telemetry/` (`sci_poller.py`, `dead_cell.py`, `parquet_chunker.py`, `duckdb_lake.py`, `issues.py`).
   - `uv run logicaide telemetry watch`: read-only `7812.5` baud `0x12` handshake -> `62,500` baud zero-echo poller driven strictly by `rom_manifest.json` `ram_watchlist` (`0xF2`/`0xF4`). Tested end-to-end against `pyserial` `serial.serial_for_url("loop://")` mock ECU responders (zero physical `/dev/tty*` access in tests).
-  - Startup Dead-Cell Probe (`12 ms` timeout, `2` startup misses or `3` runtime timeouts -> `QUARANTINED`), preserving explicit `Not in Watchlist (null)` vs. `dead_cell_quarantine = true` in 30-second Zstd Parquet chunks (`data/drives/run_kind=.../`).
+  - Startup Faulty-Sensor Probe (`12 ms` timeout, `2` startup misses or `3` runtime timeouts -> `QUARANTINED`), preserving explicit `Not in Watchlist (null)` vs. `dead_cell_quarantine = true` in 30-second Zstd Parquet chunks (`data/drives/run_kind=.../`).
   - DuckDB `load_cell_rollups` view (`250 RPM x 10 kPa MAP x TPS Regime x Charge-Temp`), `Spacebar` / touch `tuning_issues` bookmarks, and `uv run logicaide telemetry export-fixture` strictly stripping `lat`, `lon`, `altitude`, and `gps_track`.
-- **Acceptance Gate**: `uv run pytest tests/test_sci_loop.py tests/test_telemetry_lake_and_rollups.py tests/test_telemetry_watch_and_issues.py` proves `loop://` handshake/quarantine recovery, `null != 0` preservation, and zero-GPS fixture export.
+- **Acceptance Gate**: `uv run pytest tests/test_sci_loop.py tests/test_telemetry_lake_and_rollups.py tests/test_telemetry_watch_and_issues.py` proves `loop://` handshake/filter recovery, `null != 0` preservation, and zero-GPS fixture export.
 
 ---
 
-## Milestone 3 — Python Behavioral Twins, `m68hc11` Harness, Sobol Sweeps & Staging (`M3`)
+## Milestone 3 — Python Calibration Models, 68HC11 ECU and EPROM Simulator, Sobol Sweeps & Candidate ROM Folder (`M3`)
 - **Primary Deliverables**:
-  - `rom/models/` fixed-point Python Behavioral Twins (`fuel_twin.py`, `spark_twin.py`, `boost_twin.py`) implementing exact 8-bit/16-bit Q-format arithmetic and carry saturation clamps.
+  - `rom/models/` fixed-point Python Calibration Models (`fuel_twin.py`, `spark_twin.py`, `boost_twin.py`) implementing exact 8-bit/16-bit Q-format arithmetic and carry saturation clamps.
   - `src/logicaide/sim/` (`splay.py`, `assembler.py`, `hc11_runner.py`, `monte_carlo.py`, `safety_gate.py`).
   - `AS11` / `Blackfoot` round-trip SHA-256 verification against `rom/stock_baselines/` (never mutating `rom/inputs/` or `rom/stock_baselines/`).
-  - `m68hc11` `$8000`–`$FFFF` execution harness with `$1000`–`$103F` peripheral hooks proving bit-exact Python-Twin parity, `$FFC0`–`$FFFF` vector integrity, and worst-case loop duration **`<= 11.0 ms`** (`<= 22,000` E-cycles @ `2.0 MHz`).
-  - `scipy.stats.qmc.Sobol` + `Optuna` perturbation sweeps logging `MONTE_CARLO_SWEEP` Parquet chunks and emitting `staging/candidates/<build_id>/REPORT.md` (with `PASS` manual CLI block or `SAFETY GATE BLOCKED`).
-- **Acceptance Gate**: `uv run pytest tests/test_twin_parity.py tests/test_hc11_gate_and_sweeps.py` passes with 0-LSB parity divergence, `< 22,000` E-cycles, and active Hardware Deadbolt blocks.
+  - `m68hc11` `$8000`–`$FFFF` execution harness (the **68HC11 ECU and EPROM Simulator**) with `$1000`–`$103F` peripheral hooks proving bit-exact Python Calibration Model parity, `$FFC0`–`$FFFF` vector integrity, and worst-case loop duration **`<= 11.0 ms`** (`<= 22,000` E-cycles @ `2.0 MHz`).
+  - `scipy.stats.qmc.Sobol` + `Optuna` perturbation sweeps logging `MONTE_CARLO_SWEEP` Parquet chunks and emitting `staging/candidates/<build_id>/REPORT.md` in the **Candidate ROM Folder** (with `PASS` manual CLI block or `SAFETY GATE BLOCKED`).
+- **Acceptance Gate**: `uv run pytest tests/test_twin_parity.py tests/test_hc11_gate_and_sweeps.py` passes with 0-LSB parity divergence, `< 22,000` E-cycles, and active Read-Only ECU Protection (**Manual Bench Burn Only**) blocks.
 
 ---
 

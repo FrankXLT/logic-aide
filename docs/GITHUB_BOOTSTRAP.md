@@ -20,7 +20,7 @@ git config core.eol lf
 git check-attr eol -- .claude/README.md docs/WORKFLOWS.md
 # Expected: eol: lf
 
-# 4. Verify OEM ROMs, Parquet lakes, raw heritage, and secrets are ignored
+# 4. Verify OEM ROMs, saved drive logs, raw heritage, and secrets are ignored
 git status --ignored -s
 ```
 
@@ -53,7 +53,7 @@ gh repo create turbo-mopar/logic-aide \
   --source=. \
   --remote=origin \
   --homepage "https://turbo-mopar.github.io/logic-aide/" \
-  --description "LogicAIDE: Offline SMEC/SBEC 68HC11 ROM simulator, High-Speed SCI DuckDB lake, and Chrysler heritage workbench" \
+  --description "LogicAIDE: Offline SMEC/SBEC 68HC11 ROM simulator, High-Speed SCI datalogger & DuckDB history, and Chrysler heritage workbench" \
   --push
 
 # Or point an existing checkout / fresh clone to the org remote
@@ -113,4 +113,4 @@ git worktree remove ../logic-aide-rom
 git worktree remove ../logic-aide-ui
 ```
 
-Remember: **`.claude/settings.json` Hardware Deadbolt** rules apply per worktree—keep `rom/inputs/` and `rom/stock_baselines/` immutable across every branch.
+Remember: **`.claude/settings.json` Read-Only ECU Protection** (**Manual Bench Burn Only**) rules apply per worktree—keep `rom/inputs/` and `rom/stock_baselines/` immutable across every branch.

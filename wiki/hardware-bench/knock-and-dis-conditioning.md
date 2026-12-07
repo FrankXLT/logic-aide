@@ -16,7 +16,7 @@ tags: ["knock-box", "sci-conditioning", "4n25", "1n4733a", "lm2907", "dis-adapto
 This reference covers two bench and auxiliary signal-conditioning assemblies documented for Chrysler `2.2L` / `2.5L` / `2.4L` platforms: (1) the opto-isolated **SCI / Knock Conditioning Box** and Arduino `Knock_Board` interface, and (2) the **PIC-based Waste-Spark DIS Adaptor** (`1-3-4-2` coil-pair driver).
 
 > [!CAUTION]
-> **Hardware Deadbolt & Isolation Boundary**:
+> **Read-Only ECU Protection & Isolation Boundary**:
 > Never connect an unprotected `3.3 V` or `5 V` USB-UART adapter to Chrysler `60-way` SCI or ignition lines without verified optical isolation (`4N25`), series current-limiting, and `5.1 V` Zener clamping (`1N4733A-TR`). Always perform the `Pin 11` / `Pin 25` / `Pin 45` DMM verification in [Pin 11 Safety Matrix](../ecu-families/pin-11-safety-matrix.md) prior to harness attachment.
 
 ---

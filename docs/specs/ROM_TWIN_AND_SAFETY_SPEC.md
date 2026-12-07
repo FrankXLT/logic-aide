@@ -1,8 +1,8 @@
-# ROM Twin, Hardware, SCI & Safety Specification
+# Logic Module and Calibration Simulator, Hardware, SCI & Safety Specification
 
-> **Safety Gate Notice (ROM Immutability)**: `rom/inputs/` and `rom/stock_baselines/` are strictly **immutable**. Candidate binaries emitted by the assembler pipeline MUST remain in `staging/candidates/<build_id>/` until SHA-256, `$FFC0`–`$FFFF` vector checks, Python-Twin bit-exact parity, `<= 22,000` E-cycle timing, and Sobol/Optuna sweep gates all pass (`AGENTS.md`).
+> **Safety Gate Notice (ROM Immutability)**: `rom/inputs/` and `rom/stock_baselines/` are strictly **immutable**. Candidate binaries emitted by the assembler pipeline MUST remain in `staging/candidates/<build_id>/` until SHA-256, `$FFC0`–`$FFFF` vector checks, Python Calibration Model (`rom/models/*_twin.py`) bit-exact parity, `<= 22,000` E-cycle timing, and Sobol/Optuna sweep gates all pass (`AGENTS.md`).
 >
-> **Safety Gate Notice (Hardware Deadbolt)**: All LogicAIDE software agents operate under the **Hardware Deadbolt** (`CLAUDE.md` / `AGENTS.md`). Agents MUST NOT invoke `ostrich2`, `flash_ecu`, `mptun`, serial bootloaders, or write directly to `/dev/ttyUSB*` or `COM*`. Live harness pinning, continuity tests, and ROM flashing are strictly human-executed bench and vehicle procedures.
+> **Safety Gate Notice (Read-Only ECU Protection & Manual Bench Burn Only)**: All LogicAIDE software agents operate under **Read-Only ECU Protection** and **Manual Bench Burn Only** (enforced by `.claude/settings.json` and `DRIVETRAIN_AND_DEADBOLT`, `CLAUDE.md` / `AGENTS.md`). Agents MUST NOT invoke `ostrich2`, `flash_ecu`, `mptun`, serial bootloaders, or write directly to `/dev/ttyUSB*` or `COM*`. Live harness pinning, continuity tests, and ROM flashing are strictly human-executed bench and vehicle procedures.
 
 ---
 
@@ -37,10 +37,10 @@ LogicAIDE supports deterministic 68HC11 cross-assembly via any of three validate
 - **`A09`**: Macro cross-assembler configured in 68HC11 target mode for structured macro builds.
 
 ### SHA-256 Byte-Identical Round-Trip Gate
-Before **any** tuning modification or behavioral twin divergence is permitted on a newly splayed ROM:
+Before **any** tuning modification or calibration model divergence is permitted on a newly splayed ROM:
 1. Assemble the unmodified splayed tree (`rom/src/main.asm` including the 5 subsystem modules) into a flat `32,768`-byte `.bin` image.
 2. Compute `sha256(assembled_bin)` and assert exact equality with `sha256(rom/stock_baselines/<baseline>.bin)`.
-3. **Hard Failure Rule**: Even a 1-byte mismatch or shifted padding byte fails the gate (`ROUNDTRIP_SHA256_MISMATCH`), blocking downstream simulation or staging until labels/directives match the original binary byte-for-byte.
+3. **Hard Failure Rule**: Even a 1-byte mismatch or shifted padding byte fails the gate (`ROUNDTRIP_SHA256_MISMATCH`), blocking downstream simulation or Candidate ROM Folder output until labels/directives match the original binary byte-for-byte.
 
 ---
 
@@ -144,16 +144,16 @@ Every ROM family defines a partitioned `rom/manifests/<rom_id>/rom_manifest.json
 ### Automatic `ctags` Symbol Index
 - Whenever `uv run logicaide sim manifest-sync` runs, LogicAIDE regenerates the gitignored `tags` file merging:
   1. Assembly labels and table symbols from `rom/src/*.asm` + partitioned `rom/manifests/<rom_id>/rom_manifest.json` addresses.
-  2. Typed Python Behavioral Twin functions in `rom/models/*_twin.py`.
-- Both human IDEs and coding agents use `tags` to jump directly between a 68HC11 label (e.g., `CALC_FUEL_PW`) and its Python twin (`calc_fuel_pw`) without scanning 32 KB hex dumps.
+  2. Typed Python Calibration Model functions in `rom/models/*_twin.py`.
+- Both human IDEs and coding agents use `tags` to jump directly between a 68HC11 label (e.g., `CALC_FUEL_PW`) and its Python Calibration Model function (`calc_fuel_pw`) without scanning 32 KB hex dumps.
 
 ---
 
-## 4. Python Behavioral Twin (`rom/models/*_twin.py`)
+## 4. Python Calibration Model (`rom/models/*_twin.py`)
 
-Every tunable 68HC11 subroutine under `rom/src/*.asm` maintains a **1-to-1 typed Python Behavioral Twin** (`rom/models/fuel_twin.py`, `spark_twin.py`, `boost_twin.py`):
+Every tunable 68HC11 subroutine under `rom/src/*.asm` maintains a **1-to-1 typed Python Calibration Model** (`rom/models/fuel_twin.py`, `spark_twin.py`, `boost_twin.py`):
 
-- **Exact Fixed-Point Semantics**: Python twins operate on explicit `uint8` (`0..255`) and `uint16` (`0..65535`) integer arithmetic, matching 68HC11 `MUL` (`A * B -> D`), `IDIV` (`D / X -> X`, rem `D`), `FDIV`, carry/borrow flags, and saturating table clamps rather than floating-point approximations.
+- **Exact Fixed-Point Semantics**: Python Calibration Models operate on explicit `uint8` (`0..255`) and `uint16` (`0..65535`) integer arithmetic, matching 68HC11 `MUL` (`A * B -> D`), `IDIV` (`D / X -> X`, rem `D`), `FDIV`, carry/borrow flags, and saturating table clamps rather than floating-point approximations.
 - **Python-First Prototyping Workflow**:
   1. Implement or refine the calibration algorithm (e.g., E85 deadtime scaling, boost retard curve, VNT PID clamp) in `rom/models/*_twin.py`.
   2. Validate behavior with fast `pytest` unit tests and sweep visualizations before touching `.asm`.
@@ -199,7 +199,7 @@ Single road logs never cover every corner of intake heat, voltage sag, and trans
 - **Overflow & Defect Detection**:
   - Flags any **8-bit carry/wrap overflow** (`255 -> 0` or `0 -> 255` wrap in pulse width, spark advance, or duty cycle), unexpected fuel-cut flicker, or `> 22,000` E-cycle spike.
   - Streams synthetic telemetry as `run_kind = MONTE_CARLO_SWEEP` 30s Zstandard Parquet chunks, writes campaign metadata to `optimization_campaigns`, and auto-files linked `tuning_issues` rows on any safety violation.
-- **Staging Output**: Passing builds land solely in `staging/candidates/<build_id>/` alongside their `SHA-256`, vector report, parity log, cycle-budget proof, and Monte Carlo summary.
+- **Candidate ROM Output**: Passing builds land solely in `staging/candidates/<build_id>/` alongside their `SHA-256`, vector report, parity log, cycle-budget proof, and Monte Carlo summary.
 
 ---
 
@@ -286,19 +286,19 @@ ECU  RX (1 byte):   [BB]                    (Raw uint8 RAM value; NO echo of FX 
 
 ---
 
-## 10. Dead-Cell Timeout Quarantine
+## 10. Faulty or Unplugged Sensor Filter (`dead_cell_quarantine`)
 
 Polling an unmapped or disabled `0xF2`/`0xF4` offset `AA` on certain SMEC/SBEC ROM masks causes the ECU's SCI dispatcher to drop the request without transmitting `BB`. Because standard polling loops block until a serial read timeout (`15–50 ms` per missing byte), even **two dead offsets** inside a 20-cell watchlist collapse loop throughput from `> 150 Hz` to `< 15 Hz` and introduce variable timestamp skew into `load_cell_rollups`.
 
-### Startup Probe & Quarantine State Machine
+### Startup Probe & Sensor Filter State Machine
 1. **Startup Watchlist Probe**: Immediately after the `0x12` transition to `62,500` baud, the logger sends each configured `(FX, AA)` pair once in isolation with a strict `12 ms` probe timeout (`probe_timeout_ms = 12`).
-2. **Quarantine Promotion Rule**:
+2. **Filter Promotion Rule**:
    - At startup: if an offset fails `2` consecutive isolated probes (`NO_REPLY`), mark status = `QUARANTINED` (`reason = STARTUP_PROBE_TIMEOUT`).
    - During live driving: if an active offset incurs `3` consecutive read timeouts, demote it from `ACTIVE` to `QUARANTINED` (`reason = RUNTIME_TIMEOUT`) and flush the UART RX buffer to prevent 1-byte frame slip.
 3. **Data & UI Contract**:
-   - Quarantined cells are **dropped from the active hot poll ring** so healthy cells sustain full `62.5 kbaud` cadence; intervals are tagged `dead_cell_quarantine = true` and stale values are never interpolated.
-   - Quarantined and unpolled columns are written to 30s Parquet chunks as **explicit `null`** (never `0` or last-value hold, avoiding false lean/cold/zero-RPM artifacts), and surfaced in the UI watchlist drawer as **`Not in Watchlist (null)`**.
-   - The telemetry strip surfaces a `DEAD-CELL QUARANTINED` / `DEAD-CELL QUARANTINE` amber annunciator listing the quarantined `(FX, AA)` hex offsets; re-enabling requires explicit user `--reprobe`.
+   - Filtered cells are **dropped from the active hot poll ring** so healthy cells sustain full `62.5 kbaud` cadence; intervals are tagged `dead_cell_quarantine = true` in Parquet/DuckDB and stale values are never interpolated.
+   - Filtered and unpolled columns are written to 30s Parquet chunks as **explicit `null`** (never `0` or last-value hold, avoiding false lean/cold/zero-RPM artifacts), and surfaced in the UI watchlist drawer as **`Not in Watchlist (null)`**.
+   - The datalog signal trace header surfaces a `DEAD-CELL QUARANTINED` / `DEAD-CELL QUARANTINE` amber annunciator listing the filtered `(FX, AA)` hex offsets; re-enabling requires explicit user `--reprobe`.
 
 ---
 
@@ -323,10 +323,10 @@ When running live SRAM emulation on a socketed SMEC/SBEC instead of flashing EEP
 
 ---
 
-## 12. CLI, Loopback Watch & 6-Check Staging Gate Internals
+## 12. CLI, Loopback Watch & 6-Check Candidate ROM Safety Gate Internals
 
 ### 12.1 `62.5k` SCI Loopback Watch & Drive Import (`WF-02`)
-- **Drive Log Ingestion**: Ingests `.csv`, `.txt`, `.jsonl`, and `.dlg` logs into the 30s Hive-partitioned Zstd-3 Parquet lake (`data/drives/run_kind=.../`).
+- **Drive Log Ingestion**: Ingests `.csv`, `.txt`, `.jsonl`, and `.dlg` logs into the 30s Hive-partitioned Zstd-3 Parquet drive log storage (`data/drives/run_kind=.../`).
 - **62.5k SCI Loopback Watch CLI (`M2 Live`)**:
   ```bash
   uv run logicaide telemetry watch \
@@ -339,19 +339,19 @@ When running live SRAM emulation on a socketed SMEC/SBEC instead of flashing EEP
     [--bookmark-frame N] [--bookmark-note TEXT] [--bookmark-severity INFO|CAUTION|CRITICAL] \
     [--spacebar/--no-spacebar] [--json]
   ```
-- **Deadbolt & Read-Only Contract**:
-  - Executes the `7812.5`-baud echoed `0x12` handshake -> `62,500`-baud zero-echo `(FX, AA) -> [BB]` poller (closing session with `0xFE`) over `loop://` virtual loopback—hard-blocking physical serial ports and forbidden opcodes (`0x13`, `0x17`, `0x23`, `0x41`, `0x51`) per `SECURITY.md`.
+- **Read-Only ECU Protection Contract**:
+  - Executes the `7812.5`-baud echoed `0x12` handshake -> `62,500`-baud zero-echo `(FX, AA) -> [BB]` poller (closing session with `0xFE`) over `loop://` virtual loopback—hard-blocking physical serial ports and forbidden opcodes (`0x13`, `0x17`, `0x23`, `0x41`, `0x51`) per `SECURITY.md` and `.claude/settings.json`.
   - Strictly read-only: no ECU write, boost-override, or flash controls exist anywhere in the monitor or CLI.
   - Companion CLIs & MCP: `uv run logicaide telemetry issues list|create|update` (`ecu-telemetry` MCP `list_bookmarks`, `create_or_update_tuning_issue`), `uv run logicaide sim lookup-sci`, and `uv run logicaide brief session|issue`.
 
-### 12.2 Simulator CLI, Parity & 6-Check Staging Pen Gate (`WF-04`)
+### 12.2 Simulator CLI, Parity & 6-Check Candidate ROM Safety Gate (`WF-04`)
 - **CLI & `hc11-emulator` 6-Tool MCP Parity**:
   - `uv run python scripts/seed_rom_manifest.py` & `uv run logicaide sim manifest-sync`: Syncs the `4` partitioned manifests under `rom/manifests/<rom_id>/rom_manifest.json` (`lm_86_87_v13`, `lm_86_glhs_v1`, `sbec_90_93_v3_1`, `smec_88_89_v19`) and regenerates Exuberant CTAGS `tags`.
   - `uv run logicaide sim verify-sha256`: Cleanroom module splay + 2-pass `m68hc11` reassembly byte-exact SHA-256 verification.
-  - `uv run logicaide sim parity`: Asserts **`0`-LSB Python-Twin parity** (`max_lsb_diff == 0`) between `rom/models/*_twin.py` and the `$8000`–`$FFFF` emulator with `$1030`–`$1034` ADC and `$102B`–`$102F` SCI peripheral hooks.
-  - `uv run logicaide sim sweep` (`SOBOL|LHS|OPTUNA`), `uv run logicaide sim stage` (`<= 8160 RPM`; `105`/`205`/`315 kPa` overboost ceilings), `uv run logicaide sim splay`, `uv run logicaide sim replay`, `uv run logicaide sim lookup-sci`, and `uv run logicaide brief build <build_id>` (enforcing the Hardware Deadbolt across emitted packets).
-- **6-Check `ISA-101` Safety Gate Matrix & Hardware Deadbolt Output Gate**:
-  - Evaluates in order: (1) `CHECKSUM_AND_ROUNDTRIP` (`32,768`-byte length, 8/16-bit checksums, and SHA-256 byte-exact round-trip), (2) `VECTOR_INTEGRITY` (`$FFC0`–`$FFFF` interrupt & reset vectors), (3) `LOOP_CYCLE_BUDGET` (`<= 11.0 ms` / `<= 22,000` E-cycles at `2.0 MHz`), (4) `TWIN_HC11_PARITY` (`max_lsb_diff == 0` Python Behavioral Twin vs. `m68hc11`), (5) `CALIBRATION_AND_SWEEP` (mechanical clamp ceilings `<= 8160 RPM` and `105`/`205`/`315 kPa` overboost plus Sobol/LHS/Optuna overflow/wrap sweep), and (6) `DRIVETRAIN_AND_DEADBOLT` (profile schema, Mopar compatibility, fuel scaling, and `SECURITY.md` Pin 11 + Pins 2/3/25/45 continuity deadbolt verification).
+  - `uv run logicaide sim parity`: Asserts **`0`-LSB Python Calibration Model parity** (`max_lsb_diff == 0`) between `rom/models/*_twin.py` and the `$8000`–`$FFFF` emulator with `$1030`–`$1034` ADC and `$102B`–`$102F` SCI peripheral hooks.
+  - `uv run logicaide sim sweep` (`SOBOL|LHS|OPTUNA`), `uv run logicaide sim stage` (`<= 8160 RPM`; `105`/`205`/`315 kPa` overboost ceilings), `uv run logicaide sim splay`, `uv run logicaide sim replay`, `uv run logicaide sim lookup-sci`, and `uv run logicaide brief build <build_id>` (enforcing Read-Only ECU Protection and Manual Bench Burn Only across emitted packets).
+- **6-Check `ISA-101` Candidate ROM Safety Gate Matrix & Manual Bench Burn Only Output Gate**:
+  - Evaluates in order: (1) `CHECKSUM_AND_ROUNDTRIP` (`32,768`-byte length, 8/16-bit checksums, and SHA-256 byte-exact round-trip), (2) `VECTOR_INTEGRITY` (`$FFC0`–`$FFFF` interrupt & reset vectors), (3) `LOOP_CYCLE_BUDGET` (`<= 11.0 ms` / `<= 22,000` E-cycles at `2.0 MHz`), (4) `TWIN_HC11_PARITY` (`max_lsb_diff == 0` Python Calibration Model vs. `m68hc11`), (5) `CALIBRATION_AND_SWEEP` (mechanical clamp ceilings `<= 8160 RPM` and `105`/`205`/`315 kPa` overboost plus Sobol/LHS/Optuna overflow/wrap sweep), and (6) `DRIVETRAIN_AND_DEADBOLT` (code policy guard in `.claude/settings.json` enforcing profile schema, Mopar compatibility, fuel scaling, and `SECURITY.md` Pin 11 + Pins 2/3/25/45 continuity verification).
   - **Fail State (`SAFETY GATE BLOCKED — DO NOT FLASH`)**: When any check fails, the Calm Cockpit UI and `REPORT.md` render high-contrast crimson **`SAFETY GATE BLOCKED — DO NOT FLASH`**, highlight the exact failing check, and suppress all flash/programmer commands.
   - **Pass State (`PASS`)**: Only when all 6 checks report **`PASS`** do the UI and `REPORT.md` reveal the human-only **60-way Pin 11 continuity checklist** and manual bench programmer command (`minipro -p AT28C256 -w ...`); AI never flashes hardware.
 
@@ -361,7 +361,7 @@ When running live SRAM emulation on a socketed SMEC/SBEC instead of flashing EEP
 
 *(Terms complementing [`docs/CONCEPTS.md`](../CONCEPTS.md), preserved from the prior `docs/WORKFLOWS.md` Common Terms Glossary.)*
 
-- **Load-Cell Data Lake**: DuckDB-queried 30-second Zstd Parquet lake unifying `VEHICLE_SCI`, `SINGLE_REPLAY`, and `MONTE_CARLO_SWEEP` runs with `load_cell_rollups` binned by `250 RPM x 10 kPa MAP x TPS Regime x ACT`.
+- **Saved Drive Logs (DuckDB & Zstd Parquet Storage)**: DuckDB-queried 30-second Zstd Parquet storage (`stores.telemetry_lake`) unifying `VEHICLE_SCI`, `SINGLE_REPLAY`, and `MONTE_CARLO_SWEEP` runs with `load_cell_rollups` binned by `250 RPM x 10 kPa MAP x TPS Regime x ACT`.
 - **Monte Carlo Sweep**: Deterministic `m68hc11` parameter sweeps generated with `scipy.stats.qmc` Sobol sequences (and optional `Optuna` surface search) across temperature, pressure, voltage, and load corners.
 - **Drivetrain & Turbo Profile**: Vehicle hardware manifest (`profiles/schema/vehicle_build.schema.json` Draft 2020-12, `profiles/examples/*.json`, and `turbo_spec.json`) compiled via `uv run logicaide profile compile` into SQLite `vehicles` / `vehicle_profile_revisions`.
 - **Wave Discovery Harvester**: CLI workflow (`uv run logicaide heritage discover --wave A|B|C|D|E`) extracting read-only heritage fingerprints, SHA-256 deduplicating against the vault, and emitting cleanroom `knowledge/discovery_leads*.yaml` manifests.

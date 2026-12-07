@@ -313,7 +313,7 @@
     const banner = r.all_ready ? 'state-pass' : (r.operational ? 'state-warn' : 'state-crit');
     const rows = [
       ['SQLite Catalog', cat.status, `vehicles=${cnt.vehicles || 0}, sessions=${cnt.sessions || 0}, issues=${cnt.tuning_issues || 0}, builds=${cnt.candidate_builds || 0}`, cat.error],
-      ['Parquet Lake', lake.status, `chunks=${lake.chunk_count || 0}, sessions=${lake.session_count || 0}, active=${lake.active_rows || 0}, quarantined=${lake.quarantined_rows || 0}`, lake.error],
+      ['Saved Drive Logs', lake.status, `chunks=${lake.chunk_count || 0}, sessions=${lake.session_count || 0}, active=${lake.active_rows || 0}, quarantined=${lake.quarantined_rows || 0}`, lake.error],
       ['ROM Manifests', rom.status, `manifests=${rom.manifest_count || 0}, ram_tags=${rom.verified_ram_count || 0}, cal_tables=${rom.calibration_table_count || 0}, ctags=${rom.tags_present ? 'yes' : 'no'}`, rom.error],
       ['Heritage RAG', her.status, `sources=${her.source_file_count || 0}, parents=${her.parent_count || 0}, children=${her.child_count || 0}, backend=${her.vector_backend || 'none'}`, her.error || (her.stale_reasons || []).join(', ')],
     ];
@@ -343,7 +343,7 @@
   }
 
   async function readinessModal() {
-    openModal({ title: 'Workbench Readiness Diagnostics', bodyHtml: '<p class="va-prose">Inspecting SQLite, Parquet lake, ROM manifests, and Heritage RAG index…</p>', actions: [{ label: 'Close', variant: 'ghost' }] });
+    openModal({ title: 'Workbench Readiness Diagnostics', bodyHtml: '<p class="va-prose">Inspecting catalog, saved drive logs, ROM manifests, and Heritage index…</p>', actions: [{ label: 'Close', variant: 'ghost' }] });
     try {
       const report = await apiGet('/api/readiness');
       if (state.bootstrap) state.bootstrap.readiness = report;

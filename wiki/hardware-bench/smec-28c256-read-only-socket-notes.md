@@ -16,7 +16,7 @@ tags: ["smec", "28c256", "sst27sf020", "74hc00", "nte74ls193", "ostrich2", "pin-
 This article documents the physical socket topology, address/control gating, and Bills of Materials (BOMs) for `1988–1989` Chrysler **SMEC** (`68HC11` dual-board) ROM sockets, covering both multi-bank `SST27SF020` / Ostrich 2.0 `28-pin` vs. `32-pin` adapters and legacy `Atmel 28C256-150I` + `74HC00` board retrofits.
 
 > [!CAUTION]
-> **Hardware Deadbolt (Strictly Read-Only Bench Reference)**:
+> **Read-Only ECU Protection (Manual Bench Burn Only)**:
 > LogicAIDE treats all `SMEC_88_89` socket hardware strictly as a **read-only bench and offline-verification reference**. Zero flash-write opcodes, serial bootstrap loaders, or live USB-serial port writes are included or permitted. Candidate binaries must be staged offline under `staging/candidates/<build_id>/` with SHA-256 checksums, `$FFC0`–`$FFFF` vector proof, and `< 11 ms` cycle validation.
 
 ---
@@ -66,7 +66,7 @@ When seating a `32-pin` device (`SST27SF020`) or a `32-pin` **Ostrich 2.0** DIP 
 
 ## 3. Topology B: `Atmel 28C256-150I` & `74HC00` Control-Signal Architecture
 
-Legacy `SMEC` hardware modifications replace the stock `27C256` UVPROM with an industrial-temperature **`Atmel 28C256-150I`** (`<= 200 ns` access time required to meet `2.0 MHz` `68HC11` `E`-clock timing) plus a **`74HC00`** quad 2-input NAND gate (`U1`). Under LogicAIDE's Hardware Deadbolt, this circuit is documented strictly to understand **read-only bus decoding, `WE*` pull-up state, and Pin 11 isolation**.
+Legacy `SMEC` hardware modifications replace the stock `27C256` UVPROM with an industrial-temperature **`Atmel 28C256-150I`** (`<= 200 ns` access time required to meet `2.0 MHz` `68HC11` `E`-clock timing) plus a **`74HC00`** quad 2-input NAND gate (`U1`). Under LogicAIDE's Read-Only ECU Protection, this circuit is documented strictly to understand **read-only bus decoding, `WE*` pull-up state, and Pin 11 isolation**.
 
 ### `28C256-150I` + `74HC00` Hardware BOM
 
@@ -80,7 +80,7 @@ Legacy `SMEC` hardware modifications replace the stock `27C256` UVPROM with an i
 | **Pull-Up Resistor** | **`1 kOhm`** resistor | Connects relay NC (non-energized) terminal to EEPROM `Pin 28` (`VCC`) |
 | **Wiring / Zener** | `30 AWG` Teflon wire-wrap wire; stock `22 V` Zener on `Pin 11` trace | Leave `22 V` Zener intact and `Pin 11` open/isolated for read-only bench safety |
 
-### `74HC00` NAND Gating & Read-Only Deadbolt State
+### `74HC00` NAND Gating & Read-Only ECU Protection State
 
 | Signal / Bus Line | Source Tap on SMEC Logic PCB | `74HC00` (`U1`) & EEPROM Routing | Read-Only State (`Pin 11` Unpowered) |
 | :--- | :--- | :--- | :--- |

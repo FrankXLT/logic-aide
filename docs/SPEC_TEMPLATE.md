@@ -31,11 +31,11 @@ Describe what operator problem this milestone solves, which files/directories it
   - Packet timeouts set `dead_cell_quarantine = true`.
 - **GPS Privacy**: Confirm `lat`, `lon`, `altitude`, and `gps_track` are stripped from all `tests/fixtures/` and `staging/candidates/` exports.
 
-## 4. Python Behavioral Twin & 68HC11 Parity *(Required for ROM/Sim Changes)*
+## 4. Python Calibration Model & 68HC11 Parity *(Required for ROM/Sim Changes)*
 
 - **Baseline ROM**: `<filename in rom/stock_baselines/>` (SHA-256: `<digest>`)
 - **Modified `rom_manifest.json` Symbols / Addresses**: `<exact verified symbols or "None">`
-- **Python Behavioral Twin Module**: `rom/models/<module>_twin.py`
+- **Python Calibration Model Module**: `rom/models/<module>_twin.py`
   - Fixed-point scaling / Q-format: `<e.g., uint8 * 0.5 kPa>`
   - Overflow / Carry guard: `<BCS/BCC clamp behavior>`
 - **68HC11 `.asm` Parity & Timing Targets**:
@@ -56,6 +56,6 @@ Every checked gate below must be executed after the final edit and recorded with
 
 - [ ] **Module Budget**: All touched files `<= 500` lines (`650` hard ceiling); functions `<= 100` lines; LF line endings.
 - [ ] **Unit & Parity Tests**: `uv run pytest` passes with zero skipped parity assertions.
-- [ ] **Safety Gate** *(if firmware)*: Fresh-context `firmware-safety-reviewer` stamps `staging/candidates/<build_id>/REPORT.md` (Human Deadbolt intact; zero hardware flash calls).
+- [ ] **Safety Gate** *(if firmware)*: Fresh-context `firmware-safety-reviewer` stamps `staging/candidates/<build_id>/REPORT.md` (Read-Only ECU Protection / Manual Bench Burn Only intact; zero hardware flash calls).
 - [ ] **UI Gates** *(if UI)*: `audit_quiet_html.py`, `audit_workbench_probes.py`, and `verify_visual_contract.py` pass across `390x844`, `900x1000`, `1280x800`, and `1440x900` in both themes.
 - [ ] **Docs Sync**: `docs/WORKFLOWS.md` updated if any `WF-01`..`WF-06` behavior or error state changed.

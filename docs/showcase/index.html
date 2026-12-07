@@ -9,6 +9,7 @@
   <title>Overview — LogicAIDE Progressive Documentation Guide</title>
   <link rel="stylesheet" href="showcase.css" />
   <script src="showcase.js" defer></script>
+  <script src="diagrams_flows.js" defer></script>
   <script src="diagrams.js" defer></script>
 </head>
 <body>
@@ -21,7 +22,7 @@
       </button>
       <a class="topbar-brand" href="index.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <rect x="6" y="6" width="12" height="12" rx="2"/>
+          <path d="M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>
           <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>
         </svg>
         <span>LogicAIDE</span>
@@ -29,7 +30,7 @@
       </a>
     </div>
     <div class="topbar-right">
-      <span class="va-pill" data-variant="status" data-state="nominal">Deadbolt Armed</span>
+      <a class="topbar-btn topbar-repo-link" href="https://github.com/turbo-mopar/logic-aide" target="_blank" rel="noopener noreferrer" aria-label="LogicAIDE GitHub repository"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
       <button type="button" id="theme-toggle" class="topbar-btn" aria-pressed="false" aria-label="Switch to Garage Dark theme">
         <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4"/>
@@ -56,12 +57,12 @@
           <button type="button" id="drawer-close" class="topbar-btn rail-close-btn" aria-label="Close chapter navigation">Close</button>
         </div>
         <nav class="rail-nav" aria-label="Chapters">
-          <a class="rail-link" href="index.html" aria-current="page"><span>01. Overview</span><span class="va-meta-inline">L1</span></a>
-          <a class="rail-link" href="concepts.html"><span>02. Core Concepts</span><span class="va-meta-inline">L2</span></a>
-          <a class="rail-link" href="use-cases.html"><span>03. Use Cases</span><span class="va-meta-inline">L3</span></a>
-          <a class="rail-link" href="workflows.html"><span>04. Workflows</span><span class="va-meta-inline">L4</span></a>
-          <a class="rail-link" href="getting-started.html"><span>05. Getting Started</span><span class="va-meta-inline">L5</span></a>
-          <a class="rail-link" href="architecture.html"><span>06. Architecture &amp; Specs</span><span class="va-meta-inline">L6</span></a>
+          <a class="rail-link" href="index.html" aria-current="page"><span>01. Overview</span></a>
+          <a class="rail-link" href="concepts.html"><span>02. Core Concepts</span></a>
+          <a class="rail-link" href="use-cases.html"><span>03. Use Cases</span></a>
+          <a class="rail-link" href="workflows.html"><span>04. Workflows</span></a>
+          <a class="rail-link" href="getting-started.html"><span>05. Getting Started</span></a>
+          <a class="rail-link" href="architecture.html"><span>06. Architecture &amp; Specs</span></a>
         </nav>
         <div class="rail-divider">
           <div class="rail-meta">Org: turbo-mopar</div>
@@ -75,26 +76,26 @@
         <section class="hero-card" aria-labelledby="hero-title">
           <div class="hero-head">
             <div>
-              <span class="va-kicker">Layer 1 of 6 · Two-Minute Garage Summary</span>
+              <span class="va-kicker">Two-Minute Garage Summary</span>
               <h1 id="hero-title" class="va-editorial-h1">LogicAIDE: Safe Tuning for 1986–1993 Turbo Chryslers</h1>
             </div>
             <span class="va-pill" data-variant="tag">Chapter 01 / 06</span>
           </div>
-          <p class="hero-lead">Pair yourself at the garage bench with an optional offline coding agent behind a strict Hardware Deadbolt—turning road logs into verified tunes without risking a daily driver.</p>
+          <p class="hero-lead">Pair yourself at the garage bench with an optional offline coding agent behind strict Read-Only ECU Protection and Manual Bench Burn Only—turning road logs into verified tunes without risking a daily driver.</p>
         </section>
 
 <div class="panel-body">
   <header class="chapter-intro">
-    <p class="chapter-kicker">Chapter 1 &mdash; Overview</p>
     <h2>Two-Minute Executive Summary &amp; Golden Nuggets</h2>
     <p>
       This workbench is built for tuning <strong>1986&ndash;1993 Turbo Chryslers</strong>&mdash;including
       <code>Daytona Shelby</code>, <code>Shelby CSX</code>, <code>Turbo Shadow</code>,
       <code>Spirit R/T</code>, <code>Omni GLH / GLHS</code>, and <code>Turbo Minivans</code>
       across 2.2L, 2.5L, and 2.4L builds. It pairs <strong>You at the Garage Bench</strong>
-      with an <strong>optional offline coding agent</strong> behind a strict
-      <strong>Hardware Deadbolt</strong>: software can inspect logs, simulate changes, and
-      stage candidate calibrations, while physical chip writing remains solely in human hands.
+      with an <strong>optional offline coding agent</strong> behind strict
+      <strong>Read-Only ECU Protection</strong> and <strong>Manual Bench Burn Only</strong>
+      rules: software never writes to your diagnostic cable or runs a chip burner, leaving
+      physical EPROM burning solely in human hands.
     </p>
   </header>
 
@@ -106,12 +107,12 @@
         <p>Captures high-speed diagnostic telemetry from factory modules without ever sending write commands back to the car.</p>
       </article>
       <article class="nugget-card">
-        <h4>2. Quarantined Sensors Instead of Fake Zeroes</h4>
-        <p>Unplugged or unsupported channels stay flagged as missing so dead wiring never masquerades as zero boost or cold coolant.</p>
+        <h4>2. Faulty or Unplugged Sensor Filter Instead of Fake Zeroes</h4>
+        <p>Keeps bad sensor data out of your 16&times;16 Load Cells: pegged or open probes (such as a 2275&nbsp;&deg;F EGT spike) are flagged as faulty while unconfigured channels stay <strong>Not Polled</strong> (null) instead of faking zero boost or cold coolant.</p>
       </article>
       <article class="nugget-card">
-        <h4>3. Virtual Twin Before Silicon</h4>
-        <p>Runs every candidate calibration through a virtual module simulation across cold starts and high-boost corners before burning silicon.</p>
+        <h4>3. Logic Module and Calibration Simulator Before Silicon</h4>
+        <p>Runs every candidate tune through a readable Python Calibration Model verified byte-for-byte against a 68HC11 ECU and EPROM Simulator across cold starts and high-boost corners before burning a chip.</p>
       </article>
       <article class="nugget-card">
         <h4>4. Shared 4.00 in Mopar Guard</h4>
@@ -122,8 +123,8 @@
         <p>Strips location traces and personal details into compact engineering summaries before any offline assistant sees a drive log.</p>
       </article>
       <article class="nugget-card">
-        <h4>6. Human-Only Staging Pen</h4>
-        <p>Holds proposed calibration binaries in a one-way waiting room where only the bench operator can review and manually flash chips.</p>
+        <h4>6. Candidate ROM Folder &amp; Manual Bench Burn</h4>
+        <p>Holds verified chip binaries and a pre-burn safety report ready for your EPROM programmer or Ostrich ROM emulator under manual bench review.</p>
       </article>
     </div>
   </section>
@@ -131,55 +132,37 @@
   <section aria-labelledby="ch1-diagrams-heading">
     <h3 id="ch1-diagrams-heading">Three Progressive Conceptual Diagrams</h3>
 
-    <figure class="va-figure-card qe-figure" data-diagram="prog-step-1">
+    <figure class="va-figure-card qe-figure" data-diagram="prog-step-1" aria-label="Step 1 diagram: Car through Read-Only Bench Cable with Read-Only ECU Protection and Faulty or Unplugged Sensor Filter to Clean Garage Drive Log">
       <div class="va-figure-hdr">
-        <h3 class="qe-fig-title">Step 1: Read-Only Telemetry Capture</h3>
-        <span class="va-pill" data-variant="tag">3 Boxes</span>
+        <h3 class="qe-fig-title">Step 1: Read-Only ECU Protection &amp; Telemetry Capture</h3>
       </div>
-      <div class="va-scroll-frame" data-overflow-end="false">
-        <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Step 1 diagram: Car to Read-Only Bench Cable to Clean Garage Drive Log">
-          <div class="diagram-mount"></div>
-        </div>
-        <div class="va-scroll-cue" aria-hidden="true">Swipe diagram &rarr;</div>
-      </div>
+      <div class="diagram-mount"></div>
       <figcaption class="va-figure-caption">
-        Car &rarr; Read-Only Bench Cable &rarr; Clean Garage Drive Log. Live pulls stay strictly read-only, with dead sensors quarantined cleanly.
+        Car &rarr; Read-Only Bench Cable &rarr; Clean Garage Drive Log. Enforces Read-Only ECU Protection while the Faulty or Unplugged Sensor Filter isolates bad probes from Not Polled channels.
       </figcaption>
-      <noscript><p>Step 1 flow: Car connects through a Read-Only Bench Cable to produce a Clean Garage Drive Log.</p></noscript>
+      <noscript><p>Step 1 flow: Car connects through a Read-Only Bench Cable under Read-Only ECU Protection, applying the Faulty or Unplugged Sensor Filter to produce a Clean Garage Drive Log.</p></noscript>
     </figure>
 
-    <figure class="va-figure-card qe-figure" data-diagram="prog-step-2">
+    <figure class="va-figure-card qe-figure" data-diagram="prog-step-2" aria-label="Step 2 diagram: Clean Garage Drive Log through Logic Module and Calibration Simulator into Candidate ROM Folder for Manual Bench Burn Only">
       <div class="va-figure-hdr">
-        <h3 class="qe-fig-title">Step 2: Virtual Verification &amp; Staging</h3>
-        <span class="va-pill" data-variant="tag">4 Boxes</span>
+        <h3 class="qe-fig-title">Step 2: Logic Module and Calibration Simulator &amp; Candidate ROM Folder</h3>
       </div>
-      <div class="va-scroll-frame" data-overflow-end="false">
-        <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Step 2 diagram: Adding Virtual Twin Simulator and One-Way Staging Pen before Human Manual Flash">
-          <div class="diagram-mount"></div>
-        </div>
-        <div class="va-scroll-cue" aria-hidden="true">Swipe diagram &rarr;</div>
-      </div>
+      <div class="diagram-mount"></div>
       <figcaption class="va-figure-caption">
-        Adding Virtual Twin Simulator &amp; One-Way Staging Pen &rarr; Human Manual Flash checks behavior on virtual silicon before any real chip burn.
+        Logic Module and Calibration Simulator &rarr; Candidate ROM Folder &rarr; Manual Bench Burn Only. Verifies byte-for-byte parity before any EPROM programmer or Ostrich ROM emulator burn.
       </figcaption>
-      <noscript><p>Step 2 flow: Clean Garage Drive Log feeds the Virtual Twin Simulator, enters the One-Way Staging Pen, and waits for Human Manual Flash.</p></noscript>
+      <noscript><p>Step 2 flow: Clean Garage Drive Log feeds the Logic Module and Calibration Simulator, outputs to the Candidate ROM Folder, and waits for Manual Bench Burn Only.</p></noscript>
     </figure>
 
-    <figure class="va-figure-card qe-figure" data-diagram="prog-step-3">
+    <figure class="va-figure-card qe-figure" data-diagram="prog-step-3" aria-label="Step 3 diagram: Privacy-Clean Brief to Optional Coding Agent and Citation-Checked Heritage Wiki into Candidate ROM Folder under Read-Only ECU Protection and Manual Bench Burn Only">
       <div class="va-figure-hdr">
-        <h3 class="qe-fig-title">Step 3: Offline Agent &amp; Heritage Grounding</h3>
-        <span class="va-pill" data-variant="tag">4 Boxes</span>
+        <h3 class="qe-fig-title">Step 3: Offline Agent, Heritage Grounding &amp; Read-Only ECU Protection</h3>
       </div>
-      <div class="va-scroll-frame" data-overflow-end="false">
-        <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Step 3 diagram: Adding Privacy-Clean Brief to Optional Coding Agent and Citation-Checked Heritage Wiki to Staging Pen">
-          <div class="diagram-mount"></div>
-        </div>
-        <div class="va-scroll-cue" aria-hidden="true">Swipe diagram &rarr;</div>
-      </div>
+      <div class="diagram-mount"></div>
       <figcaption class="va-figure-caption">
-        Adding Privacy-Clean Brief &rarr; Optional Coding Agent &harr; Citation-Checked Heritage Wiki &rarr; Staging Pen keeps suggestions anonymous, sourced, and behind the deadbolt.
+        Privacy-Clean Brief &rarr; Optional Coding Agent &harr; Citation-Checked Heritage Wiki &rarr; Candidate ROM Folder keeps suggestions anonymous, sourced, and bound by Read-Only ECU Protection and Manual Bench Burn Only.
       </figcaption>
-      <noscript><p>Step 3 flow: Privacy-Clean Brief informs the Optional Coding Agent, which checks the Citation-Checked Heritage Wiki and writes only to the Staging Pen.</p></noscript>
+      <noscript><p>Step 3 flow: Privacy-Clean Brief informs the Optional Coding Agent, which checks the Citation-Checked Heritage Wiki and writes only to the Candidate ROM Folder under Read-Only ECU Protection and Manual Bench Burn Only.</p></noscript>
     </figure>
   </section>
 </div>
@@ -193,7 +176,7 @@
 
     <footer id="site-footer" class="site-footer">
       <span>LogicAIDE · <a href="https://github.com/turbo-mopar/logic-aide">turbo-mopar/logic-aide</a> · <a href="https://turbo-mopar.github.io/logic-aide/">Live Guide</a></span>
-      <span>Human-Only Hardware Deadbolt · Zero Automated Flashing</span>
+      <span>Read-Only ECU Protection · Manual Bench Burn Only</span>
     </footer>
   </div>
 

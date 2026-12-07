@@ -16,7 +16,7 @@ tags: ["hardware-bench", "ostrich2", "knock-box", "eeprom", "dip-tooling", "dead
 This category covers physical bench-test fixtures, adapter bills of materials (BOMs), and offline validation tooling used alongside LogicAIDE's read-only simulation pipeline.
 
 > [!CAUTION]
-> **Hardware Deadbolt & Pin 11 Isolation Reminder**: LogicAIDE agents and automated scripts are strictly read-only regarding physical programmers, emulators (`ostrich2`, `minipro`), and live USB-serial / COM port interfaces. Bench artifacts are staged offline under `staging/candidates/<build_id>/` with SHA-256 verification and safety-gate sign-off before any manual operator bench transfer. Before probing or connecting any `60-way` harness, perform the ignition-`OFF` DMM isolation check: `Pin 11` to `Pin 12` and chassis ground MUST read `OL` (`> 10 MOhm`) to rule out an `SBEC` `Z12` direct ground short (see [Pin 11 Safety Matrix](../ecu-families/pin-11-safety-matrix.md)).
+> **Read-Only ECU Protection & Pin 11 Isolation Reminder**: LogicAIDE agents and automated scripts are strictly read-only regarding physical programmers, emulators (`ostrich2`, `minipro`), and live USB-serial / COM port interfaces. Bench artifacts are staged offline under `staging/candidates/<build_id>/` with SHA-256 verification and safety-gate sign-off before any manual operator bench transfer. Before probing or connecting any `60-way` harness, perform the ignition-`OFF` DMM isolation check: `Pin 11` to `Pin 12` and chassis ground MUST read `OL` (`> 10 MOhm`) to rule out an `SBEC` `Z12` direct ground short (see [Pin 11 Safety Matrix](../ecu-families/pin-11-safety-matrix.md)).
 
 ## Verified Bench Modules
 

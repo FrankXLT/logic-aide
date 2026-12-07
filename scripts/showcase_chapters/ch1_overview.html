@@ -1,15 +1,15 @@
 <div class="panel-body">
   <header class="chapter-intro">
-    <p class="chapter-kicker">Chapter 1 &mdash; Overview</p>
     <h2>Two-Minute Executive Summary &amp; Golden Nuggets</h2>
     <p>
       This workbench is built for tuning <strong>1986&ndash;1993 Turbo Chryslers</strong>&mdash;including
       <code>Daytona Shelby</code>, <code>Shelby CSX</code>, <code>Turbo Shadow</code>,
       <code>Spirit R/T</code>, <code>Omni GLH / GLHS</code>, and <code>Turbo Minivans</code>
       across 2.2L, 2.5L, and 2.4L builds. It pairs <strong>You at the Garage Bench</strong>
-      with an <strong>optional offline coding agent</strong> behind a strict
-      <strong>Hardware Deadbolt</strong>: software can inspect logs, simulate changes, and
-      stage candidate calibrations, while physical chip writing remains solely in human hands.
+      with an <strong>optional offline coding agent</strong> behind strict
+      <strong>Read-Only ECU Protection</strong> and <strong>Manual Bench Burn Only</strong>
+      rules: software never writes to your diagnostic cable or runs a chip burner, leaving
+      physical EPROM burning solely in human hands.
     </p>
   </header>
 
@@ -21,12 +21,12 @@
         <p>Captures high-speed diagnostic telemetry from factory modules without ever sending write commands back to the car.</p>
       </article>
       <article class="nugget-card">
-        <h4>2. Quarantined Sensors Instead of Fake Zeroes</h4>
-        <p>Unplugged or unsupported channels stay flagged as missing so dead wiring never masquerades as zero boost or cold coolant.</p>
+        <h4>2. Faulty or Unplugged Sensor Filter Instead of Fake Zeroes</h4>
+        <p>Keeps bad sensor data out of your 16&times;16 Load Cells: pegged or open probes (such as a 2275&nbsp;&deg;F EGT spike) are flagged as faulty while unconfigured channels stay <strong>Not Polled</strong> (null) instead of faking zero boost or cold coolant.</p>
       </article>
       <article class="nugget-card">
-        <h4>3. Virtual Twin Before Silicon</h4>
-        <p>Runs every candidate calibration through a virtual module simulation across cold starts and high-boost corners before burning silicon.</p>
+        <h4>3. Logic Module and Calibration Simulator Before Silicon</h4>
+        <p>Runs every candidate tune through a readable Python Calibration Model verified byte-for-byte against a 68HC11 ECU and EPROM Simulator across cold starts and high-boost corners before burning a chip.</p>
       </article>
       <article class="nugget-card">
         <h4>4. Shared 4.00 in Mopar Guard</h4>
@@ -37,8 +37,8 @@
         <p>Strips location traces and personal details into compact engineering summaries before any offline assistant sees a drive log.</p>
       </article>
       <article class="nugget-card">
-        <h4>6. Human-Only Staging Pen</h4>
-        <p>Holds proposed calibration binaries in a one-way waiting room where only the bench operator can review and manually flash chips.</p>
+        <h4>6. Candidate ROM Folder &amp; Manual Bench Burn</h4>
+        <p>Holds verified chip binaries and a pre-burn safety report ready for your EPROM programmer or Ostrich ROM emulator under manual bench review.</p>
       </article>
     </div>
   </section>
@@ -46,55 +46,37 @@
   <section aria-labelledby="ch1-diagrams-heading">
     <h3 id="ch1-diagrams-heading">Three Progressive Conceptual Diagrams</h3>
 
-    <figure class="va-figure-card qe-figure" data-diagram="prog-step-1">
+    <figure class="va-figure-card qe-figure" data-diagram="prog-step-1" aria-label="Step 1 diagram: Car through Read-Only Bench Cable with Read-Only ECU Protection and Faulty or Unplugged Sensor Filter to Clean Garage Drive Log">
       <div class="va-figure-hdr">
-        <h3 class="qe-fig-title">Step 1: Read-Only Telemetry Capture</h3>
-        <span class="va-pill" data-variant="tag">3 Boxes</span>
+        <h3 class="qe-fig-title">Step 1: Read-Only ECU Protection &amp; Telemetry Capture</h3>
       </div>
-      <div class="va-scroll-frame" data-overflow-end="false">
-        <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Step 1 diagram: Car to Read-Only Bench Cable to Clean Garage Drive Log">
-          <div class="diagram-mount"></div>
-        </div>
-        <div class="va-scroll-cue" aria-hidden="true">Swipe diagram &rarr;</div>
-      </div>
+      <div class="diagram-mount"></div>
       <figcaption class="va-figure-caption">
-        Car &rarr; Read-Only Bench Cable &rarr; Clean Garage Drive Log. Live pulls stay strictly read-only, with dead sensors quarantined cleanly.
+        Car &rarr; Read-Only Bench Cable &rarr; Clean Garage Drive Log. Enforces Read-Only ECU Protection while the Faulty or Unplugged Sensor Filter isolates bad probes from Not Polled channels.
       </figcaption>
-      <noscript><p>Step 1 flow: Car connects through a Read-Only Bench Cable to produce a Clean Garage Drive Log.</p></noscript>
+      <noscript><p>Step 1 flow: Car connects through a Read-Only Bench Cable under Read-Only ECU Protection, applying the Faulty or Unplugged Sensor Filter to produce a Clean Garage Drive Log.</p></noscript>
     </figure>
 
-    <figure class="va-figure-card qe-figure" data-diagram="prog-step-2">
+    <figure class="va-figure-card qe-figure" data-diagram="prog-step-2" aria-label="Step 2 diagram: Clean Garage Drive Log through Logic Module and Calibration Simulator into Candidate ROM Folder for Manual Bench Burn Only">
       <div class="va-figure-hdr">
-        <h3 class="qe-fig-title">Step 2: Virtual Verification &amp; Staging</h3>
-        <span class="va-pill" data-variant="tag">4 Boxes</span>
+        <h3 class="qe-fig-title">Step 2: Logic Module and Calibration Simulator &amp; Candidate ROM Folder</h3>
       </div>
-      <div class="va-scroll-frame" data-overflow-end="false">
-        <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Step 2 diagram: Adding Virtual Twin Simulator and One-Way Staging Pen before Human Manual Flash">
-          <div class="diagram-mount"></div>
-        </div>
-        <div class="va-scroll-cue" aria-hidden="true">Swipe diagram &rarr;</div>
-      </div>
+      <div class="diagram-mount"></div>
       <figcaption class="va-figure-caption">
-        Adding Virtual Twin Simulator &amp; One-Way Staging Pen &rarr; Human Manual Flash checks behavior on virtual silicon before any real chip burn.
+        Logic Module and Calibration Simulator &rarr; Candidate ROM Folder &rarr; Manual Bench Burn Only. Verifies byte-for-byte parity before any EPROM programmer or Ostrich ROM emulator burn.
       </figcaption>
-      <noscript><p>Step 2 flow: Clean Garage Drive Log feeds the Virtual Twin Simulator, enters the One-Way Staging Pen, and waits for Human Manual Flash.</p></noscript>
+      <noscript><p>Step 2 flow: Clean Garage Drive Log feeds the Logic Module and Calibration Simulator, outputs to the Candidate ROM Folder, and waits for Manual Bench Burn Only.</p></noscript>
     </figure>
 
-    <figure class="va-figure-card qe-figure" data-diagram="prog-step-3">
+    <figure class="va-figure-card qe-figure" data-diagram="prog-step-3" aria-label="Step 3 diagram: Privacy-Clean Brief to Optional Coding Agent and Citation-Checked Heritage Wiki into Candidate ROM Folder under Read-Only ECU Protection and Manual Bench Burn Only">
       <div class="va-figure-hdr">
-        <h3 class="qe-fig-title">Step 3: Offline Agent &amp; Heritage Grounding</h3>
-        <span class="va-pill" data-variant="tag">4 Boxes</span>
+        <h3 class="qe-fig-title">Step 3: Offline Agent, Heritage Grounding &amp; Read-Only ECU Protection</h3>
       </div>
-      <div class="va-scroll-frame" data-overflow-end="false">
-        <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Step 3 diagram: Adding Privacy-Clean Brief to Optional Coding Agent and Citation-Checked Heritage Wiki to Staging Pen">
-          <div class="diagram-mount"></div>
-        </div>
-        <div class="va-scroll-cue" aria-hidden="true">Swipe diagram &rarr;</div>
-      </div>
+      <div class="diagram-mount"></div>
       <figcaption class="va-figure-caption">
-        Adding Privacy-Clean Brief &rarr; Optional Coding Agent &harr; Citation-Checked Heritage Wiki &rarr; Staging Pen keeps suggestions anonymous, sourced, and behind the deadbolt.
+        Privacy-Clean Brief &rarr; Optional Coding Agent &harr; Citation-Checked Heritage Wiki &rarr; Candidate ROM Folder keeps suggestions anonymous, sourced, and bound by Read-Only ECU Protection and Manual Bench Burn Only.
       </figcaption>
-      <noscript><p>Step 3 flow: Privacy-Clean Brief informs the Optional Coding Agent, which checks the Citation-Checked Heritage Wiki and writes only to the Staging Pen.</p></noscript>
+      <noscript><p>Step 3 flow: Privacy-Clean Brief informs the Optional Coding Agent, which checks the Citation-Checked Heritage Wiki and writes only to the Candidate ROM Folder under Read-Only ECU Protection and Manual Bench Burn Only.</p></noscript>
     </figure>
   </section>
 </div>

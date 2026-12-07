@@ -1,6 +1,5 @@
 <div class="panel-body">
   <header class="chapter-intro">
-    <p class="chapter-kicker">Chapter 4 &mdash; Workflows</p>
     <h2>Workbench Experience: What You See, Click, Compare &amp; Decide</h2>
     <p>
       Walk through the calm browser bench, the three Claude Code chat modes, explicit
@@ -17,7 +16,7 @@
       <li><strong>Theme Toggle (<code>Sunlight High-Contrast</code> vs. <code>Garage Dark</code>):</strong> Switch between glare-resistant driveway legibility and low-glare night tuning without losing your active vehicle or tab state.</li>
       <li><strong><code>Readiness</code> Pill:</strong> Displays <code>Ready</code>, <code>Partial</code>, or <code>Degraded</code>; click anytime to inspect bench health or trigger <strong>Rebuild Heritage Index</strong>.</li>
       <li><strong><code>Import Log</code>:</strong> Ingests a new drive recording from any screen while stripping GPS columns before telemetry enters the bench.</li>
-      <li><strong><code>Copy Agent Brief</code>:</strong> Compiles the active tab, selected load cell, tuning issue, or staged build into a clean, location-free packet ready for Claude Code.</li>
+      <li><strong><code>Copy Agent Brief</code>:</strong> Compiles the active tab, selected load cell, tuning issue, or candidate ROM build into a clean, location-free packet ready for Claude Code.</li>
     </ul>
   </section>
 
@@ -35,28 +34,28 @@
         <tbody>
           <tr>
             <th scope="row">Drives &amp; Load Cells</th>
-            <td>Synchronized strip chart, <strong>Prev</strong> / <strong>Next</strong> steppers, <strong>Bookmark Frame</strong>, and a 16&times;16 RPM &times; Boost matrix with watchlist status.</td>
-            <td>Compare baseline vs. current air-fuel behavior, verify live vs. unpolled sensors, and export a GPS-free pull slice.</td>
+            <td data-label="What You See &amp; Click">Datalog Signal Traces, <strong>Prev</strong> / <strong>Next</strong> steppers, <strong>Bookmark Frame</strong>, and a 16&times;16 RPM &times; Boost matrix with watchlist status.</td>
+            <td data-label="What You Compare &amp; Decide">Compare baseline vs. current air-fuel behavior, verify live vs. unpolled (<code>null</code>) sensors, and export a GPS-free pull slice.</td>
           </tr>
           <tr>
             <th scope="row">Tuning Issues</th>
-            <td>Filterable triage list by car, session, severity, and status beside an <strong>Issue Detail</strong> snapshot and <strong>Jump to drive frame / load cell</strong>.</td>
-            <td>Inspect frozen operating points, jump back to the exact pull frame, and record diagnostic notes and resolution status.</td>
+            <td data-label="What You See &amp; Click">Filterable triage list by car, session, severity, and status beside an <strong>Issue Detail</strong> snapshot and <strong>Jump to drive frame / load cell</strong>.</td>
+            <td data-label="What You Compare &amp; Decide">Inspect frozen operating points, jump back to the exact pull frame, and record diagnostic notes and resolution status.</td>
           </tr>
           <tr>
             <th scope="row">Sim &amp; Staging</th>
-            <td><strong>Stimulus-Slice Parity Replay</strong>, completed sweep runs, and the <strong>Staged Candidates Pen</strong> with a 6-check safety matrix.</td>
-            <td>Confirm bit-exact twin parity and timing gate clearance, then review the human 60-way Pin 11 checklist before manual chip burning.</td>
+            <td data-label="What You See &amp; Click"><strong>Recorded Pull Replay</strong>, completed sweep runs, and <strong>Candidate ROM Builds</strong> with a 6-check safety matrix.</td>
+            <td data-label="What You Compare &amp; Decide">Confirm bit-exact Python Calibration Model parity and timing gate clearance, then review the human 60-way Pin 11 checklist before manual chip burning.</td>
           </tr>
           <tr>
             <th scope="row">Vehicle &amp; TurboCalc</th>
-            <td>Grouped block, head, transaxle, fuel, injector, and turbo selectors paired with <strong>Evaluate Build</strong> and <strong>Overlay active session telemetry</strong>.</td>
-            <td>Check 3-tier mechanical fitment, compare pump E10 vs. E85 charge cooling, and verify pull points against surge and choke lines.</td>
+            <td data-label="What You See &amp; Click">Grouped block, head, transaxle, fuel, injector, and turbo selectors paired with <strong>Evaluate Build</strong> and <strong>Overlay active session telemetry</strong>.</td>
+            <td data-label="What You Compare &amp; Decide">Check 3-tier mechanical fitment, compare pump E10 vs. E85 charge cooling, and verify pull points against surge and choke lines.</td>
           </tr>
           <tr>
             <th scope="row">Reference Wiki</th>
-            <td><strong>Heritage Search &amp; Schematics</strong> modes (<strong>Hybrid Search</strong>, <strong>60-Way Pin</strong>, <strong>SCI Offset</strong>, <strong>Verified Schematics</strong>) alongside the <strong>Wiki Index</strong>.</td>
-            <td>Verify factory pinouts, wiring notes, and vetted schematics before probing a harness or trusting a sensor channel.</td>
+            <td data-label="What You See &amp; Click"><strong>Heritage Search &amp; Schematics</strong> modes (<strong>Hybrid Search</strong>, <strong>60-Way Pin</strong>, <strong>SCI Offset</strong>, <strong>Verified Schematics</strong>) alongside the <strong>Wiki Index</strong>.</td>
+            <td data-label="What You Compare &amp; Decide">Verify factory pinouts, wiring notes, and vetted schematics before probing a harness or trusting a sensor channel.</td>
           </tr>
         </tbody>
       </table>
@@ -74,7 +73,7 @@
       <article class="va-card">
         <span class="va-pill" data-variant="tag">Mode 2</span>
         <h4><code>/test-drill</code> &mdash; Isolated Verification</h4>
-        <p>After <code>/employ</code> proposes a calibration change, switch to <code>/test-drill</code> to run isolated twin parity replays, corner sweeps, and safety checks on exported slices.</p>
+        <p>After <code>/employ</code> proposes a calibration change, switch to <code>/test-drill</code> to run isolated Logic Module Simulator replays, corner sweeps, and safety checks on exported slices.</p>
       </article>
       <article class="va-card">
         <span class="va-pill" data-variant="tag">Mode 3</span>
@@ -88,24 +87,24 @@
     <h3 id="ch4-states-heading">Empty-Bench &amp; Safety-Blocked Feedback</h3>
     <div class="grid-2">
       <article class="va-card">
-        <div class="card-hdr"><h4 class="card-title">Empty Telemetry Lake</h4><span class="va-pill" data-variant="tag">Empty Bench</span></div>
+        <div class="card-hdr"><h4 class="card-title">No Drive Logs Imported Yet</h4><span class="va-pill" data-variant="tag">Empty Bench</span></div>
         <p>Shown when no logs exist for the selected vehicle, offering a direct <strong>Import Drive Log</strong> action instead of placeholder graphs.</p>
       </article>
       <article class="va-card">
-        <div class="card-hdr"><h4 class="card-title">DEAD-CELL QUARANTINE ACTIVE</h4><span class="va-pill" data-variant="status" data-state="warn">Sensor Guard</span></div>
-        <p>Alerts you when a diagnostic bus stalls or a sensor rails so stalled values are quarantined rather than smoothed into fake averages.</p>
+        <div class="card-hdr"><h4 class="card-title">FAULTY SENSOR FILTER ACTIVE</h4><span class="va-pill" data-variant="status" data-state="warn">Sensor Guard</span></div>
+        <p>Flags pegged/open sensors (such as a <code>2275 &deg;F</code> open EGT probe) or a stalled diagnostic bus and filters them out of load-cell averages&mdash;distinct from unpolled <code>null</code> channels.</p>
       </article>
       <article class="va-card">
         <div class="card-hdr"><h4 class="card-title">Not in Watchlist (null)</h4><span class="va-pill" data-variant="tag">Explicit Missing</span></div>
-        <p>Marks unpolled or unsupported channels explicitly everywhere&mdash;never plotted or exported as a misleading zero.</p>
+        <p>Marks unpolled or unsupported channels explicitly as Not Polled (<code>null</code>) everywhere&mdash;never plotted or exported as a misleading zero or confused with a faulty sensor.</p>
       </article>
       <article class="va-card">
         <div class="card-hdr"><h4 class="card-title">Fixture Export Blocked</h4><span class="va-pill" data-variant="status" data-state="fault">Privacy Guard</span></div>
         <p>Halts road-slice export whenever any location coordinate column remains unstripped, keeping home routes off disk and out of prompts.</p>
       </article>
       <article class="va-card">
-        <div class="card-hdr"><h4 class="card-title">SAFETY GATE BLOCKED &mdash; DO NOT FLASH</h4><span class="va-pill" data-variant="status" data-state="fault">Deadbolt Lock</span></div>
-        <p>Locks failing candidates inside the Staging Pen, pinpoints the failed check, and hides all bench programmer commands until resolved.</p>
+        <div class="card-hdr"><h4 class="card-title">SAFETY GATE BLOCKED &mdash; DO NOT FLASH</h4><span class="va-pill" data-variant="status" data-state="fault">Manual Bench Burn Only</span></div>
+        <p>Read-Only ECU Protection locks failing builds inside the Candidate ROM Folder, pinpoints the failed check, and blocks all bench programmer commands until resolved.</p>
       </article>
       <article class="va-card">
         <div class="card-hdr"><h4 class="card-title">No Verified Source Match</h4><span class="va-pill" data-variant="status" data-state="warn">Zero Guesswork</span></div>
@@ -180,12 +179,7 @@
       <h3 class="qe-fig-title">TurboCalc v5 Compressor Map (Surge, Island &amp; Choke Limits)</h3>
       <span class="va-pill" data-variant="tag">Live TurboCalc v5</span>
     </div>
-    <div class="va-scroll-frame" data-overflow-end="false">
-      <div class="va-figure-scroll" tabindex="0" role="region" aria-label="Live synchronized TurboCalc v5 compressor map showing surge and choke boundaries, efficiency islands, and calculated engine mass-airflow trajectory">
-        <div class="diagram-mount"></div>
-      </div>
-      <div class="va-scroll-cue" aria-hidden="true">Swipe diagram &rarr;</div>
-    </div>
+    <div class="diagram-mount"></div>
     <figcaption class="va-figure-caption">
       Live synchronized TurboCalc v5 surge and choke boundaries, efficiency islands, and calculated engine mass-airflow trajectory.
     </figcaption>

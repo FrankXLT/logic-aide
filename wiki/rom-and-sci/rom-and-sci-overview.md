@@ -13,16 +13,16 @@ tags: ["rom", "sci", "0xF2", "0xF4", "0xF6", "behavioral-twin", "deadbolt", "rom
 
 # ROM Architecture & SCI Protocol Overview
 
-This category documents Chrysler `6803` (`LM`) and `68HC11` (`SMEC`/`SBEC`) ROM structure (`$8000`–`$FFFF`), `976`/`7812.5` to `62,500` baud Serial Communications Interface (SCI) polling, `DRB-II` command dispatch, manifest-gated RAM watchlists, and bit-exact Python Behavioral Twins.
+This category documents Chrysler `6803` (`LM`) and `68HC11` (`SMEC`/`SBEC`) ROM structure (`$8000`–`$FFFF`), `976`/`7812.5` to `62,500` baud Serial Communications Interface (SCI) polling, `DRB-II` command dispatch, manifest-gated RAM watchlists, and bit-exact Python Calibration Models.
 
 > [!CAUTION]
-> **Hardware Deadbolt**: LogicAIDE enforces strictly read-only SCI polling (`0xF2`, `0xF4`, `0xF6`) and deterministic offline `m68hc11` simulation. Live vehicle ECU write/flash sequences and modifications to stock ROM baselines (`rom/inputs/`, `rom/stock_baselines/`) are prohibited.
+> **Read-Only ECU Protection**: LogicAIDE enforces strictly read-only SCI polling (`0xF2`, `0xF4`, `0xF6`) and deterministic offline `m68hc11` simulation. Live vehicle ECU write/flash sequences and modifications to stock ROM baselines (`rom/inputs/`, `rom/stock_baselines/`) are prohibited.
 
 ---
 
 ## Manifest-Verified Read & Simulation Pipeline
 
-Because zero-page RAM offsets shift across `LM`, `SMEC T1`, `SMEC T2`, and `SBEC` builds, LogicAIDE forbids cross-mask offset guessing and requires every live poll or twin run to pass through a partitioned `rom_manifest.json` corroborated by `.asm`/`.sym` equates.
+Because zero-page RAM offsets shift across `LM`, `SMEC T1`, `SMEC T2`, and `SBEC` builds, LogicAIDE forbids cross-mask offset guessing and requires every live poll or calibration model run to pass through a partitioned `rom_manifest.json` corroborated by `.asm`/`.sym` equates.
 
 ```mermaid
 flowchart LR
@@ -30,8 +30,8 @@ flowchart LR
     xref["mpr_sci_crossref.json (mprxref 402 vars, 10 protocols)"]
     manifest["Partitioned rom_manifest.json (source_verified gate)"]
     abstain["Abstain: No Verified Source Match"]
-    sci["SCI 62.5k Poller & DRB-II (0xF2 / 0xF4 / 0xF6 + 12 ms Quarantine)"]
-    sim["68HC11 Emulator + Python Twin + Staging Pen (<= 11 ms budget)"]
+    sci["SCI 62.5k Poller & DRB-II (0xF2 / 0xF4 / 0xF6 + 12 ms Sensor Filter)"]
+    sim["68HC11 Emulator + Python Calibration Model + Candidate ROM Folder (<= 11 ms budget)"]
 
     asm --> manifest
     xref --> manifest
@@ -55,7 +55,7 @@ flowchart LR
 
 ## Verified Guides in This Category
 
-- [SCI 7812.5 & 62,500 Baud Protocol](sci-7812-and-62500-protocol.md) — Two-speed `8N1` bus framing, `0x12` `SetupHiSpeedDataTransfer`, SMEC `0xF2` vs. SBEC `0xF6` `FastDataOutputAddressTable`, `LM` `976` baud wake, and `12 ms` Dead-Cell Quarantine.
+- [SCI 7812.5 & 62,500 Baud Protocol](sci-7812-and-62500-protocol.md) — Two-speed `8N1` bus framing, `0x12` `SetupHiSpeedDataTransfer`, SMEC `0xF2` vs. SBEC `0xF6` `FastDataOutputAddressTable`, `LM` `976` baud wake, and `12 ms` Faulty or Unplugged Sensor Filter.
 - [DRB-II Commands & Prompts](drb-ii-commands-and-prompts.md) — `DRBFunctionTable` (`0x10`–`0x1C`/`0x23`), `DRBMemoryTable`, `mprxref` `402`-variable / `10`-protocol cross-reference, and `ERR0`–`ERR3` / `SW1`–`SW2` / `PIA1`–`PIA2` / `IPL1`–`IPL2` bitfields.
 - [Fuel & Spark Math: BATOFF, PEFTBL & WOTTBL](fuel-and-spark-math-peftbl-wottbl.md) — `6803` / `68HC11` `uint8`/`uint16` fixed-point fuel pulse width, dwell, `2-bar -> 3-bar` MAP scaling invariants, and `$FFC0`–`$FFFF` / `<= 11 ms` safety gates.
 

@@ -106,7 +106,7 @@
       ['Peak MAP', s.peak_map_kpa, 1, 'kPa', c && c.peak_map_kpa, exState(s.peak_map_kpa, lim.mapWarn, lim.mapCrit)],
       ['Peak Boost', s.peak_boost_psi, 2, 'psi', c && c.peak_boost_psi, exState(s.peak_boost_psi, lim.boostWarn, lim.boostCrit)],
       ['Max Knock', s.max_knock_counts, 0, isNil(s.max_knock_counts) ? '' : 'counts', c && c.max_knock_counts, exState(s.max_knock_counts, 1, 4)],
-      ['Quarantined Rows', q, 0, 'of ' + tot, c && c.quarantined_rows, qState],
+      ['Filtered Rows', q, 0, 'of ' + tot, c && c.quarantined_rows, qState],
       ['Min Batt V', s.min_batt_v, 2, isNil(s.min_batt_v) ? '' : 'V', c && c.min_batt_v, exState(s.min_batt_v, 12.2, 11.4, true)]
     ];
     return '<div class="va-kpi-strip la-sci-tiles">' + tiles.map(function (t) {

@@ -21,5 +21,5 @@
 
 ## Design Rules
 - **Thin Protocol Wrappers**: FastMCP tools must contain zero duplicated business logic; they delegate directly to the same Python library functions invoked by `uv run logicaide`.
-- **Hardware Deadbolt Enforced**: None of the MCP servers import serial flashers (`ostrich2`, `flash_ecu`) or open `/dev/ttyUSB*` / `COM*` in write/programming mode.
+- **Read-Only ECU Protection & Manual Bench Burn Only**: Enforced via code policy guard (`DRIVETRAIN_AND_DEADBOLT` / `.claude/settings.json`); none of the MCP servers import serial flashers (`ostrich2`, `flash_ecu`) or open `/dev/ttyUSB*` / `COM*` in write/programming mode.
 - **Agent-Neutral**: Every workflow (`WF-01`..`WF-07`) works identically from the CLI even when MCP is disabled.

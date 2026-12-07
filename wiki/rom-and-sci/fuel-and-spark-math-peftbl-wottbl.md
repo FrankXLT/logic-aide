@@ -13,10 +13,10 @@ tags: ["fuel-math", "spark-dwell", "batoff", "peftbl", "wottbl", "map-scaling", 
 
 # `68HC11` / `6803` Fuel & Spark Math: `BATOFF`, `PEFTBL`, `WOTTBL` & MAP Scaling
 
-Chrysler `1984–1987` Logic Modules (`6803` LM) and `1988–1993` `SMEC`/`SBEC` controllers (`68HC11`) compute injector pulse width and ignition dwell using deterministic `uint8`/`uint16` fixed-point math (`MUL`, shifts, and saturating clamps) with zero floating-point hardware. Every calibration modification passes bit-exact Python Behavioral Twin parity and `$8000`–`$FFFF` `m68hc11` verification before entering `staging/candidates/<build_id>/`.
+Chrysler `1984–1987` Logic Modules (`6803` LM) and `1988–1993` `SMEC`/`SBEC` controllers (`68HC11`) compute injector pulse width and ignition dwell using deterministic `uint8`/`uint16` fixed-point math (`MUL`, shifts, and saturating clamps) with zero floating-point hardware. Every calibration modification passes bit-exact Python Calibration Model parity and `$8000`–`$FFFF` `m68hc11` verification before entering `staging/candidates/<build_id>/`.
 
 > [!CAUTION]
-> **Hardware Deadbolt**: All ROM math verification runs offline in `rom/models/*_twin.py` and the `m68hc11` emulator. Stock baselines (`rom/inputs/`, `rom/stock_baselines/`) are immutable, and live ECU write or flash operations remain strictly behind a human-only boundary.
+> **Read-Only ECU Protection**: All ROM math verification runs offline in `rom/models/*_twin.py` and the `m68hc11` emulator. Stock baselines (`rom/inputs/`, `rom/stock_baselines/`) are immutable, and live ECU write or flash operations remain strictly behind a human-only boundary.
 
 ---
 
@@ -108,9 +108,9 @@ flowchart LR
 
 ---
 
-## 5. Python Behavioral Twin Parity & `<= 11 ms` Deadbolt Gate
+## 5. Python Calibration Model Parity & `<= 11 ms` Loop Budget Gate
 
-- **Bit-Exact Twin (`rom/models/*_twin.py`)**: `fuel_twin.py`, `spark_twin.py`, and `boost_twin.py` mirror 68HC11 `MUL`, `IDIV`, carry flags, and saturating clamps in explicit `uint8`/`uint16` Python integer arithmetic (`0` LSB tolerance against `m68hc11` `$8000`–`$FFFF` execution).
+- **Bit-Exact Calibration Model (`rom/models/*_twin.py`)**: `fuel_twin.py`, `spark_twin.py`, and `boost_twin.py` mirror 68HC11 `MUL`, `IDIV`, carry flags, and saturating clamps in explicit `uint8`/`uint16` Python integer arithmetic (`0` LSB tolerance against `m68hc11` `$8000`–`$FFFF` execution).
 - **Monte Carlo & Staging Gate**: `scipy.stats.qmc.Sobol` and `Optuna` campaigns perturb battery sag (`9.5–15.0 V`), `ACT` heat-soak (`0..+95 °C`), `±10 kPa` MAP steps, and `PEFTBL`/`WOTTBL` edge indices. Candidate builds land solely in `staging/candidates/<build_id>/` after passing SHA-256 round-trip checks, `$FFC0`–`$FFFF` vector checks, zero `8-bit` carry/wrap defects, sequential `uv run pytest -n 0` parity tests, and the **`<= 11.0 ms` (`<= 22,000` E-cycles @ `2.0 MHz` E-clock)** loop budget.
 - **Verification Entrypoints**:
   - `uv run logicaide sim manifest-sync` — regenerates `tags` linking `.asm` labels to `rom/models/*_twin.py`.

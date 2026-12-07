@@ -1,6 +1,5 @@
 <div class="panel-body">
   <header class="chapter-intro">
-    <p class="chapter-kicker">Chapter 2 &mdash; Core Concepts</p>
     <h2>Everyday Building Blocks in Order</h2>
     <p>
       From the diagnostic connector under the hood to the chip programmer on your
@@ -25,13 +24,13 @@
 
     <article class="va-card">
       <span class="va-pill" data-variant="tag">Concept 2</span>
-      <h3>2. Read-Only High-Speed Data Logging &amp; Dead-Sensor Quarantine</h3>
+      <h3>2. Read-Only High-Speed Data Logging &amp; Faulty or Unplugged Sensor Filter</h3>
       <p>
         Telemetry streams one way from the diagnostic bus at high speed without ever
-        sending control commands back to the engine. When a sensor is unplugged, damaged,
-        or unsupported on a given year, that channel stays <strong>missing</strong> rather
-        than becoming a fake zero&mdash;so dead wiring never looks like zero boost or
-        freezing coolant.
+        sending control commands back to the engine. Pegged or open probes (such as a
+        2275&nbsp;&deg;F EGT sensor or broken wire) are flagged as <strong>faulty</strong>
+        and excluded from 16&times;16 Load Cells, while unconfigured channels stay
+        <strong>Not Polled</strong> (null) rather than becoming fake zeroes.
       </p>
     </article>
 
@@ -48,12 +47,12 @@
 
     <article class="va-card">
       <span class="va-pill" data-variant="tag">Concept 4</span>
-      <h3>4. The Behavioral Twin &amp; Virtual Chip Simulator</h3>
+      <h3>4. Logic Module and Calibration Simulator</h3>
       <p>
-        Before a proposed calibration touches real hardware, a behavioral twin verifies
-        reference module behavior bit for bit. The virtual chip simulator then runs virtual
-        corner sweeps across cold starts, cruise transitions, and high-boost pulls so risky
-        edges are caught on your desk before burning silicon.
+        Before a proposed calibration touches real hardware, a readable Python Calibration
+        Model is verified byte-for-byte against a 68HC11 ECU and EPROM Simulator. The
+        simulator sweeps cold starts, cruise transitions, and high-boost corners on your
+        desk so risky edges are caught before burning a chip.
       </p>
     </article>
 
@@ -70,12 +69,13 @@
 
     <article class="va-card">
       <span class="va-pill" data-variant="tag">Concept 6</span>
-      <h3>6. The One-Way Staging Pen &amp; Hardware Deadbolt</h3>
+      <h3>6. Candidate ROM Folder &amp; Read-Only ECU Protection</h3>
       <p>
-        Every proposed tune lands in a one-way waiting room and stops there. The
-        <strong>Hardware Deadbolt</strong> keeps both the logging cable and any coding
-        agent physically isolated from chip programmers; only human review and a manual
-        chip burn can move a staged image onto silicon.
+        Every proposed tune stops inside a one-way <strong>Candidate ROM Folder</strong>
+        holding verified chip binaries and a pre-burn safety report ready for your EPROM
+        programmer or Ostrich ROM emulator. Under <strong>Read-Only ECU Protection</strong>
+        and <strong>Manual Bench Burn Only</strong>, software never writes to your
+        diagnostic cable or runs a chip burner.
       </p>
     </article>
 

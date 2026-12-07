@@ -2,17 +2,17 @@
 
 ## Who & Goal
 
-**LogicAIDE** (*Logic Module + Agentic IDE*) gives **multi-car Turbo Chrysler SMEC and SBEC tuners** a calm, single-bench workflow pairing five browser workbench tabs (`uv run logicaide workbench`) with three focused **Claude Code** chat modes (`/employ`, `/test-drill`, `/develop`) and maintainer CLI commands. You move cleanly from live or logged pulls, to load-cell diagnosis, to bit-exact simulator checks, to hardware-checked calibration candidates—while a **Human-Only Hardware Deadbolt** keeps every write or flash off the wire until you verify the bench checklist yourself.
+**LogicAIDE** (*Logic Module + Agentic IDE*) gives **multi-car Turbo Chrysler SMEC and SBEC tuners** a calm, single-bench workflow pairing five browser workbench tabs (`uv run logicaide workbench`) with three focused **Claude Code** chat modes (`/employ`, `/test-drill`, `/develop`) and maintainer CLI commands. You move cleanly from live or logged pulls, to load-cell diagnosis, to bit-exact simulator checks, to hardware-checked calibration candidates—while **Read-Only ECU Protection** (**Manual Bench Burn Only**) keeps every write or flash off the wire until you verify the bench checklist yourself.
 
 For visual layout, **Sunlight High-Contrast** and **Garage Dark** theme tokens, responsive viewports, and automated DOM/viewport matrices, see [`specs/UI_AND_VISUAL_CONTRACT.md`](specs/UI_AND_VISUAL_CONTRACT.md). For simulator and safety-gate internals, see [`specs/ROM_TWIN_AND_SAFETY_SPEC.md`](specs/ROM_TWIN_AND_SAFETY_SPEC.md). For heritage scraper, archive, and diagram gate internals, see [`specs/HERITAGE_RAG_AND_WIKI_SPEC.md`](specs/HERITAGE_RAG_AND_WIKI_SPEC.md). For cold-clone setup and agent troubleshooting, see [`CLAUDE_CODE_ONBOARDING.md`](CLAUDE_CODE_ONBOARDING.md).
 
 ---
 
-## Hardware Deadbolt Experience
+## Read-Only ECU Protection & Manual Bench Burn Only
 
 - **Read-Only Live Monitoring**: Live telemetry and drive-review screens have zero ECU write, boost-override, or flash buttons.
 - **No Guessed Channels**: Any telemetry channel missing from your ECU's verified watchlist displays explicitly as **`Not in Watchlist (null)`**—never plotted, averaged, or exported as `0`.
-- **Staged Candidates Only**: Simulator sweeps and AI-assisted edits produce reviewable candidate packages inside the bench pen—never direct writes to an EPROM or vehicle.
+- **Candidate ROM Builds Only**: Simulator sweeps and AI-assisted edits produce reviewable candidate packages inside the **Candidate ROM Folder**—never direct writes to an EPROM or vehicle.
 - **Safety Gate Lockout**: If any of the 6 safety checks fails, the workbench locks the candidate behind **`SAFETY GATE BLOCKED — DO NOT FLASH`** and hides all bench programmer commands. Only when all 6 checks pass does the screen unlock **`SAFETY GATE PASS — HUMAN BENCH CHECKLIST READY`**, showing the human-only **60-way Pin 11 continuity check** (SMEC open vs. SBEC ground) and **`Copy Bench Command`**.
 
 ---
@@ -21,12 +21,12 @@ For visual layout, **Sunlight High-Contrast** and **Garage Dark** theme tokens, 
 
 | Legacy ID | Bench Tab / Mode | What You Accomplish | Section |
 | :--- | :--- | :--- | :--- |
-| **`WF-02` + `WF-03`** | **Drives & Load Cells** | Import drive logs, scrub synchronized pulls, inspect `16x16` (`250 RPM x 10 kPa`) cells, bookmark frames, and export GPS-free slices. | [Part A.1](#1-drives--load-cells-wf-02--wf-03) |
+| **`WF-02` + `WF-03`** | **Drives & Load Cells** | Import drive logs, scrub **Datalog Signal Traces**, inspect `16x16` (`250 RPM x 10 kPa`) cells, bookmark frames, and export GPS-free pull clips. | [Part A.1](#1-drives--load-cells-wf-02--wf-03) |
 | **`WF-02` + `WF-03`** | **Tuning Issues** | Triage bookmarked and manual issues across cars, jump straight back to the exact drive cell, and record resolution notes. | [Part A.2](#2-tuning-issues-wf-02--wf-03) |
-| **`WF-04`** | **Sim & Staging** | Replay stimulus slices, confirm bit-exact twin parity and the controller timing gate, and audit candidate builds before bench flashing. | [Part A.3](#3-sim--staging-wf-04) |
+| **`WF-04`** | **Sim & Staging** | Run **Recorded Pull Replays**, confirm bit-exact **Python Calibration Model** parity and the **`11 ms Max Loop Limit (22,000 E-cyc)`**, and audit **Candidate ROM Builds** before **Manual Bench Burn Only**. | [Part A.3](#3-sim--staging-wf-04) |
 | **`WF-06`** | **Vehicle & TurboCalc** | Build Mopar drivetrain profiles, check 3-tier block/head compatibility, scale fuel/injectors, and overlay pulls on compressor maps. | [Part A.4](#4-vehicle--turbocalc-wf-06) |
-| **`WF-05`** | **Reference Wiki** | Search curated heritage docs, verify 60-way pins and SCI offsets, inspect verified schematics, and rebuild the search index if stale. | [Part A.5](#5-reference-wiki-wf-05) |
-| **`WF-01`** | **Progressive Guide Reader** | Read the rebuilt 6-chapter progressive guide on GitHub Pages or offline with theme switching and interactive previews. | [Part A.6](#6-progressive-guide-reader-wf-01--github-pages--offline-guide) |
+| **`WF-05`** | **Reference Wiki** | Search curated factory & Mopar heritage docs, verify 60-way pins and SCI offsets, inspect verified schematics, and rebuild the search index if stale. | [Part A.5](#5-reference-wiki-wf-05) |
+| **`WF-01`** | **Progressive Guide Reader** | Read the rebuilt 6-chapter progressive guide on GitHub Pages or offline with theme switching, GitHub repo topbar link, and responsive previews. | [Part A.6](#6-progressive-guide-reader-wf-01--github-pages--offline-guide) |
 | **`WF-07`** | **Maintainer CLI** | Discover heritage sources, run cleanroom crawls, validate the Living Wiki, and push the GitHub Wiki mirror. | [Part B](#part-b--maintainer-cli-workflows-wf-07) |
 
 ---
@@ -40,7 +40,7 @@ Every workbench tab is built to hand context cleanly to **Claude Code** without 
    - Click **`Copy Agent Brief`** in the top bar—or use the contextual **`Copy Session Brief`**, **`Copy Cell Brief`**, **`Copy Issue Brief`**, or **`Copy Build Brief`** buttons—to copy a GPS-stripped summary packet for your active tab.
    - Paste that brief into **`/employ`** in Claude Code to diagnose root causes, compare baseline vs. current cells, cross-check Reference Wiki notes, or propose a candidate calibration change.
 2. **`/test-drill` — Isolated Verification Mode (Paired with Sim & Staging + Drives)**:
-   - After **`/employ`** proposes a calibration edit or when you export a slice with **`Export GPS-Stripped Fixture`**, switch to **`/test-drill`**.
+   - After **`/employ`** proposes a calibration edit or when you export a pull clip with **`Export GPS-Stripped Fixture`**, switch to **`/test-drill`**.
    - Run isolated parity checks, sweep stress tests, and safety-gate validations in a clean drill context before you bring any candidate back into **Sim & Staging** or touch physical hardware.
 3. **`/develop` — Feature & Workbench Extension Mode (Paired with Maintainers & Power Tuners)**:
    - When you want to extend LogicAIDE itself—such as adding a new log importer format, refining a Vehicle & TurboCalc curve, or adjusting a workbench interaction—switch to **`/develop`**.
@@ -50,7 +50,7 @@ Every workbench tab is built to hand context cleanly to **Claude Code** without 
 
 ## Part A — Tuner Bench Workflows
 
-Before opening the browser bench on a fresh machine, run `uv run logicaide doctor` to verify toolchain and ROM/port health, `uv run logicaide readiness` to inspect lake/index/staging status, and `uv run logicaide quickstart` if you want to seed demo sessions. Start the bench with `uv run logicaide workbench`.
+Before opening the browser bench on a fresh machine, run `uv run logicaide doctor` to verify toolchain and ROM/port health, `uv run logicaide readiness` to inspect **Saved Drive Logs**, index, and **Candidate ROM Folder** status, and `uv run logicaide quickstart` if you want to seed demo sessions. Start the bench with `uv run logicaide workbench`.
 
 Across all five tabs, the top bar keeps your context steady:
 - Switch active vehicles from the vehicle selector.
@@ -61,18 +61,18 @@ Across all five tabs, the top bar keeps your context steady:
 
 ### 1. Drives & Load Cells (`WF-02` + `WF-03`)
 
-- **What you see**: Vehicle, session, comparison-session, and run-kind filters at the top (consistently filtering both session dropdowns and the matrix); KPI tiles (`Peak RPM`, `Peak MAP`, `Peak Boost`, `Max Knock`, `Quarantined Rows`, `Min Batt V`) driven by the selected vehicle's compiled rev/overboost limits; an **`Import Drive Log`** button; a synchronized telemetry strip chart overlaying dashed comparison traces with a Baseline-vs-Compare legend and **`Prev`** / **`Next`** frame steppers plus **`Bookmark Frame`** (**`Space`**); a side-by-side active-frame channel readout comparing Baseline vs. Compare frames; a session bookmarks list; an interactive `16x16` (`250 RPM x 10 kPa`) load-cell grid with inspector panel; and an inline **ROM Manifest Watchlist** table.
+- **What you see**: Vehicle, session, comparison-session, and run-kind filters at the top (consistently filtering both session dropdowns and the matrix); KPI tiles (`Peak RPM`, `Peak MAP`, `Peak Boost`, `Max Knock`, `Filtered Rows`, `Min Batt V`) driven by the selected vehicle's compiled rev/overboost limits; an **`Import Drive Log`** button; **Datalog Signal Traces** overlaying dashed comparison traces with a Baseline-vs-Compare legend and **`Prev`** / **`Next`** frame steppers plus **`Bookmark Frame`** (**`Space`**); a side-by-side active-frame channel readout comparing Baseline vs. Compare frames; a session bookmarks list; an interactive `16x16` (`250 RPM x 10 kPa`) load-cell grid with inspector panel; and an inline **ROM Manifest Watchlist** table.
 - **What you click, type, compare, and decide**:
   1. Click **`Import Log`** (top bar) or **`Import Drive Log`** (tab header), choose your vehicle ID and run kind, and pick a `.csv`, `.txt`, `.jsonl`, or `.dlg` log. GPS columns are stripped on import before telemetry chunks enter the bench.
-  2. Pick a base session, an optional comparison session, or run-kind filters to overlay aligned dashed comparison traces across all strip channels, compare frame values side by side, and inspect `Delta AFR` differences across the `16x16` matrix.
+  2. Pick a base session, an optional comparison session, or run-kind filters to overlay aligned dashed comparison traces across all **Datalog Signal Traces** channels, compare frame values side by side, and inspect `Delta AFR` differences across the `16x16` matrix.
   3. Drag the scrubber or click **`Prev`** / **`Next`** to step frame by frame through a spool or knock event. Press **`Space`** (outside text inputs/dialogs) or click **`Bookmark Frame`**, type an observation note, and pick a severity to save the operating point to **Tuning Issues**.
   4. Check the **ROM Manifest Watchlist** to confirm which channels are live versus **`Not in Watchlist (null)`**, then click any populated `250 RPM x 10 kPa` cell to compare sample counts, knock totals, and linked issues.
-  5. Click **`Export GPS-Stripped Fixture`** when you want a clean pull slice registered for immediate selection in **`/test-drill`** or **Sim & Staging**.
+  5. Click **`Export GPS-Stripped Fixture`** when you want a clean pull clip registered for immediate selection in **`/test-drill`** or **Sim & Staging**.
 - **Handing off to `/employ`**: Click **`Copy Session Brief`** (or top-bar **`Copy Agent Brief`**) for a full-pull summary, or select a populated cell and click **`Copy Cell Brief`** to focus **`/employ`** on that exact RPM/MAP bin.
 - **Empty-bench & safety-blocked feedback**:
-  - *No telemetry yet or none for the selected car*: The screen displays **`Empty Telemetry Lake`** or **`No Telemetry Sessions Loaded`** with a direct **`Import Drive Log`** button and CLI watch/ingest hints.
+  - *No telemetry yet or none for the selected car*: The screen displays **`No Drive Logs Imported Yet`** (or **`No Sessions for <car_id>`** when filtered) with a direct **`Import Drive Log`** button and CLI watch/ingest hints.
   - *Unpolled channel*: Displays **`Not in Watchlist (null)`**—never shown or exported as `0`.
-  - *Stalled bus or railed sensor*: Shows an amber **`DEAD-CELL QUARANTINE ACTIVE`** banner and refuses to smooth or invent stale numbers.
+  - *Stalled bus or pegged/open sensor*: Shows an amber **`FAULTY SENSOR FILTER ACTIVE`** banner (filtering out faults like a `2275 °F` open EGT probe or stalled bus without confusing them with unpolled `null` channels) and refuses to smooth or invent stale numbers.
   - *GPS column guard tripped*: Stops fixture export and displays **`Fixture Export Blocked`** if any location coordinates remain.
 
 ### 2. Tuning Issues (`WF-02` + `WF-03`)
@@ -81,7 +81,7 @@ Across all five tabs, the top bar keeps your context steady:
 - **What you click, type, compare, and decide**:
   1. Narrow the left-hand list by car, session, severity, or status—or click **`New Issue`** to log a manual finding tied to a specific vehicle, session, and RPM/MAP window.
   2. Click any row to open its **`Issue Detail`** view, inspect the frozen operating-point values, and decide whether the fault needs more logging, a simulator check, or a calibration fix.
-  3. Click **`Jump to drive frame / load cell`** to snap straight back to the exact frame and load bin in **Drives & Load Cells** for deeper strip-chart context.
+  3. Click **`Jump to drive frame / load cell`** to snap straight back to the exact frame and load bin in **Drives & Load Cells** for deeper **Datalog Signal Traces** context.
   4. Update the status/severity dropdowns, type your bench or road note, and click **`Save Status & Note`** to record the decision.
 - **Handing off to `/employ`**: Click **`Copy Issue Brief`** (or **`Copy Agent Brief`** while an issue is selected) and paste into **`/employ`** to investigate the frozen operating point without exposing GPS or local paths.
 - **Empty-bench & filter feedback**:
@@ -90,15 +90,15 @@ Across all five tabs, the top bar keeps your context steady:
 
 ### 3. Sim & Staging (`WF-04`)
 
-- **What you see**: A two-column safety cockpit showing **`Completed Sim & Sweep Runs`** and **`Stimulus-Slice Parity Replay`** (with dynamic fixture discovery across tracked `.csv`/`.dlg`/`.json` slices and Tab 1 `workbench_exports/` pull clips, **Target Vehicle**, **Calibration Build**, and **`Record run to history`** selectors) on the left, and the **`Staged Candidates Pen`** on the right with each build's bit-exact twin parity status, controller timing gate result, interrupt vector integrity, and 6-check safety gate matrix.
+- **What you see**: A two-column **Logic Module and Calibration Simulator** cockpit showing **`Completed Sim & Sweep Runs`** and **`Recorded Pull Replay`** (with dynamic fixture discovery across tracked `.csv`/`.dlg`/`.json` pull clips and Tab 1 `workbench_exports/` clips, **Target Vehicle**, **Calibration Build**, and **`Record run to history`** selectors) on the left, and **`Candidate ROM Builds`** (inside the **Candidate ROM Folder**) on the right with each build's bit-exact **Python Calibration Model** parity status, **`11 ms Max Loop Limit (22,000 E-cyc)`** gate result, interrupt vector integrity, and 6-check safety gate matrix.
 - **What you click, type, compare, and decide**:
-  1. Choose a tracked preset or Tab 1 exported GPS-stripped pull clip, pick your **Target Vehicle** and **Calibration Build** (`STOCK` or any staged candidate), toggle **`Record run to history`**, and click **`Replay slice`** to verify bit-exact agreement between the readable twin and the machine-code simulator and refresh **`Completed Sim & Sweep Runs`** automatically when recorded.
-  2. Select a run in **`Completed Sim & Sweep Runs`** or pick a candidate in **`Staged Candidates Pen`** to review all 6 safety checks: (1) image size and checksum integrity, (2) interrupt vector table integrity, (3) passes the controller timing gate, (4) zero-difference twin parity, (5) mechanical RPM/boost clamp ceilings and sweep overflow checks, and (6) drivetrain compatibility plus physical Pin 11 / deadbolt protections.
+  1. Choose a tracked preset or Tab 1 exported GPS-stripped **Recorded Pull Clip**, pick your **Target Vehicle** and **Calibration Build** (`STOCK` or any candidate build), toggle **`Record run to history`**, and click **`Replay clip`** to verify bit-exact agreement between the readable **Python Calibration Model** and the **68HC11 ECU and EPROM Simulator**, refreshing **`Completed Sim & Sweep Runs`** automatically when recorded.
+  2. Select a run in **`Completed Sim & Sweep Runs`** or pick a build in **`Candidate ROM Builds`** to review all 6 safety checks: (1) image size and checksum integrity, (2) interrupt vector table integrity, (3) passes the **`11 ms Max Loop Limit (22,000 E-cyc)`** timing gate, (4) zero-difference **Python Calibration Model** parity, (5) mechanical RPM/boost clamp ceilings and sweep overflow checks, and (6) drivetrain compatibility plus physical Pin 11 / **Read-Only ECU Protection** (**Manual Bench Burn Only**).
   3. Decide whether the candidate is ready for hardware: only when every check is green does the panel reveal **`SAFETY GATE PASS — HUMAN BENCH CHECKLIST READY`**, walk you through the **60-way Pin 11 continuity check** and bank checks, and enable **`Copy Bench Command`** for manual EPROM programming.
-- **Handing off to `/employ`**: Selecting a candidate scopes **`Copy Build Brief`** (and top-bar **`Copy Agent Brief`**) to that build's parity, timing gate, and safety-check status for review in **`/employ`** or follow-up sweeps in **`/test-drill`**.
+- **Handing off to `/employ`**: Selecting a build scopes **`Copy Build Brief`** (and top-bar **`Copy Agent Brief`**) to that build's parity, **`11 ms Max Loop Limit (22,000 E-cyc)`**, and safety-check status for review in **`/employ`** or follow-up sweeps in **`/test-drill`**.
 - **Empty-bench & safety-blocked feedback**:
   - *No simulator history*: Displays **`NO SIMULATION RUNS RECORDED`** with replay/sweep starting guidance.
-  - *No builds staged*: Displays **`NO STAGED CANDIDATES`** until a verified build is staged.
+  - *No candidate builds*: Displays **`NO CANDIDATE ROM BUILDS`** until a verified build enters the **Candidate ROM Folder**.
   - *Any of the 6 checks fails*: Shows crimson **`SAFETY GATE BLOCKED — DO NOT FLASH`**, pinpoints the failing check, and completely hides **`Copy Bench Command`** and programmer steps.
 
 ### 4. Vehicle & TurboCalc (`WF-06`)
@@ -133,12 +133,12 @@ Across all five tabs, the top bar keeps your context steady:
 
 ### 6. Progressive Guide Reader (`WF-01` — GitHub Pages & Offline Guide)
 
-- **What you see**: The rebuilt **6-chapter progressive guide** published on GitHub Pages at `https://turbo-mopar.github.io/logic-aide/` and bundled locally at `docs/showcase/` for zero-network garage use. Each chapter builds progressively from **Overview**, to **Core Concepts**, **Use Cases**, **Workflows**, **Getting Started with Claude Code**, and **Architecture & Specs**, powered by real build-time TurboCalc v5 data (`turbocalc_data.js`).
+- **What you see**: The rebuilt **6-chapter progressive guide** published on GitHub Pages at `https://turbo-mopar.github.io/logic-aide/` and bundled locally at `docs/showcase/` for zero-network garage use. Each chapter builds progressively from **Overview**, to **Core Concepts**, **Use Cases**, **Workbench Experience**, **Getting Started**, and **System Architecture & Specs**, powered by real build-time TurboCalc v5 data (`turbocalc_data.js`), with a clean **GitHub repository link** in the top bar.
 - **What you click, type, compare, and decide**:
   1. Step through the 6 chapters in order using the **Next Chapter** progression buttons at the bottom of each page, or jump directly from the left chapter rail.
   2. Switch between **`Sunlight High-Contrast`** and **`Garage Dark`** right inside the guide to match your shop or screen lighting.
-  3. Inspect the 3 progressive concept diagrams, adjust block, head, transaxle, fuel, **Turbocharger (TurboCalc v5)**, and **Boost Target / psi** in Chapter 4's Interactive Drivetrain & Thermo Checker to update real gearing (`mph` & `km/h`), interpolated compressor efficiency, outlet temperature `T2`, manifold charge temp `T3`, and the plotted airflow trajectory on the calibrated compressor map.
-- **Fallback behavior**: If JavaScript is disabled or you open `docs/showcase/` offline without network access, all 6 chapters remain readable sequentially with clean system typography and scrollable schematics.
+  3. Inspect the 3 progressive concept diagrams, adjust block, head, transaxle, fuel, **Turbocharger (TurboCalc v5)**, and **Boost Target / psi** in Chapter 4's Interactive Drivetrain & Thermo Checker to update real gearing (`mph` & `km/h`), interpolated compressor efficiency, outlet temperature `T2`, manifold charge temp `T3`, and the plotted airflow trajectory on the calibrated compressor map (rendered with a wrapping HTML compressor legend and 100% map scaling).
+- **Responsive & fallback behavior**: On narrow phones (`< 700px` for diagrams and `< 680px` for Chapter 4/5/6 tables), diagrams switch to vertical mobile layouts without horizontal scrollbars, and tables reflow cleanly into stacked mobile cards without horizontal scroll cues. If JavaScript is disabled or you open `docs/showcase/` offline without network access, all 6 chapters remain readable sequentially with clean system typography and inline fallback SVGs.
 
 ---
 

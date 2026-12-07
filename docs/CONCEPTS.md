@@ -12,12 +12,12 @@ Because Chrysler revised circuit boards, connector pinouts, and internal memory 
 
 ---
 
-## 2. Read-Only High-Speed Data Logging and Dead-Sensor Quarantine
+## 2. Read-Only High-Speed Data Logging and Faulty or Unplugged Sensor Filter
 
 Chrysler's high-speed diagnostic link streams live engine readings—manifold boost pressure, engine speed, throttle position, coolant temperature, intake charge temperature, oxygen sensor voltage, battery voltage, and knock retard—while the car is running.
 
 In LogicAIDE, road logging is strictly **read-only**:
-- **Dead-Sensor Quarantine**: At startup, a sensor check watches every expected channel. If a sensor is unplugged, flatlined, or unsupported on that controller, LogicAIDE quarantines it and records it as **missing** instead of letting a fake zero masquerade as a real reading.
+- **Faulty or Unplugged Sensor Filter**: At startup, a sensor check watches every expected channel. If a sensor is pegged/open (such as a `2275 °F` EGT thermocouple), flatlined, or unsupported on that controller, LogicAIDE filters faulty ticks out of load-cell averages and marks unpolled channels as **missing (`null`)** instead of letting a fake zero masquerade as a real reading.
 - **One-Tap Road Bookmarking**: During a drive, you can tap a single key or button to flag a stumble, ping, or boost spike in the moment without taking your eyes off the road.
 - **Hardware Safety**: Automated tools are barred from sending write, override, or flash commands over the diagnostic cable.
 
@@ -27,18 +27,18 @@ In LogicAIDE, road logging is strictly **read-only**:
 
 A single road pull creates thousands of fast samples that are hard to compare by eye. LogicAIDE organizes recorded drives into an intuitive **Load-Cell Grid**—an `RPM × Boost` map split by driving mode (idle, cruise, wide-open throttle) and intake air temperature.
 
-By rolling live drives, recorded replays, and simulated sweeps onto the same RPM-by-boost grid, you can immediately see which operating cells went lean, pulled timing, or ran hot—and compare two drives or two tunes side by side.
+By rolling live drives, recorded pull replays, and simulated sweeps onto the same RPM-by-boost grid, you can immediately see which operating cells went lean, pulled timing, or ran hot—and compare two drives or two tunes side by side.
 
 ---
 
-## 4. The Behavioral Twin and Virtual Chip Simulator
+## 4. Logic Module and Calibration Simulator
 
-Editing raw vintage machine instructions on a hunch is how engines get hurt. A **Behavioral Twin** is a clean, readable software model of the factory computer's fuel, spark, and boost math that reproduces the controller's exact arithmetic, rounding, and safety clamps.
+Editing raw vintage machine instructions on a hunch is how engines get hurt. Inside the **Logic Module and Calibration Simulator**, a **Python Calibration Model** (`rom/models/*_twin.py`) provides a clean, readable model of the factory computer's fuel, spark, and boost math that reproduces the controller's exact arithmetic, rounding, and safety clamps alongside the **68HC11 ECU and EPROM Simulator**.
 
 Before any change leaves your desk:
-1. The Behavioral Twin is verified bit-for-bit against the factory controller on recorded road slices.
-2. The Virtual Chip Simulator automatically sweeps thousands of virtual operating corners—cold starts, heat-soaked pulls, low battery voltage, and high boost.
-3. The simulator confirms that the revised logic stays well inside the controller's real-time timing budget and never wraps a maximum safety limit into dangerous ignition advance or over-boost.
+1. The **Python Calibration Model** is verified bit-for-bit against the factory controller on recorded pull clips.
+2. The **68HC11 ECU and EPROM Simulator** automatically sweeps thousands of virtual operating corners—cold starts, heat-soaked pulls, low battery voltage, and high boost.
+3. The simulator confirms that the revised logic stays well inside the controller's real-time `11 ms` loop budget (`< 22,000` E-cycles) and never wraps a maximum safety limit into dangerous ignition advance or over-boost.
 
 ---
 
@@ -48,19 +48,19 @@ An **Agent Brief** is a compact, self-contained summary packet built for a drive
 
 Instead of pasting huge logs or asking an AI assistant to guess from vague symptoms, you share one clean packet. Every brief:
 - Strips GPS coordinates and personal information automatically.
-- Reports only verified sensor channels, keeping dead or unpolled channels explicitly labeled as **missing** rather than zero.
+- Reports only verified sensor channels, keeping faulty or unpolled channels explicitly excluded or labeled as **missing (`null`)** rather than zero.
 - Attaches the exact car hardware profile, controller family, and next safe verification steps.
 
 ---
 
-## 6. The One-Way Staging Pen and Hardware Deadbolt
+## 6. Candidate ROM Folder & Read-Only ECU Protection
 
-The **Staging Pen** is the one-way waiting room between software work and real car hardware. Neither an AI assistant nor an automated script can flash a chip or talk to a chip programmer—that physical separation is the **Hardware Deadbolt**.
+The **Candidate ROM Folder** (`staging/candidates/`) is the one-way waiting room between software work and real car hardware. Neither an AI assistant nor an automated script can flash a chip or talk to a chip programmer—that physical separation is **Read-Only ECU Protection** (**Manual Bench Burn Only**).
 
-Every approved software experiment lands in the Staging Pen alongside:
+Every approved software experiment lands in the **Candidate ROM Folder** alongside:
 - The candidate calibration image ready for bench verification.
 - A human-readable safety audit report showing integrity checks, timing budget compliance, and before-and-after simulation comparisons.
-- A manual bench-burning checklist for the car owner, including wiring safety reminders.
+- A manual bench-burning checklist for the car owner, including 60-way Pin 11 continuity reminders.
 
 Nothing reaches a real engine until a human reads the safety audit report, checks the harness, and burns the chip manually on the bench.
 

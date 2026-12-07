@@ -97,16 +97,16 @@
     if (!rows.length) {
       var msg = kind
         ? 'No runs match the selected filter. Switch Run Kind to show all completed replay and sweep sessions.'
-        : 'No completed SINGLE_REPLAY or MONTE_CARLO_SWEEP sessions found. Run <code>uv run logicaide sim replay</code> or <code>uv run logicaide sim sweep</code>, or replay a stimulus slice below.';
+        : 'No completed SINGLE_REPLAY or MONTE_CARLO_SWEEP sessions found. Run <code>uv run logicaide sim replay</code> or <code>uv run logicaide sim sweep</code>, or replay a recorded pull clip below.';
       box.innerHTML = emptyBox(kind ? 'filtered' : 'empty', 'NO SIMULATION RUNS RECORDED', msg, kind ? 'clear-run-filter' : 'refresh-runs', kind ? 'Show All Runs' : 'Refresh Runs');
       return;
     }
     var tbody = rows.slice(0, 40).map(function (r) {
       var started = String(r.started_at_utc || '').replace('T', ' ').slice(0, 19);
-      return '<tr><td><code>' + escHtml(r.session_id) + '</code>' +
+      return '<tr><td><span class="va-mono la-session-id">' + escHtml(r.session_id) + '</span>' +
         '<span class="la-cell-sub">' + escHtml(r.car_id || '-') + ' · ' + escHtml(started || '-') + '</span></td>' +
         '<td><span class="va-badge">' + escHtml(r.run_kind) + '</span></td>' +
-        '<td class="va-mono">' + escHtml(r.build_id || 'STOCK') + '</td></tr>';
+        '<td><span class="va-mono la-session-id">' + escHtml(r.build_id || 'STOCK') + '</span></td></tr>';
     }).join('');
     box.innerHTML = tableWrap('Completed simulation and sweep runs', '<th>Session / Vehicle</th><th>Run Kind</th><th>Build</th>', tbody);
   }
@@ -137,7 +137,7 @@
     var frames = Array.isArray(data.frames) ? data.frames.slice(0, 12) : [];
     var viols = Array.isArray(data.violations) ? data.violations : [];
     var kpis = '<div class="va-kpi-grid">' +
-      kpiCard('Twin vs m68hc11', lsb == null ? '-' : lsb + ' LSB', parityOk ? '0-LSB Parity PASS' : 'Parity MISMATCH', parityOk ? '' : 'crit') +
+      kpiCard('Cal Model vs 68HC11 Sim', lsb == null ? '-' : lsb + ' LSB', parityOk ? '0-LSB Parity PASS' : 'Parity MISMATCH', parityOk ? '' : 'crit') +
       kpiCard('Loop Budget / ms', loopMs != null ? Number(loopMs).toFixed(2) : '-', eCyc != null ? Number(eCyc).toLocaleString() + ' / 22,000 E-cyc' : '-', budgetOk ? '' : 'crit') +
       kpiCard('$FFC0-$FFFF Vectors', vecOk ? 'VALID' : 'FAULT', (data.rom_sha256 || '').slice(0, 12), vecOk ? '' : 'crit') +
       kpiCard('Frames Active', (data.active_frames || 0) + '/' + (data.frame_count || 0), (data.quarantined_frames || 0) + ' quarantined', '') + '</div>';
@@ -150,7 +150,7 @@
     }).join('');
     box.innerHTML = kpis + '<div id="sim-replay-chart"></div>' +
       (viols.length ? stateBanner('state-crit', 'Replay Violations', viols.slice(0, 5).map(function (v) { return escHtml(v.category + ': ' + v.detail); }).join('<br>'), true) : '') +
-      (fRows ? tableWrap('Twin vs m68hc11 frame parity', '<th>Frame</th><th class="num">Speed / rpm</th><th class="num">MAP / kPa</th><th class="num">PW / ms</th><th class="num">Spark / deg</th><th class="num">E-Cyc</th><th class="num">LSB Diff</th>', fRows) : '');
+      (fRows ? tableWrap('Calibration Model vs 68HC11 Simulator frame parity', '<th>Frame</th><th class="num">Speed / rpm</th><th class="num">MAP / kPa</th><th class="num">PW / ms</th><th class="num">Spark / deg</th><th class="num">E-Cyc</th><th class="num">LSB Diff</th>', fRows) : '');
     var ch = box.querySelector('#sim-replay-chart');
     if (ch && root.LogicCharts && root.LogicCharts.renderLoopBudgetSvg) {
       root.LogicCharts.renderLoopBudgetSvg(ch, {
@@ -169,7 +169,7 @@
     var submitBtn = panel.querySelector('#sim-replay-form button[type="submit"]');
     var fixRaw = (panel.querySelector('#sim-fixture').value || '').trim().replace(/^tests\/fixtures\/telemetry\//, '');
     if (!fixRaw) {
-      if (resultsEl) resultsEl.innerHTML = stateBanner('state-warn', 'Fixture Required', 'Select or enter a stimulus slice fixture path before running replay.', false);
+      if (resultsEl) resultsEl.innerHTML = stateBanner('state-warn', 'Fixture Required', 'Select or enter a recorded pull clip path before running replay.', false);
       return;
     }
     var carSel = panel.querySelector('#sim-replay-car');
@@ -214,7 +214,7 @@
       bannerHtml = stateBanner(
         'state-crit',
         'SAFETY GATE BLOCKED — DO NOT FLASH',
-        'Status: <strong>' + escHtml(detail.safety_gate_status || 'BLOCKED') + '</strong>. Hardware Deadbolt has withheld all bench programmer instructions.' +
+        'Status: <strong>' + escHtml(detail.safety_gate_status || 'BLOCKED') + '</strong>. Read-Only ECU Protection (Manual Bench Burn Only) has withheld all bench programmer instructions.' +
         (reasons.length ? '<ul class="la-compat-list">' + reasons.map(function (r) { return '<li>' + escHtml(r) + '</li>'; }).join('') + '</ul>' : ''),
         true
       );
@@ -255,7 +255,7 @@
       var gate = c.safety_gate_status || 'BLOCKED';
       return '<option value="' + escHtml(c.build_id) + '">' + escHtml(c.build_id + ' [' + gate + ']') + '</option>';
     }).join('');
-    sel.innerHTML = '<option value="STOCK">STOCK Baseline</option>' + (optsHtml ? '<optgroup label="Staged Candidates">' + optsHtml + '</optgroup>' : '');
+    sel.innerHTML = '<option value="STOCK">STOCK Baseline</option>' + (optsHtml ? '<optgroup label="Candidate ROM Builds">' + optsHtml + '</optgroup>' : '');
     sel.value = (prev === 'STOCK' || list.some(function (c) { return c.build_id === prev; })) ? prev : 'STOCK';
   }
 
@@ -270,7 +270,7 @@
       if (!cands.length) {
         st.selectedBuildId = null;
         detEl.textContent = '';
-        listEl.innerHTML = emptyBox('empty', 'NO STAGED CANDIDATES', 'No staged builds found in staging/candidates/. Run <code>uv run logicaide sim stage --profile &lt;profile.json&gt; --build-id &lt;id&gt;</code>.', 'refresh-staging', 'Refresh Staging');
+        listEl.innerHTML = emptyBox('empty', 'NO CANDIDATE ROM BUILDS', 'No candidate ROM builds found in staging/candidates/ (Candidate ROM Folder). Run <code>uv run logicaide sim stage --profile &lt;profile.json&gt; --build-id &lt;id&gt;</code>.', 'refresh-staging', 'Refresh Staging');
         return;
       }
       var targetId = preferredId && cands.some(function (c) { return c.build_id === preferredId; }) ? preferredId : cands[0].build_id;
@@ -352,15 +352,15 @@
     var inpHtml = '<input class="va-input" id="sim-fixture" type="text" value="" placeholder="slice.csv">';
     var carHtml = '<select class="va-select" id="sim-replay-car"><option value="">Auto (from fixture / profile)</option></select>';
     var bldHtml = '<select class="va-select" id="sim-replay-build"><option value="STOCK">STOCK Baseline</option></select>';
-    var recHtml = '<label class="la-provenance-row" for="sim-record-history"><input id="sim-record-history" type="checkbox" checked /> Record run to history (Parquet lake)</label>';
+    var recHtml = '<label class="la-provenance-row" for="sim-record-history"><input id="sim-record-history" type="checkbox" checked /> Record run to history</label>';
     return '<form id="sim-replay-form" class="va-form-grid">' +
-      fieldBox('sim-fixture-select', 'Stimulus Slice Preset', selHtml) +
+      fieldBox('sim-fixture-select', 'Recorded Pull Clip', selHtml) +
       fieldBox('sim-fixture', 'Fixture Path', inpHtml) +
       fieldBox('sim-replay-car', 'Target Vehicle', carHtml) +
       fieldBox('sim-replay-build', 'Calibration Build', bldHtml) +
       '<div class="va-field">' + recHtml + '</div>' +
       '<div class="va-field"><span class="va-field-label">Execute Parity &amp; Cycle Gate</span>' +
-      '<button type="submit" class="va-btn-primary">Replay slice</button></div></form>';
+      '<button type="submit" class="va-btn-primary">Replay clip</button></div></form>';
   }
 
   function bindSimEvents(panel) {
@@ -426,11 +426,11 @@
         '<div class="la-filter-bar">' + fieldBox('sim-run-kind', 'Run Kind', runFilter) +
         '<button type="button" class="va-btn-ghost" data-action="refresh-runs">Refresh Runs</button></div>' +
         '<div id="sim-runs-table"></div>' +
-        '<div class="va-pane-hdr"><h4 class="va-pane-title">Stimulus-Slice Parity Replay</h4><span class="va-meta-inline" id="sim-replay-status">Ready</span></div>' +
+        '<div class="va-pane-hdr"><h4 class="va-pane-title">Recorded Pull Replay</h4><span class="va-meta-inline" id="sim-replay-status">Ready</span></div>' +
         buildFixturePickerHtml() + '<div id="sim-replay-results"></div>' +
       '</section>' +
       '<section class="va-split-pane" aria-label="Staged candidate builds">' +
-        '<div class="va-pane-hdr"><h3 class="va-pane-title">Staged Candidates Pen</h3>' +
+        '<div class="va-pane-hdr"><h3 class="va-pane-title">Candidate ROM Builds</h3>' +
         '<button type="button" class="va-btn-ghost" data-action="refresh-staging">Refresh</button></div>' +
         '<div id="sim-staging-list" class="la-gate-checks"></div>' +
         '<div id="sim-staging-detail"></div>' +

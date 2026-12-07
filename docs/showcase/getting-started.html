@@ -9,6 +9,7 @@
   <title>Getting Started — LogicAIDE Progressive Documentation Guide</title>
   <link rel="stylesheet" href="showcase.css" />
   <script src="showcase.js" defer></script>
+  <script src="diagrams_flows.js" defer></script>
   <script src="diagrams.js" defer></script>
 </head>
 <body>
@@ -21,7 +22,7 @@
       </button>
       <a class="topbar-brand" href="index.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <rect x="6" y="6" width="12" height="12" rx="2"/>
+          <path d="M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>
           <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>
         </svg>
         <span>LogicAIDE</span>
@@ -29,7 +30,7 @@
       </a>
     </div>
     <div class="topbar-right">
-      <span class="va-pill" data-variant="status" data-state="nominal">Deadbolt Armed</span>
+      <a class="topbar-btn topbar-repo-link" href="https://github.com/turbo-mopar/logic-aide" target="_blank" rel="noopener noreferrer" aria-label="LogicAIDE GitHub repository"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
       <button type="button" id="theme-toggle" class="topbar-btn" aria-pressed="false" aria-label="Switch to Garage Dark theme">
         <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4"/>
@@ -56,12 +57,12 @@
           <button type="button" id="drawer-close" class="topbar-btn rail-close-btn" aria-label="Close chapter navigation">Close</button>
         </div>
         <nav class="rail-nav" aria-label="Chapters">
-          <a class="rail-link" href="index.html"><span>01. Overview</span><span class="va-meta-inline">L1</span></a>
-          <a class="rail-link" href="concepts.html"><span>02. Core Concepts</span><span class="va-meta-inline">L2</span></a>
-          <a class="rail-link" href="use-cases.html"><span>03. Use Cases</span><span class="va-meta-inline">L3</span></a>
-          <a class="rail-link" href="workflows.html"><span>04. Workflows</span><span class="va-meta-inline">L4</span></a>
-          <a class="rail-link" href="getting-started.html" aria-current="page"><span>05. Getting Started</span><span class="va-meta-inline">L5</span></a>
-          <a class="rail-link" href="architecture.html"><span>06. Architecture &amp; Specs</span><span class="va-meta-inline">L6</span></a>
+          <a class="rail-link" href="index.html"><span>01. Overview</span></a>
+          <a class="rail-link" href="concepts.html"><span>02. Core Concepts</span></a>
+          <a class="rail-link" href="use-cases.html"><span>03. Use Cases</span></a>
+          <a class="rail-link" href="workflows.html"><span>04. Workflows</span></a>
+          <a class="rail-link" href="getting-started.html" aria-current="page"><span>05. Getting Started</span></a>
+          <a class="rail-link" href="architecture.html"><span>06. Architecture &amp; Specs</span></a>
         </nav>
         <div class="rail-divider">
           <div class="rail-meta">Org: turbo-mopar</div>
@@ -75,7 +76,7 @@
         <section class="hero-card" aria-labelledby="hero-title">
           <div class="hero-head">
             <div>
-              <span class="va-kicker">Layer 5 of 6 · First-Day Setup &amp; Drills</span>
+              <span class="va-kicker">First-Day Setup &amp; Drills</span>
               <h1 id="hero-title" class="va-editorial-h1">Getting Started &amp; Claude Code First-Day Playbook</h1>
             </div>
             <span class="va-pill" data-variant="tag">Chapter 05 / 06</span>
@@ -114,7 +115,7 @@ uv run logicaide workbench</code></pre>
       <h2 id="ch5-clean-title" class="card-title">Switching from Demo Data to Real Car Data</h2>
       <button type="button" class="copy-cmd-btn" data-copy-target="cmd-clean-demo">Copy Commands</button>
     </div>
-    <p>When ready to replace seeded demo records with your own vehicle profiles, datalogs, and stock ROM dumps, run <code>quickstart --clean</code>. It removes demo SQLite rows, demo Parquet partitions, and demo staging builds while <strong>preserving real car logs</strong> (unless <code>--all</code> is passed), <code>data/heritage_index.sqlite</code>, <code>rom/inputs/</code>, and <code>rom/stock_baselines/</code>.</p>
+    <p>When ready to replace seeded demo records with your own vehicle profiles, datalogs, and stock ROM dumps, run <code>quickstart --clean</code>. It removes demo SQLite rows, demo Parquet partitions, and demo candidate ROM builds while <strong>preserving real car logs</strong> (unless <code>--all</code> is passed), <code>data/heritage_index.sqlite</code>, <code>rom/inputs/</code>, and <code>rom/stock_baselines/</code>.</p>
     <div class="va-scroll-frame va-scroll-code" data-overflow-end="false">
       <div class="va-code-box">
         <pre id="cmd-clean-demo" class="code-block" tabindex="0" role="region" aria-label="Clean demo data command"><code>uv run logicaide quickstart --clean</code></pre>
@@ -128,32 +129,29 @@ uv run logicaide workbench</code></pre>
       <h2 id="ch5-drills-title" class="card-title">10-Drill First-Day Walkthrough</h2>
       <span class="va-pill" data-variant="tag">Drills 1-4 Shell &middot; Drills 5-10 /test-drill</span>
     </div>
-    <div class="va-scroll-frame" data-overflow-end="false">
-      <div class="va-table-wrap va-table-scroll" tabindex="0" role="region" aria-label="10-Drill First-Day Walkthrough">
-        <table class="booktabs">
-          <thead>
-            <tr>
-              <th scope="col" class="num">#</th>
-              <th scope="col">Drill</th>
-              <th scope="col">Mode</th>
-              <th scope="col">What It Proves</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td class="num">1</td><th scope="row">Doctor 3-Server / 19-Tool Handshake</th><td>Shell (<code>doctor --json</code>)</td><td>Confirms <code>ok: true</code>, <code>ecu-telemetry</code> (6), <code>hc11-emulator</code> (6), <code>chrysler-heritage</code> (7), <code>total_tools: 19</code>.</td></tr>
-            <tr><td class="num">2</td><th scope="row">Isolated <code>--seed-demo</code> &amp; <code>--clean</code> Round-Trip</th><td>Shell (<code>/tmp/...</code>)</td><td>Verifies <code>demo_shadow_90_pass</code> (<code>PASS</code>) and <code>demo_csx_89_blocked</code> (<code>BLOCKED</code>) seed and clean safely.</td></tr>
-            <tr><td class="num">3</td><th scope="row">Sequential Single-Process Test Suite</th><td>Shell (<code>uv run pytest</code>)</td><td>Runs full test suite in one process (with Poppler <code>pdftotext</code>) with zero failures.</td></tr>
-            <tr><td class="num">4</td><th scope="row">Heritage Wiki &amp; Mermaid Validation</th><td>Shell (<code>sync-wiki --validate-only</code>)</td><td>Validates all 29 Markdown wiki pages and 22 Mermaid diagrams cleanly.</td></tr>
-            <tr><td class="num">5</td><th scope="row">Mopar 3-Tier <code>INCOMPATIBLE</code> Hard Block</th><td><code>/test-drill</code></td><td>Pairing an <code>8V</code> head (<code>#445</code>/<code>#782</code>) onto a <code>2.4L EDZ</code> block triggers an <code>INCOMPATIBLE</code> hard block.</td></tr>
-            <tr><td class="num">6</td><th scope="row"><code>2275 &deg;F</code> EGT Quarantine &amp; <code>null</code> Watchlist</th><td><code>/test-drill</code></td><td>Confirms <code>dead_cell_quarantine = true</code> excludes EGT rail ticks while unpolled channels stay <code>null</code> (<code>null != 0</code>).</td></tr>
-            <tr><td class="num">7</td><th scope="row">GPS Export Block</th><td><code>/test-drill</code></td><td>Confirms <code>lat</code>, <code>lon</code>, <code>altitude</code>, and <code>gps_track</code> are stripped or unsafe fixture export is blocked.</td></tr>
-            <tr><td class="num">8</td><th scope="row">Heritage RAG Abstention &amp; Review Gate</th><td><code>/test-drill</code></td><td>Confirms <code>No Verified Source Match</code> abstention on unbacked specs and <code>NEEDS_HUMAN_REVIEW</code> diagram quarantine.</td></tr>
-            <tr><td class="num">9</td><th scope="row"><code>0</code>-LSB Twin Parity &amp; <code>&lt; 11 ms</code> Loop Budget</th><td><code>/test-drill</code></td><td><code>run_twin_parity</code> and <code>run_single_replay</code> prove <code>0</code>-LSB parity diff under <code>22,000</code> E-cycles (<code>11 ms</code>).</td></tr>
-            <tr><td class="num">10</td><th scope="row"><code>SAFETY GATE BLOCKED</code> Withholding <code>minipro</code></th><td><code>/test-drill</code></td><td><code>evaluate_staging_safety_gate</code> on failing builds returns <code>SAFETY GATE BLOCKED - DO NOT FLASH</code> with no flasher command.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="va-scroll-cue" aria-hidden="true">Scroll table &rarr;</div>
+    <div class="va-table-wrap" tabindex="0" role="region" aria-label="10-Drill First-Day Walkthrough">
+      <table class="booktabs">
+        <thead>
+          <tr>
+            <th scope="col" class="num">#</th>
+            <th scope="col">Drill</th>
+            <th scope="col">Mode</th>
+            <th scope="col">What It Proves</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="num" data-label="#">1</td><th scope="row">Doctor 3-Server / 19-Tool Handshake</th><td data-label="Mode">Shell (<code>doctor --json</code>)</td><td data-label="What It Proves">Confirms <code>ok: true</code>, <code>ecu-telemetry</code> (6), <code>hc11-emulator</code> (6), <code>chrysler-heritage</code> (7), <code>total_tools: 19</code>.</td></tr>
+          <tr><td class="num" data-label="#">2</td><th scope="row">Isolated <code>--seed-demo</code> &amp; <code>--clean</code> Round-Trip</th><td data-label="Mode">Shell (<code>/tmp/...</code>)</td><td data-label="What It Proves">Verifies <code>demo_shadow_90_pass</code> (<code>PASS</code>) and <code>demo_csx_89_blocked</code> (<code>BLOCKED</code>) seed and clean safely.</td></tr>
+          <tr><td class="num" data-label="#">3</td><th scope="row">Sequential Single-Process Test Suite</th><td data-label="Mode">Shell (<code>uv run pytest</code>)</td><td data-label="What It Proves">Runs full test suite in one process (with Poppler <code>pdftotext</code>) with zero failures.</td></tr>
+          <tr><td class="num" data-label="#">4</td><th scope="row">Heritage Wiki &amp; Mermaid Validation</th><td data-label="Mode">Shell (<code>sync-wiki --validate-only</code>)</td><td data-label="What It Proves">Validates all 29 Markdown wiki pages and 22 Mermaid diagrams cleanly.</td></tr>
+          <tr><td class="num" data-label="#">5</td><th scope="row">Mopar 3-Tier <code>INCOMPATIBLE</code> Hard Block</th><td data-label="Mode"><code>/test-drill</code></td><td data-label="What It Proves">Pairing an <code>8V</code> head (<code>#445</code>/<code>#782</code>) onto a <code>2.4L EDZ</code> block triggers an <code>INCOMPATIBLE</code> hard block.</td></tr>
+          <tr><td class="num" data-label="#">6</td><th scope="row">2275 &deg;F EGT Sensor Filter &amp; Not Polled (null) Watchlist</th><td data-label="Mode"><code>/test-drill</code></td><td data-label="What It Proves">Confirms <code>dead_cell_quarantine = true</code> filters out pegged/open EGT sensor ticks (<code>&gt; 2200 &deg;F</code>) while unpolled channels stay <code>null</code> (<code>null != 0</code>).</td></tr>
+          <tr><td class="num" data-label="#">7</td><th scope="row">GPS Export Block</th><td data-label="Mode"><code>/test-drill</code></td><td data-label="What It Proves">Confirms <code>lat</code>, <code>lon</code>, <code>altitude</code>, and <code>gps_track</code> are stripped or unsafe fixture export is blocked.</td></tr>
+          <tr><td class="num" data-label="#">8</td><th scope="row">Heritage RAG Abstention &amp; Review Gate</th><td data-label="Mode"><code>/test-drill</code></td><td data-label="What It Proves">Confirms <code>No Verified Source Match</code> abstention on unbacked specs and <code>NEEDS_HUMAN_REVIEW</code> diagram quarantine.</td></tr>
+          <tr><td class="num" data-label="#">9</td><th scope="row">0-LSB Calibration Model Parity &amp; &lt; 11 ms Loop Budget</th><td data-label="Mode"><code>/test-drill</code></td><td data-label="What It Proves"><code>run_twin_parity</code> and <code>run_single_replay</code> prove <code>0</code>-LSB Python calibration model parity under <code>22,000</code> E-cycles (<code>11 ms</code>).</td></tr>
+          <tr><td class="num" data-label="#">10</td><th scope="row"><code>SAFETY GATE BLOCKED</code> Withholding <code>minipro</code></th><td data-label="Mode"><code>/test-drill</code></td><td data-label="What It Proves"><code>evaluate_staging_safety_gate</code> on failing builds returns <code>SAFETY GATE BLOCKED - DO NOT FLASH</code> with no flasher command.</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
@@ -179,9 +177,9 @@ uv run logicaide workbench</code></pre>
         <p><strong>Fix:</strong> Re-save one-off exports as clean UTF-8 CSV/TSV, or switch to <code>/develop</code> to extend <code>src/logicaide/telemetry/log_parsers.py</code> with a cleanroom test fixture.</p>
       </article>
       <article class="va-card trouble-card">
-        <div class="card-hdr"><h3 class="card-title">4. Not in Watchlist vs Dead-Sensor Quarantine</h3><span class="va-pill" data-variant="tag">null != 0</span></div>
-        <p><strong>Symptom:</strong> Load-cell rollups display <code>Not in Watchlist (null)</code> or flag ticks with <code>dead_cell_quarantine = true</code> near <code>2275 &deg;F</code> EGT.</p>
-        <p><strong>Fix:</strong> Never coerce <code>null</code> to <code>0</code>; keep quarantined open-thermocouple (<code>&gt; 2200 &deg;F</code>) or <code>&ge; 5 s</code> bus-stall ticks excluded and repair the sensor or SCI wiring.</p>
+        <div class="card-hdr"><h3 class="card-title">4. Not Polled (null) vs. Faulty Sensor Filter</h3><span class="va-pill" data-variant="tag">null != 0</span></div>
+        <p><strong>Symptom:</strong> Load-cell rollups display <code>Not in Watchlist (null)</code> for unpolled channels, or flag ticks with <code>dead_cell_quarantine = true</code> when an open EGT probe pegs near <code>2275 &deg;F</code>.</p>
+        <p><strong>Fix:</strong> Never coerce <code>Not in Watchlist (null)</code> to <code>0</code>; keep faulty-sensor ticks from an open thermocouple (<code>&gt; 2200 &deg;F</code>) or <code>&ge; 5 s</code> bus stall filtered out and repair the sensor or SCI wiring.</p>
       </article>
       <article class="va-card trouble-card">
         <div class="card-hdr"><h3 class="card-title">5. GPS Export Blocked</h3><span class="va-pill" data-variant="status" data-state="fault">Privacy Guard</span></div>
@@ -189,9 +187,9 @@ uv run logicaide workbench</code></pre>
         <p><strong>Fix:</strong> Strip <code>lat</code>, <code>lon</code>, <code>altitude</code>, and <code>gps_track</code> via <code>uv run logicaide telemetry export-fixture --source &lt;in&gt; --output &lt;out&gt;</code> before staging fixtures.</p>
       </article>
       <article class="va-card trouble-card">
-        <div class="card-hdr"><h3 class="card-title">6. Hardware Deadbolt Blocks Physical Ports</h3><span class="va-pill" data-variant="status" data-state="fault">Human-Only</span></div>
-        <p><strong>Symptom:</strong> Claude Code refuses to read <code>.env</code>, write <code>rom/inputs/</code> or <code>rom/stock_baselines/</code>, open physical serial ports, or invoke bench flashers.</p>
-        <p><strong>Fix:</strong> Keep <code>.claude/settings.json</code> deny rules intact; confirm <code>checks.hardware_deadbolt.status == &quot;ok&quot;</code> and run chip reads or verified flashes manually outside Claude Code.</p>
+        <div class="card-hdr"><h3 class="card-title">6. Read-Only ECU Protection Blocks Serial Ports &amp; Burners</h3><span class="va-pill" data-variant="status" data-state="fault">Manual Bench Burn Only</span></div>
+        <p><strong>Symptom:</strong> Claude Code refuses to read <code>.env</code>, write <code>rom/inputs/</code> or <code>rom/stock_baselines/</code>, open physical serial ports, or invoke bench chip burners.</p>
+        <p><strong>Fix:</strong> Keep <code>.claude/settings.json</code> deny rules intact; confirm <code>checks.hardware_deadbolt.status == &quot;ok&quot;</code> and run chip reads or verified bench burns manually outside Claude Code.</p>
       </article>
       <article class="va-card trouble-card">
         <div class="card-hdr"><h3 class="card-title">7. Stock ROM Size Mismatches</h3><span class="va-pill" data-variant="tag">16K / 32K / 64K</span></div>
@@ -200,7 +198,7 @@ uv run logicaide workbench</code></pre>
       </article>
       <article class="va-card trouble-card">
         <div class="card-hdr"><h3 class="card-title">8. SAFETY GATE BLOCKED</h3><span class="va-pill" data-variant="status" data-state="fault">Do Not Flash</span></div>
-        <p><strong>Symptom:</strong> Staging reports <code>SAFETY GATE BLOCKED - DO NOT FLASH</code> (e.g., <code>demo_csx_89_blocked</code>) and withholds programming commands.</p>
+        <p><strong>Symptom:</strong> Candidate ROM checks report <code>SAFETY GATE BLOCKED - DO NOT FLASH</code> (e.g., <code>demo_csx_89_blocked</code>) and withhold programming commands.</p>
         <p><strong>Fix:</strong> Inspect <code>staging/candidates/&lt;build_id&gt;/REPORT.md</code> or <code>brief build</code> to resolve timing (&gt; 22k cycles), parity (&gt; 0 LSB), vector, or drivetrain failures before re-evaluating.</p>
       </article>
       <article class="va-card trouble-card">
@@ -226,7 +224,7 @@ uv run logicaide workbench</code></pre>
 
     <footer id="site-footer" class="site-footer">
       <span>LogicAIDE · <a href="https://github.com/turbo-mopar/logic-aide">turbo-mopar/logic-aide</a> · <a href="https://turbo-mopar.github.io/logic-aide/">Live Guide</a></span>
-      <span>Human-Only Hardware Deadbolt · Zero Automated Flashing</span>
+      <span>Read-Only ECU Protection · Manual Bench Burn Only</span>
     </footer>
   </div>
 

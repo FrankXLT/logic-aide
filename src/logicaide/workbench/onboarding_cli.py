@@ -22,7 +22,7 @@ def _register_quickstart_command(main_group: click.Group) -> None:
         name="quickstart",
         help="Initialize workbench stores, optionally seed demo fixtures/replays, or clean demo artifacts.",
     )
-    @click.option("--seed-demo", is_flag=True, help="Seed demo profiles, telemetry slices, replay, and safety gates.")
+    @click.option("--seed-demo", is_flag=True, help="Seed demo profiles, sample drive logs, replay, and safety gates.")
     @click.option("--clean", is_flag=True, help="Remove quickstart demo artifacts from catalog, lake, and staging.")
     @click.option(
         "--all", "clean_all", is_flag=True,
@@ -65,7 +65,7 @@ def _register_quickstart_command(main_group: click.Group) -> None:
 def _register_doctor_command(main_group: click.Group) -> None:
     @main_group.command(
         name="doctor",
-        help="Run read-only diagnostics on toolchain, MCP servers, stores, deadbolt rules, and ROM dumps.",
+        help="Run read-only diagnostics on toolchain, MCP servers, stores, ECU protection rules, and ROM dumps.",
     )
     @click.option("--repo-root", type=click.Path(path_type=Path), default=Path("."), show_default=True)
     @click.option("--mcp-config", "mcp_config_path", type=click.Path(path_type=Path), default=None)

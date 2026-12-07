@@ -16,7 +16,7 @@ tags: ["sci", "7812.5-baud", "62500-baud", "0x12", "0xF2", "0xF4", "0xF6", "0xFE
 Chrysler's Serial Communications Interface (SCI) provides a two-speed asynchronous `8N1` (`1` start, `8` data, no parity, `1` stop) diagnostic bus on `68HC11`-based `SMEC` and `SBEC` controllers, plus an earlier `6803` variant on `1984–1987` Logic Modules (`LM`).
 
 > [!CAUTION]
-> **Hardware Deadbolt**: LogicAIDE operates strictly read-only over the SCI bus (`0xF2` / `0xF4` / `0xF6` RAM reads and `0x10`–`0x11` fault queries). Live ECU flash/write sequences, serial bootloader injection, and direct modifications to stock ROM baselines (`rom/inputs/`, `rom/stock_baselines/`) are prohibited.
+> **Read-Only ECU Protection**: LogicAIDE operates strictly read-only over the SCI bus (`0xF2` / `0xF4` / `0xF6` RAM reads and `0x10`–`0x11` fault queries). Live ECU flash/write sequences, serial bootloader injection, and direct modifications to stock ROM baselines (`rom/inputs/`, `rom/stock_baselines/`) are prohibited.
 
 ---
 
@@ -97,11 +97,11 @@ sequenceDiagram
 
 ---
 
-## 4. Cleanroom Framing, Dead-Cell Quarantine & Strict Source Gate
+## 4. Cleanroom Framing, Faulty or Unplugged Sensor Filter & Strict Source Gate
 
 Polling an unmapped or disabled RAM offset on `SMEC`/`SBEC` firmware can cause the dispatcher to drop the reply (`NO_REPLY`), stalling naive blocking readers and introducing timestamp skew into `load_cell_rollups`. LogicAIDE enforces two deterministic invariants:
 
-1. **Dead-Cell Timeout Quarantine (`12 ms` Probe Gate)**:
+1. **Faulty or Unplugged Sensor Filter (`12 ms` Probe Gate)**:
    - Immediately after the `0x12` transition, each configured `(FX, AA)` offset is probed in isolation with `probe_timeout_ms = 12`.
    - **Startup Demotion**: `2` consecutive `NO_REPLY` timeouts promote the offset to `QUARANTINED` (`STARTUP_PROBE_TIMEOUT`).
    - **Runtime Demotion**: `3` consecutive timeouts during live logging demote the active offset to `QUARANTINED` (`RUNTIME_TIMEOUT`) and flush the UART RX buffer to prevent `1`-byte frame slip.

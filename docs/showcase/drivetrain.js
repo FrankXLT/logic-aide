@@ -172,7 +172,7 @@
       if (badge) { badge.setAttribute('data-state', 'warn'); badge.textContent = isK ? 'Hybrid Machining Required' : 'Hybrid Swap Checklist'; }
       const lead = isK
         ? `Shared 4.00 in (101.6 mm) bore centers permit ${hd.label} on ${blk.label} only after completing all ${items.length} Swap Advisory Checklist steps:`
-        : `Full ${blk.label} + ${hd.label} swap into a 1988\u20131993 SMEC/SBEC car shares 4.00 in bore spacing and requires the ${items.length}-item Swap Advisory Checklist:`;
+        : `Full ${blk.label} + ${hd.label} swap into a 1986\u20131993 LM/SMEC/SBEC car shares 4.00 in bore spacing and requires the ${items.length}-item Swap Advisory Checklist:`;
       renderAdvisory(advisory, 'warn', `Hybrid Machining Required \u00b7 ${items.length}-Item Swap Checklist`, lead, items);
       return;
     }

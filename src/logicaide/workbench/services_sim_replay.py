@@ -30,9 +30,9 @@ _ISA101_CHECKS: tuple[tuple[str, str], ...] = (
     ("CHECKSUM_AND_ROUNDTRIP", "SHA-256 Checksum & Roundtrip"),
     ("VECTOR_INTEGRITY", "$FFC0-$FFFF Interrupt & Reset Vectors"),
     ("LOOP_CYCLE_BUDGET", "<= 11.0 ms / <= 22,000 E-Cycles Budget"),
-    ("TWIN_HC11_PARITY", "0-LSB Python Twin vs m68hc11 Parity"),
+    ("TWIN_HC11_PARITY", "0-LSB Calibration Model vs 68HC11 Parity"),
     ("CALIBRATION_AND_SWEEP", "Mechanical Clamps & Monte Carlo Sweep"),
-    ("DRIVETRAIN_AND_DEADBOLT", "Calibration Manifest & Deadbolt Check"),
+    ("DRIVETRAIN_AND_DEADBOLT", "Calibration Manifest & Read-Only ECU Protection"),
 )
 
 __all__ = ["get_staging_candidate_detail", "list_sim_fixtures", "list_staging_candidates", "run_workbench_replay"]
@@ -132,9 +132,9 @@ def _normalize_isa101_checks(gs: Mapping[str, Any] | None, db: Mapping[str, Any]
         "CHECKSUM_AND_ROUNDTRIP": (bool((gs or {}).get("roundtrip_ok", True)) if (gs or db) and sha else None, f"sha256={(sha or 'missing')[:12]}"),
         "VECTOR_INTEGRITY": (bool(gs.get("vectors_ok")) if gs and "vectors_ok" in gs else (bool(db.get("vectors_ok")) if db else None), "ROM $FFC0-$FFFF vector check"),
         "LOOP_CYCLE_BUDGET": ((int(cyc) <= MAX_MAIN_LOOP_CYCLES and float(ms) <= MAX_MAIN_LOOP_MS) if cyc is not None and ms is not None else None, f"cycles={cyc}/{MAX_MAIN_LOOP_CYCLES}, ms={ms}/{MAX_MAIN_LOOP_MS}"),
-        "TWIN_HC11_PARITY": (bool(gs.get("twin_parity_ok")) if gs and "twin_parity_ok" in gs else (bool(db.get("twin_parity_ok")) if db else None), "Python Twin vs m68hc11 0-LSB parity"),
+        "TWIN_HC11_PARITY": (bool(gs.get("twin_parity_ok")) if gs and "twin_parity_ok" in gs else (bool(db.get("twin_parity_ok")) if db else None), "Python Calibration Model vs 68HC11 0-LSB parity"),
         "CALIBRATION_AND_SWEEP": ((int((gs or {}).get("sweep_overflows") or (db or {}).get("sweep_overflows") or 0) == 0) if (gs or db) else None, f"overflows={(gs or {}).get('sweep_overflows', (db or {}).get('sweep_overflows'))}"),
-        "DRIVETRAIN_AND_DEADBOLT": ((not (gs or {}).get("blocking_reasons") and ((db or {}).get("safety_gate_status") == "PASS" if db is not None else (gs or {}).get("status") == "PASS")) if (gs or db) else None, "Profile manifest and pinout deadbolt check"),
+        "DRIVETRAIN_AND_DEADBOLT": ((not (gs or {}).get("blocking_reasons") and ((db or {}).get("safety_gate_status") == "PASS" if db is not None else (gs or {}).get("status") == "PASS")) if (gs or db) else None, "Profile manifest and pinout safety check"),
     }
     out: list[dict[str, Any]] = []
     for name, label in _ISA101_CHECKS:
@@ -221,7 +221,7 @@ def get_staging_candidate_detail(build_id: str, *, db_path: Path | str = DEFAULT
         flash_hidden, safe_report = False, report_md
     else:
         minipro_cmd, hw_cmds, pin11_cl, flash_hidden = None, [], None, True
-        safe_report = _MINIPRO_LINE_RE.sub("[WITHHELD BY HARDWARE DEADBOLT]", report_md) if report_md else None
+        safe_report = _MINIPRO_LINE_RE.sub("[WITHHELD — MANUAL BENCH BURN ONLY]", report_md) if report_md else None
     return {
         "build_id": clean_id, "car_id": (gs or {}).get("car_id") or (db or {}).get("car_id"),
         "safety_gate_status": status, "passed": is_pass, "flash_instructions_hidden": flash_hidden,
