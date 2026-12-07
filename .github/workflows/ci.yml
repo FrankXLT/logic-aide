@@ -1,0 +1,61 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Sequential Pytest & Living Heritage Wiki
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up uv and Python 3.14
+        uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.14"
+          enable-cache: true
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Run sequential pytest suite
+        run: uv run --no-sync pytest
+
+      - name: Validate Living Heritage Wiki
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run --no-sync logicaide heritage sync-wiki --validate-only --json > /tmp/wiki_validation.json
+          cat /tmp/wiki_validation.json
+          python3 - <<'PY'
+          import json
+
+          with open("/tmp/wiki_validation.json", encoding="utf-8") as fh:
+              data = json.load(fh)
+
+          assert data.get("validate_only") is True, (
+              f"Expected validate_only=True, got {data.get('validate_only')!r}"
+          )
+          assert data.get("validated_files", 0) >= 29, (
+              f"Expected validated_files >= 29, got {data.get('validated_files')!r}"
+          )
+          assert data.get("mermaid_blocks_checked", 0) >= 22, (
+              f"Expected mermaid_blocks_checked >= 22, got {data.get('mermaid_blocks_checked')!r}"
+          )
+          assert data.get("warnings") == [], (
+              f"Expected warnings == [], got {data.get('warnings')!r}"
+          )
+          PY

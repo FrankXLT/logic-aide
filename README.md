@@ -2,6 +2,8 @@
 
 **LogicAIDE** is an offline-first tuning workbench, `68HC11` ROM simulator, Mopar drivetrain/turbo planner, and verified Chrysler heritage library for **1988–1993 Turbo Chrysler SMEC and SBEC** engine controllers (**Daytona Shelby**, **Shelby CSX**, **Turbo Shadow**, **Spirit R/T**, **Omni GLH / GLHS**, and **Turbo Minivans** across `2.2L`, `2.5L`, and `2.4L` builds).
 
+[![Continuous Integration](https://github.com/FrankXLT/logic-aide/actions/workflows/ci.yml/badge.svg)](https://github.com/FrankXLT/logic-aide/actions/workflows/ci.yml) [![Live Architecture Reader](https://img.shields.io/badge/Live%20Showcase-Architecture%20Reader-2563EB.svg)](https://projects.oaworkbench.org/logic-aide/)
+
 ---
 
 ## The Problem It Solves
@@ -75,7 +77,8 @@ Start at the top for plain-language orientation, then go deeper only where your 
    ```bash
    uv run pytest -n 0
    ```
-5. **Explore offline showcase & project contracts**:
+5. **Explore the Architecture Reader & project contracts**:
+   - Live Architecture Reader (GitHub Pages): [projects.oaworkbench.org/logic-aide/](https://projects.oaworkbench.org/logic-aide/)
    - Offline showcase UI: [`docs/showcase/index.html`](docs/showcase/index.html)
    - Build roadmap & vehicle schema guide: [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md), [`docs/specs/VEHICLE_AND_TURBO_SPEC.md`](docs/specs/VEHICLE_AND_TURBO_SPEC.md)
    - Agent & visual contracts: [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), [`.quiet-ui.md`](.quiet-ui.md), [`CONTRIBUTING.md`](CONTRIBUTING.md)
